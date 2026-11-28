@@ -1,0 +1,635 @@
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MDCalc</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Besley:ital,wght@0,400..900;1,400..900&amp;family=Roboto+Flex:opsz,wght@8..144,100..1000&amp;family=Roboto+Serif:ital,opsz,wght@0,8..144,100..900;1,8..144,100..900&amp;family=Roboto:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../projects/ladyg/img/bsqladyg.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../projects/ladyg/img/bsqladyg.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../projects/ladyg/img/bsqladyg.png">
+  <link href="../shared-styles.css" rel="stylesheet">
+  <style>
+    /* Custom layout for mdcalc - section-based instead of sticky scrolling */
+
+    /* Override shared-styles to remove sticky behavior */
+    .images-column {
+      position: static;
+      max-height: none;
+      overflow-y: visible;
+      top: auto;
+      padding: 0;
+      width: 100%;
+    }
+
+    .two-column-layout {
+      margin-top: calc(var(--title-block-height, 250px) + 30px);
+      flex-direction: column;
+      gap: 0;
+      position: relative;
+    }
+
+    .text-column-container {
+      width: 100%;
+      padding: 0;
+      position: static;
+    }
+
+    .text-column-container::after {
+      display: none;
+    }
+
+    /* Create section-based layout */
+    .content-section {
+      display: flex;
+      width: 100%;
+      border-bottom: 1px solid #0232A1;
+      padding: 32px 0;
+      position: relative;
+    }
+
+    .content-section:first-child {
+      padding-top: 32px;
+    }
+
+    .content-section:last-child {
+      border-bottom: none;
+    }
+
+    .section-images {
+      width: 66.67%;
+      padding: 0 24px 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+    }
+
+    .section-text {
+      width: 33.33%;
+      padding: 0 24px 0 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      position: relative;
+    }
+
+    /* Single continuous vertical line on the layout container */
+    .two-column-layout::after {
+      content: '';
+      position: absolute;
+      left: 66.67%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background-color: #0232A1;
+      animation: drawLine 0.8s ease-out 0.7s backwards;
+      transform-origin: top;
+      z-index: 1;
+    }
+
+    .section-images .image-item {
+      margin-bottom: 0;
+      cursor: pointer;
+    }
+
+    .section-images img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      cursor: pointer !important;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .section-images img:hover {
+      transform: scale(1.02);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    }
+
+    .section-text h2 {
+      font-family: 'Besley', serif;
+      font-size: 14px;
+      font-weight: 200;
+      color: #0232A1;
+      margin-bottom: 12px;
+      margin-top: 0;
+    }
+
+    .section-text p {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 400;
+      color: #0232A1;
+      line-height: 1.8;
+      margin-bottom: 16px;
+    }
+
+    .section-text p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* Mobile responsive */
+    @media (max-width: 768px) {
+      .two-column-layout {
+        margin-top: 0;
+      }
+
+      .content-section {
+        flex-direction: column;
+        padding: 30px 20px;
+      }
+
+      .section-images,
+      .section-text {
+        width: 100%;
+        padding: 0;
+      }
+
+      .section-images {
+        margin-bottom: 20px;
+        gap: 20px;
+      }
+
+      .section-text h2 {
+        font-size: 16px;
+        margin-bottom: 14px;
+      }
+
+      .section-text p {
+        font-size: 13px;
+      }
+
+      .two-column-layout::after {
+        display: none;
+      }
+    }
+
+    /* ---------- MDCalc additions: phone screens + before/after ---------- */
+
+    /* A row of phone screenshots inside the images column */
+    .phone-row {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    .phone-row > * {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    /* Trim empty Figma canvas from the design system exports */
+    .section-images img.crop-styleguide {
+      aspect-ratio: 1512 / 440;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    .section-images img.crop-components {
+      aspect-ratio: 1512 / 760;
+      object-fit: cover;
+      object-position: top;
+    }
+
+    .phone-row img {
+      border-radius: 18px;
+    }
+
+    /* Before / after pair: label above each phone */
+    .ba-label {
+      font-family: 'Besley', serif;
+      font-size: 12px;
+      color: #0232A1;
+      margin-bottom: 8px;
+    }
+
+    /* Empty slot until a screenshot of the current app is added */
+    .before-placeholder {
+      width: 100%;
+      aspect-ratio: 393 / 852;
+      border: 1px dashed #0232A1;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      line-height: 1.5;
+      color: #0232A1;
+    }
+
+    /* Drag-to-compare slider */
+    .ba-slider {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 393 / 852;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      --pos: 50%;
+      user-select: none;
+    }
+
+    .ba-slider .ba-layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .ba-slider .ba-layer > img,
+    .ba-slider .ba-layer > .before-placeholder {
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      transform: none !important;
+      object-fit: cover;
+    }
+
+    .ba-slider .ba-layer > .before-placeholder {
+      justify-content: flex-start;
+      text-align: left;
+      padding-left: 14px;
+    }
+
+    .ba-slider .ba-after {
+      clip-path: inset(0 0 0 var(--pos));
+    }
+
+    .ba-slider .ba-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--pos);
+      width: 1px;
+      background: #0232A1;
+      pointer-events: none;
+    }
+
+    .ba-slider .ba-knob {
+      position: absolute;
+      top: 50%;
+      left: var(--pos);
+      width: 32px;
+      height: 32px;
+      margin: -16px 0 0 -16px;
+      border-radius: 50%;
+      background: #0232A1;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      pointer-events: none;
+    }
+
+    .ba-slider input[type="range"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: ew-resize !important;
+      touch-action: pan-y;
+    }
+
+    .ba-slider:has(input:focus-visible) {
+      outline: 2px solid #0232A1;
+      outline-offset: 4px;
+    }
+
+    /* Same width as one phone in a three-up row */
+    .slider-wrap {
+      width: calc((100% - 32px) / 3);
+    }
+
+    @media (max-width: 768px) {
+      .phone-row {
+        gap: 10px;
+      }
+
+      /* shared-styles pads and borders every .image-item on mobile; not wanted inside a row of phones */
+      .phone-row .image-item {
+        padding: 0;
+        border-bottom: none;
+      }
+
+      .phone-row.four {
+        flex-wrap: wrap;
+        row-gap: 20px;
+      }
+
+      .phone-row.four > * {
+        flex: 0 0 calc(50% - 5px);
+      }
+
+      .slider-wrap {
+        width: 60%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <div><a href="../../index.html">← back to overview</a></div>
+      <div><a href="https://www.linkedin.com/in/gracekruse" target="_blank" rel="noopener noreferrer">Contact</a></div>
+    </div>
+  </header>
+
+  <div class="title-block">
+    <div class="title-content">
+      <div class="title-left">
+        <h1>MDCalc</h1>
+        <div class="subtitle">Product Design Exercise | August 2026</div>
+        <div class="subtitle2 roles">
+          <span class="role-tag">Product Design</span>
+          <span class="role-tag">UX Research</span>
+          <span class="role-tag">Design Systems</span>
+        </div>
+      </div>
+      <div class="title-right">
+        <p>MDCalc is a clinical calculator app that physicians use in the middle of a shift. The task was to redesign the discovery and calculator experience for a clinician looking for the right tool to diagnose a pulmonary embolism (PE) in their patient. I delivered the problem framing, redesigned screens in Figma, and the rationale behind the key design decisions and their trade-offs.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="two-column-layout">
+    <!-- Section 1: Problem Framing -->
+    <div class="content-section">
+      <div class="section-images">
+        <div class="image-item visible">
+          <img src="img/journey.png" alt="User journey map: Discovery, Usage and Next Steps for a first-time clinician">
+          <div class="image-caption">User journey for a first-time clinician</div>
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>Problem Framing</h2>
+        <p>Margaret is an internal medicine doctor. Her patient has shortness of breath, chest pain and an increased heart rate, and she suspects a PE. Before sending them for a diagnostic workup, she wants to understand how likely a PE is, to make sure the benefit of an angiogram is worth the risk.</p>
+        <p>I mapped her journey through three moments: discovery, usage and next steps. On the home screen there's no clear way in. She can tap popular, specialty or explore, or just search, and a search for PE returns a list of twelve calculators with no indication of which to pick. Inside the calculator, it isn't clear which answers change the risk, and there's no way to skip a question or start over.</p>
+      </div>
+    </div>
+
+    <!-- Section 2: Design Themes -->
+    <div class="content-section">
+      <div class="section-images">
+        <div class="phone-row">
+          <div class="image-item visible">
+            <img src="img/home.png" alt="Redesigned home screen">
+            <div class="image-caption">Home</div>
+          </div>
+          <div class="image-item visible">
+            <img src="img/results.png" alt="Redesigned search results">
+            <div class="image-caption">Search results</div>
+          </div>
+          <div class="image-item visible">
+            <img src="img/calc-filled.png" alt="Redesigned Wells' Score calculator">
+            <div class="image-caption">Calculator</div>
+          </div>
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>Design Themes</h2>
+        <p>The barriers in the journey pointed to three themes I could carry through the whole app, rather than fixing one screen at a time:</p>
+        <p>1. Reduce information on screens while maintaining trust<br>2. Make on-screen information concise and glanceable<br>3. Keep design consistent, with clear hierarchy throughout the app</p>
+      </div>
+    </div>
+
+    <!-- Section 3: Before / After -->
+    <div class="content-section">
+      <div class="section-images">
+        <div class="slider-wrap">
+          <div class="ba-slider">
+            <div class="ba-layer ba-before">
+              <!-- replace with: <img src="img/before-home.png" alt="Current MDCalc home screen"> -->
+              <div class="before-placeholder">Current app<br>Home screen</div>
+            </div>
+            <div class="ba-layer ba-after">
+              <img src="img/home.png" alt="Redesigned MDCalc home screen">
+            </div>
+            <span class="ba-line"></span>
+            <span class="ba-knob" aria-hidden="true">&#8596;</span>
+            <input type="range" min="0" max="100" value="50" aria-label="Drag to compare the current home screen with the redesign">
+          </div>
+          <div class="image-caption">Drag to compare: current home screen (left) and redesign (right)</div>
+        </div>
+
+        <div class="phone-row">
+          <div>
+            <div class="ba-label">Before</div>
+            <!-- replace with: <div class="image-item visible"><img src="img/before-search.png" alt="Current MDCalc search results"></div> -->
+            <div class="before-placeholder">Current app<br>Search results</div>
+          </div>
+          <div class="image-item visible">
+            <div class="ba-label">After</div>
+            <img src="img/search.png" alt="Typeahead search suggesting Pulmonary embolism">
+          </div>
+          <div class="image-item visible">
+            <div class="ba-label">&nbsp;</div>
+            <img src="img/results.png" alt="Search results sorted by relevance">
+          </div>
+        </div>
+        <div class="image-caption">Search</div>
+
+        <div class="phone-row">
+          <div>
+            <div class="ba-label">Before</div>
+            <!-- replace with: <div class="image-item visible"><img src="img/before-calculator.png" alt="Current Wells' Score calculator"></div> -->
+            <div class="before-placeholder">Current app<br>Wells' Score calculator</div>
+          </div>
+          <div class="image-item visible">
+            <div class="ba-label">After</div>
+            <img src="img/calc-partial.png" alt="Redesigned Wells' Score calculator, partly filled in">
+          </div>
+          <div aria-hidden="true"></div>
+        </div>
+        <div class="image-caption">Calculator</div>
+      </div>
+      <div class="section-text">
+        <h2>Before &amp; After</h2>
+        <p><b>Home.</b> The tabs in the top and bottom nav are consolidated into one bottom bar. Search is front and center, with symptom search and voice input, and the most recent calculators are one tap away.</p>
+        <p><b>Search.</b> Typeahead suggests conditions as you type, and results are ranked by relevance with a one-line description of each calculator, so it's clear which tool to pick and why.</p>
+        <p><b>Calculator.</b> The risk score is pinned to the bottom of the screen and updates live with every answer. Reset and back-to-start sit in the toolbar, and Next Steps and Evidence move into tabs so the questions come first.</p>
+      </div>
+    </div>
+
+    <!-- Section 4: Calculator -->
+    <div class="content-section">
+      <div class="section-images">
+        <div class="phone-row four">
+          <div class="image-item visible">
+            <img src="img/calc-empty.png" alt="Wells' Score calculator with no answers, 0 of 12.5">
+            <div class="image-caption">0 of 12.5, low risk</div>
+          </div>
+          <div class="image-item visible">
+            <img src="img/calc-partial.png" alt="Wells' Score calculator partly answered, 4.5 of 12.5">
+            <div class="image-caption">4.5 of 12.5, moderate risk</div>
+          </div>
+          <div class="image-item visible">
+            <img src="img/calc-filled.png" alt="Wells' Score calculator fully answered, 8 of 12.5">
+            <div class="image-caption">8 of 12.5, high risk</div>
+          </div>
+          <div class="image-item visible">
+            <img src="img/calc-info.png" alt="Info panel explaining why, when and pros and cons of Wells' Score">
+            <div class="image-caption">Why, when, pros and cons</div>
+          </div>
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>Calculator</h2>
+        <p>Each answer shows its weight right on the button (Yes +1.5, No +0), so it's clear which answers move the score. The total and risk tier stay in view at the bottom of the screen the whole time.</p>
+        <p>When a clinician needs more context, a Why / When / Pros &amp; Cons panel opens over the questions instead of sending them to another page. The trade-off was hiding that context by default to keep the screen glanceable, while keeping it one tap away so it doesn't cost trust.</p>
+      </div>
+    </div>
+
+    <!-- Section 5: Design System -->
+    <div class="content-section">
+      <div class="section-images">
+        <div class="image-item visible">
+          <img class="crop-components" src="img/components.png" alt="Component library: nav bar, search, headers, answer chips and calculator cards">
+          <div class="image-caption">Component library</div>
+        </div>
+        <div class="image-item visible">
+          <img class="crop-styleguide" src="img/styleguide.png" alt="Style guide: color palette and type scale">
+          <div class="image-caption">Style guide</div>
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>Design System</h2>
+        <p>A small set of components does all the work: one nav bar, one search field with typing and collapsed states, a header with back and search variants, a calculator card, and answer chips that show their point value.</p>
+        <p>The palette keeps MDCalc's teal for primary actions and uses neutral greys for everything else, so the color on screen is always the thing that matters.</p>
+      </div>
+    </div>
+
+    <!-- Section 6: Measuring Success -->
+    <div class="content-section">
+      <div class="section-images">
+        <div class="phone-row">
+          <div class="image-item visible">
+            <img src="img/search.png" alt="Search with typeahead">
+            <div class="image-caption">Search</div>
+          </div>
+          <div class="image-item visible">
+            <img src="img/results.png" alt="Search results">
+            <div class="image-caption">Results</div>
+          </div>
+          <div class="image-item visible">
+            <img src="img/calc-empty.png" alt="Wells' Score calculator">
+            <div class="image-caption">Calculator</div>
+          </div>
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>Measuring Success</h2>
+        <p>The KPIs I'd use to measure whether the redesign worked:</p>
+        <p>1. Decrease time to calculator<br>2. Decrease time spent on the home screen without a tap<br>3. Reduce taps, and use of back-to-start<br>4. Increase app traffic</p>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <img src="../helix/img/bluelogo.png" alt="Small Logo">
+    Grace Kruse 2026
+  </footer>
+
+  <!-- Image Modal -->
+  <div class="image-modal" id="imageModal">
+    <img src="" alt="Expanded view">
+  </div>
+
+  <script>
+    // Update title block height for proper content spacing
+    function updateTitleBlockHeight() {
+      const titleBlock = document.querySelector('.title-block');
+      if (titleBlock && window.innerWidth > 768) {
+        const height = titleBlock.offsetHeight;
+        document.documentElement.style.setProperty('--title-block-height', height + 'px');
+      }
+    }
+
+    // Run on load and resize
+    updateTitleBlockHeight();
+    window.addEventListener('resize', updateTitleBlockHeight);
+
+    // Before / after slider
+    document.querySelectorAll('.ba-slider').forEach(function(slider) {
+      const input = slider.querySelector('input[type="range"]');
+      function setPosition() {
+        slider.style.setProperty('--pos', input.value + '%');
+      }
+      input.addEventListener('input', setPosition);
+      setPosition();
+    });
+
+    // Image modal functionality
+    const modal = document.getElementById('imageModal');
+    const modalImg = modal.querySelector('img');
+    const images = document.querySelectorAll('.image-item img');
+    let currentImageIndex = -1;
+
+    function showImage(index) {
+      if (index >= 0 && index < images.length) {
+        currentImageIndex = index;
+        modal.classList.add('active');
+        modalImg.src = images[index].src;
+        modalImg.alt = images[index].alt;
+      }
+    }
+
+    images.forEach((img, index) => {
+      img.addEventListener('click', function() {
+        showImage(index);
+      });
+    });
+
+    modal.addEventListener('click', function() {
+      modal.classList.remove('active');
+      currentImageIndex = -1;
+    });
+
+    // Arrow key navigation and escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        modal.classList.remove('active');
+        currentImageIndex = -1;
+      } else if (modal.classList.contains('active')) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          const nextIndex = (currentImageIndex + 1) % images.length;
+          showImage(nextIndex);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          const prevIndex = (currentImageIndex - 1 + images.length) % images.length;
+          showImage(prevIndex);
+        }
+      }
+    });
+
+    // Scroll animations
+    const observerOptions = {
+      threshold: 0,
+      rootMargin: '0px'
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, index) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => {
+            entry.target.classList.add('visible');
+          }, index * 100);
+        }
+      });
+    }, observerOptions);
+
+    // Observe content sections
+    document.querySelectorAll('.content-section').forEach((section) => {
+      observer.observe(section);
+    });
+  </script>
+</body></html>
