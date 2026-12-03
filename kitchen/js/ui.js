@@ -56,8 +56,9 @@ export function duration(m) {
   return `${h} hr ${r} min`;
 }
 
-// Ingredient names show in sentence case: first letter capital, the rest as stored ("Olive oil", "Parmigiano-Reggiano").
-export const sentence = s => (s = String(s ?? "").trim()) && s[0].toUpperCase() + s.slice(1);
+// Ingredient names show in sentence case: first letter capital, the rest lowercase ("Olive Oil" → "Olive oil").
+// Display only; the stored name is untouched.
+export const sentence = s => (s = String(s ?? "").trim()) && s[0].toUpperCase() + s.slice(1).toLowerCase();
 
 export function minutes(m) {
   if (!m) return "";
