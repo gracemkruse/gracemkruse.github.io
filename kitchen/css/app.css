@@ -506,9 +506,19 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 /* file inputs stay in the page (not display:none) so tapping the label always opens the picker on phones */
 .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .photo-actions label { position: relative; }
-/* Done shopping confetti (B-152) */
-.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 200; overflow: hidden; }
-.confetti-piece { position: absolute; width: 28px; height: 28px; display: grid; place-items: center; will-change: transform; }
+/* Done shopping (B-152): dimmed page, centred panel, vegetable confetti */
+.celebrate { z-index: 200; overflow: hidden; cursor: pointer; animation: celebrate-in .2s ease-out; }
+.celebrate.leaving { opacity: 0; transition: opacity .25s; }
+.celebrate-panel { z-index: 2; animation: celebrate-pop .35s cubic-bezier(.3,1.5,.6,1); }
+.celebrate-veg { display: flex; gap: var(--s8); color: var(--chartreuse); }
+.celebrate-veg .icon { width: 40px; height: 40px; animation: veg-hop .7s ease-in-out infinite alternate; }
+.celebrate-veg .icon:nth-child(2) { animation-delay: .15s; color: var(--clay); }
+.celebrate-veg .icon:nth-child(3) { animation-delay: .3s; }
+.confetti-piece { position: absolute; z-index: 1; width: 28px; height: 28px; display: grid; place-items: center; will-change: transform; pointer-events: none; }
 .confetti-piece .icon { width: 28px; height: 28px; }
 .confetti-piece.diced { width: 8px; height: 8px; border: 1px solid currentColor; }
-.confetti-piece.diced:nth-child(6n) { width: 10px; height: 3px; border-width: 1px; }
+.confetti-piece.diced:nth-child(6n) { width: 10px; height: 3px; }
+@keyframes celebrate-in { from { opacity: 0; } }
+@keyframes celebrate-pop { from { transform: scale(.85); opacity: 0; } }
+@keyframes veg-hop { from { transform: translateY(2px) rotate(-6deg); } to { transform: translateY(-4px) rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .celebrate, .celebrate-panel, .celebrate-veg .icon { animation: none; } }
