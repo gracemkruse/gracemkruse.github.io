@@ -510,8 +510,20 @@ export async function backfillThumbs(recipes) {
     }
   } finally { backfilling = false; }
 }
+// Some browsers (Safari, older Chrome) reject the orientation option, so each way of reading the photo falls back to the next (B-142).
+async function readImage(file) {
+  if (window.createImageBitmap) {
+    try { return await createImageBitmap(file, { imageOrientation: "from-image" }); } catch {}
+    try { return await createImageBitmap(file); } catch {}
+  }
+  const url = URL.createObjectURL(file);
+  try {
+    return await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(/heic|heif/i.test(file.type + file.name)
+      ? "This browser can’t read HEIC photos. Try it from your phone, or save the photo as JPEG first." : "That file isn’t a photo we can read.")); i.src = url; });
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
 async function shrink(file, max, quality = 0.85) {
-  const img = await (window.createImageBitmap ? createImageBitmap(file, { imageOrientation: "from-image" }) : new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("That file isn’t an image we can read.")); i.src = URL.createObjectURL(file); }));
+  const img = await readImage(file);
   const scale = Math.min(1, max / Math.max(img.width, img.height));
   const c = document.createElement("canvas"); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
@@ -537,14 +549,14 @@ export function guessCategory(name) { const n = norm(name); for (const [cat, re]
 // Everything the three tabs need, in one call.
 // Returns { categories:[{id,name,icon,sort}], week:[item], extras:[extra], pantry:[ingredient] }
 //   item:  { ingredient_id, name, category, stock_status, in_cart, amounts:[{amount,unit}], recipes:[title] }
-//   extra: { id, name, category, in_cart }
+//   extra: { id, name, category, in_cart, amount, ingredient_id, stock_status }   (ingredient_id when picked from the pantry)
 export async function shoppingData(start, end) {
   const meals = (await listWeek(start, end)).filter(m => m.status !== "made");
   if (isDemo) {
     const db = demo(), p = demoPantry(db), byId = Object.fromEntries(db.recipes.map(r => [r.id, r]));
     const week = collect(meals.flatMap(m => (byId[m.recipe.id]?.ingredients || []).map(g => ({ key: norm(g.name), name: p[norm(g.name)]?.name || g.name, amount: g.amount, unit: g.unit, recipe: m.recipe.title, date: m.date, ...pick(p[norm(g.name)]) }))));
     const pantry = Object.entries(p).map(([key, v]) => ({ ingredient_id: key, ...v })).sort((a, b) => a.name.localeCompare(b.name));
-    return { categories: CATEGORIES.map(c => ({ ...c, id: c.name })), week, extras: (db.extras || []).map(x => ({ ...x })), pantry };
+    return { categories: CATEGORIES.map(c => ({ ...c, id: c.name })), week, extras: (db.extras || []).map(x => ({ ...x, ingredient_id: p[x.ingredient_id] ? x.ingredient_id : null, stock_status: p[x.ingredient_id]?.stock_status })), pantry };
   }
   const categories = await ensureCategories();
   const catName = Object.fromEntries(categories.map(c => [c.id, c.name]));
@@ -563,11 +575,11 @@ export async function shoppingData(start, end) {
   const titleById = Object.fromEntries(meals.map(m => [m.recipe.id, m.recipe.title]));
   // one row per planned meal, so a recipe planned twice counts twice and each line knows its day
   const rows = lines.flatMap(l => { const i = ingById[l.ingredients?.id]; if (!i) return []; return meals.filter(m => m.recipe.id === l.recipe_id).map(m => ({ key: i.id, name: i.name, amount: l.amount, unit: l.unit, recipe: titleById[l.recipe_id], date: m.date, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, category: catName[i.category_id] || "Pantry" })); });
-  const { data: extras, error: e3 } = await sb.from("shopping_extras").select("id,name,category_id,in_cart").order("created_at"); if (e3) throw e3;
+  const { data: extras, error: e3 } = await sb.from("shopping_extras").select("id,name,category_id,in_cart,amount,ingredient_id").order("created_at"); if (e3) throw e3;
   return {
     categories,
     week: collect(rows),
-    extras: extras.map(x => ({ id: x.id, name: x.name, in_cart: x.in_cart, category: catName[x.category_id] || "Household" })),
+    extras: extras.map(x => { const i = ingById[x.ingredient_id]; return { id: x.id, name: i?.name || x.name, in_cart: x.in_cart, amount: x.amount || "", ingredient_id: i ? i.id : null, stock_status: i?.stock_status, category: catName[(i || x).category_id] || "Household" }; }),
     pantry: ingAll.map(i => ({ ingredient_id: i.id, name: i.name, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, category: catName[i.category_id] || "Pantry" })),
   };
 }
@@ -613,11 +625,16 @@ export async function setCategory(ingredientId, categoryName) {
   const cats = await ensureCategories(); const c = cats.find(x => x.name === categoryName);
   const { error } = await sb.from("ingredients").update({ category_id: c?.id || null }).eq("id", ingredientId); if (error) throw error;
 }
-export async function addExtra(name) {
-  const category = guessCategory(name) === "Pantry" ? "Household" : guessCategory(name);
-  if (isDemo) { const db = demo(); (db.extras ||= []).push({ id: uid(), name: name.trim(), category, in_cart: false }); saveDemo(db); return; }
+// A hand-added item. Picked from the pantry: linked to that ingredient (its category and stock status). amount is free text.
+export async function addExtra(name, { ingredient_id = null, category = null, amount = null } = {}) {
+  category ||= guessCategory(name) === "Pantry" ? "Household" : guessCategory(name);
+  if (isDemo) { const db = demo(); (db.extras ||= []).push({ id: uid(), name: name.trim(), category, in_cart: false, ingredient_id, amount: amount || "" }); saveDemo(db); return; }
   const cats = await ensureCategories(); const c = cats.find(x => x.name === category);
-  const { error } = await sb.from("shopping_extras").insert({ name: name.trim(), category_id: c?.id || null }); if (error) throw error;
+  const { error } = await sb.from("shopping_extras").insert({ name: name.trim(), category_id: c?.id || null, ingredient_id, amount: amount || null }); if (error) throw error;
+}
+export async function setExtraAmount(id, amount) {
+  if (isDemo) { const db = demo(); const x = (db.extras || []).find(e => e.id === id); if (x) x.amount = amount; saveDemo(db); return; }
+  const { error } = await sb.from("shopping_extras").update({ amount: amount || null }).eq("id", id); if (error) throw error;
 }
 export async function setExtraInCart(id, inCart) {
   if (isDemo) { const db = demo(); const x = (db.extras || []).find(e => e.id === id); if (x) x.in_cart = inCart; saveDemo(db); return; }
@@ -628,7 +645,8 @@ export async function removeExtra(id) {
   const { error } = await sb.from("shopping_extras").delete().eq("id", id); if (error) throw error;
 }
 // Done shopping: everything in the cart is now in stock; checked extras are cleared.
-export async function finishShopping(ingredientIds) {
+export async function finishShopping(ingredientIds, linkedExtras = []) {
+  ingredientIds = [...new Set([...ingredientIds, ...linkedExtras])];   // pantry items added by hand are in stock now too
   if (isDemo) { const db = demo(), p = demoPantry(db); for (const k of ingredientIds) if (p[k]) { p[k].stock_status = "in_stock"; p[k].in_cart = false; } db.extras = (db.extras || []).filter(x => !x.in_cart); saveDemo(db); return; }
   if (ingredientIds.length) { const { error } = await sb.from("ingredients").update({ stock_status: "in_stock", in_cart: false }).in("id", ingredientIds); if (error) throw error; }
   const { error: e2 } = await sb.from("shopping_extras").delete().eq("in_cart", true); if (e2) throw e2;

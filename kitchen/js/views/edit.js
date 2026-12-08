@@ -48,11 +48,11 @@ export async function editView(id, app, draft = null) {
       <div class="field">
         <span class="t-label">Photo</span>
         <div class="photo-pick">
-          <div class="photo-preview" style="${photoStyle({ ...r, id: id || "new" })}"></div>
+          <div class="photo-preview${r.image_url ? "" : " empty"}" style="${photoStyle({ ...r, id: id || "new" })}" role="button" tabindex="0" aria-label="Photo: tap to choose one, or drop or paste one here"><span class="drop-hint t-label">Tap, drop or paste a photo</span></div>
           <div class="photo-actions">
-            <label class="btn-text t-label">${icon("plus", true)} <span data-pick-label>${r.image_url ? "Change photo" : "Add photo"}</span><input type="file" accept="image/*" data-file hidden></label>
+            <label class="btn-text t-label">${icon("plus", true)} <span data-pick-label>${r.image_url ? "Change photo" : "Add photo"}</span><input type="file" accept="image/*" data-file class="file-input"></label>
+            <button type="button" class="btn-text t-label" data-act="paste-photo">Paste photo</button>
             <button type="button" class="btn-text grey t-label" data-act="rm-photo" ${r.image_url ? "" : "hidden"}>Remove photo</button>
-            <span class="t-label grey">or paste a photo</span>
             <span class="hint t-label" data-photo-status></span>
           </div>
         </div>
@@ -140,11 +140,13 @@ export async function editView(id, app, draft = null) {
     F.newtag.value = ""; keep();
   });
 
-  // ---- dish photo: upload right away so Save stays quick; pasting a photo anywhere on the page sets it (B-74) ----
+  // ---- dish photo: upload right away so Save stays quick (B-142) ----
+  // Tap the box or Add photo to choose one, drag one onto the box, tap Paste photo, or paste (⌘V) anywhere on the page.
   let photo = r.image_url || "", uploading = false;
   const preview = $(".photo-preview", app), photoStatus = $("[data-photo-status]", app), rm = $('[data-act="rm-photo"]', app);
-  const showPhoto = () => { if (photo) preview.style.backgroundImage = `url("${photo.replace(/["\\]/g, encodeURIComponent)}")`; else preview.setAttribute("style", photoStyle({ id: id || "new", title: F.title.value })); rm.hidden = !photo; $("[data-pick-label]", app).textContent = photo ? "Change photo" : "Add photo"; };
+  const showPhoto = () => { preview.classList.toggle("empty", !photo); if (photo) preview.style.backgroundImage = `url("${photo.replace(/["\\]/g, encodeURIComponent)}")`; else preview.setAttribute("style", photoStyle({ id: id || "new", title: F.title.value })); rm.hidden = !photo; $("[data-pick-label]", app).textContent = photo ? "Change photo" : "Add photo"; };
   const usePhoto = async file => {
+    if (!file || !(file.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(file.name || ""))) { photoStatus.textContent = "That isn’t a photo."; photoStatus.classList.add("clay"); return; }
     uploading = true; photoStatus.textContent = "Uploading…"; photoStatus.classList.remove("clay");
     try { photo = await data.uploadPhoto(file); photoStatus.textContent = ""; showPhoto(); keep(); }
     catch (ex) { console.error(ex); photoStatus.textContent = ex.message || "Couldn’t upload. Try again."; photoStatus.classList.add("clay"); }
@@ -152,9 +154,43 @@ export async function editView(id, app, draft = null) {
   };
   $("[data-file]", app).onchange = e => { const file = e.target.files[0]; e.target.value = ""; if (file) usePhoto(file); };
   rm.onclick = () => { photo = ""; showPhoto(); keep(); };
+  const fileInput = $("[data-file]", app);
+  preview.onclick = () => fileInput.click();
+  preview.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } };
+  // drag a photo from the desktop or another window onto the box
+  let depth = 0;
+  preview.addEventListener("dragenter", e => { e.preventDefault(); depth++; preview.classList.add("dragging"); });
+  preview.addEventListener("dragover", e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+  preview.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; preview.classList.remove("dragging"); } });
+  preview.addEventListener("drop", async e => {
+    e.preventDefault(); depth = 0; preview.classList.remove("dragging");
+    const file = [...(e.dataTransfer?.files || [])].find(f => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    if (file) return usePhoto(file);
+    const url = e.dataTransfer?.getData("text/uri-list") || e.dataTransfer?.getData("text/plain");   // a photo dragged from a web page
+    if (url && /^https?:/i.test(url)) { photoStatus.textContent = "Getting the photo…"; try { const blob = await data.photoFromLink(url.trim()); await usePhoto(new File([blob], "dropped.jpg", { type: blob.type })); } catch (ex) { console.error(ex); photoStatus.textContent = "Couldn’t get that photo. Save it, then drop the file."; photoStatus.classList.add("clay"); } }
+  });
+  // a page dropped anywhere else shouldn't open the photo in the browser
+  const stopDrop = e => { if (!document.body.contains(form)) { window.removeEventListener("dragover", stopDrop); window.removeEventListener("drop", stopDrop); return; } if (!preview.contains(e.target)) e.preventDefault(); };
+  window.addEventListener("dragover", stopDrop); window.addEventListener("drop", stopDrop);
+  // Paste photo: reads the clipboard (the phone asks first)
+  $('[data-act="paste-photo"]', app).onclick = async () => {
+    try {
+      if (!navigator.clipboard?.read) throw new Error("no-read");
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find(t => t.startsWith("image/"));
+        if (type) { const blob = await item.getType(type); return usePhoto(new File([blob], "pasted." + type.split("/")[1], { type })); }
+      }
+      photoStatus.textContent = "No photo copied. Copy a photo, then tap Paste photo."; photoStatus.classList.add("clay");
+    } catch (ex) {
+      if (ex.name === "NotAllowedError") { photoStatus.textContent = "Paste wasn’t allowed. Try again and tap Paste when asked."; photoStatus.classList.add("clay"); }
+      else { photoStatus.textContent = "Press ⌘V (Ctrl+V) to paste the photo."; photoStatus.classList.remove("clay"); }
+    }
+  };
+  // ⌘V / Ctrl+V anywhere on the page
   const onPaste = e => {
     if (!document.body.contains(form)) { document.removeEventListener("paste", onPaste); return; }
-    const file = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/"));
+    const items = [...(e.clipboardData?.items || [])].filter(i => i.kind === "file" && i.type.startsWith("image/")).map(i => i.getAsFile());
+    const file = items.find(Boolean) || [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/"));
     if (file) { e.preventDefault(); usePhoto(file); }
   };
   document.addEventListener("paste", onPaste);

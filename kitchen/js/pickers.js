@@ -52,20 +52,33 @@ export async function pickRecipe(date, label) {
   });
 }
 
-// Tap a stock status → the four choices appear in place; tap one to set it. Resolves the new status, or null if cancelled.
-const STOCK = [["in_stock", "In stock"], ["low", "Low"], ["out", "Out"]];   // "Not tracked" retired; Skip is added where it applies
+// Tap a stock status → a small dropdown opens under it (the ingredient's name stays visible); pick one to set it.
+// Resolves the new status, or null if cancelled. "Unknown" is the stored not_tracked (B-147).
+export const STOCK = [["in_stock", "In stock", "green"], ["low", "Low", "grey"], ["out", "Out", "clay"], ["not_tracked", "Unknown", "grey"]];
 export function pickStatus(btn, current, { skip = false } = {}) {
   return new Promise(resolve => {
-    const row = btn.parentElement;
-    const pick = document.createElement("span");
-    pick.className = "status-pick"; pick.setAttribute("role", "group"); pick.setAttribute("aria-label", "Stock status");
-    pick.innerHTML = (skip ? [...STOCK, ["skip", "Skip"]] : STOCK).map(([k, l]) => `<button class="t-label${k === "out" ? " clay" : k === "in_stock" ? " green" : ""}" data-s="${k}" aria-pressed="${k === current}">${l}</button>`).join("");
-    row.appendChild(pick);
-    pick.querySelector('[aria-pressed="true"]')?.focus();
-    const done = v => { pick.remove(); document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", key); resolve(v); };
-    const away = e => { if (!pick.contains(e.target)) done(null); };
-    const key = e => { if (e.key === "Escape") done(null); };
-    pick.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) done(b.dataset.s === current ? null : b.dataset.s); });
-    setTimeout(() => { document.addEventListener("pointerdown", away, true); document.addEventListener("keydown", key); });
+    if (Date.now() - (btn._closedAt || 0) < 400) return resolve(null);   // the tap that closed it shouldn't reopen it
+    document.querySelector(".status-menu")?.remove();
+    const menu = document.createElement("div");
+    menu.className = "status-menu"; menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", "Stock status");
+    menu.innerHTML = (skip ? [...STOCK, ["skip", "Skip this week", "grey"]] : STOCK).map(([k, l, c]) =>
+      `<button class="t-label ${c}" role="menuitemradio" data-s="${k}" aria-checked="${k === current}">${l}${k === current ? icon("check", true) : ""}</button>`).join("");
+    document.body.appendChild(menu);
+    // under the button, right edges lined up; above it if there's no room below
+    const r = btn.getBoundingClientRect(), h = menu.offsetHeight, w = menu.offsetWidth;
+    const below = r.bottom + h + 8 < window.innerHeight - 80;
+    menu.style.top = `${Math.round(window.scrollY + (below ? r.bottom + 4 : r.top - h - 4))}px`;
+    menu.style.left = `${Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)))}px`;
+    btn.setAttribute("aria-expanded", "true");
+    (menu.querySelector('[aria-checked="true"]') || menu.querySelector("button")).focus({ preventScroll: true });
+    const done = v => { menu.remove(); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", key); window.removeEventListener("resize", cancel); resolve(v); };
+    const cancel = () => done(null);
+    const away = e => { if (!menu.contains(e.target)) { if (btn.contains(e.target)) btn._closedAt = Date.now(); done(null); } };
+    const key = e => {
+      if (e.key === "Escape") { done(null); btn.focus(); return; }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const bs = [...menu.querySelectorAll("button")]; const i = bs.indexOf(document.activeElement); bs[(i + (e.key === "ArrowDown" ? 1 : -1) + bs.length) % bs.length].focus(); }
+    };
+    menu.addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) done(b.dataset.s === current ? null : b.dataset.s); });
+    setTimeout(() => { document.addEventListener("pointerdown", away, true); document.addEventListener("keydown", key); window.addEventListener("resize", cancel); });
   });
 }

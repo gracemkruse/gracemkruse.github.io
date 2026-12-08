@@ -5,7 +5,7 @@ import { pickDay } from "../pickers.js";
 import { accountButton, wireAccount } from "../account.js";
 
 // Gallery state survives navigation within the session.
-const state = { tag: "All", q: "", searching: false };
+const state = { tag: "All", q: "" };   // search sits under the title (B-116)
 
 export async function galleryView(app) {
   const [recipes, tags] = await Promise.all([data.listRecipes(), data.listTags()]);
@@ -21,7 +21,6 @@ export async function galleryView(app) {
     app.innerHTML = `
       <div class="gallery">
         <aside class="sidebar" aria-label="Tags">
-          <button class="search-toggle" aria-label="Search recipes" aria-expanded="${state.searching}">${icon("search")}</button>
           ${["All", ...tags].map(t => `<button class="tag-v t-label${t === state.tag ? " active" : ""}" data-tag="${esc(t)}" aria-pressed="${t === state.tag}">${esc(t)}</button>`).join("")}
         </aside>
         <section class="gallery-main">
@@ -34,7 +33,7 @@ export async function galleryView(app) {
             </span>
           </div>
           <div class="gallery-title"><h1 class="t-page page-title">${esc(title)}</h1><a class="btn-primary btn-small t-label" href="#/add" aria-label="Add recipe">${icon("plus", true)}<span>Add<span class="wide-only"> recipe</span></span></a></div>
-          ${state.searching ? `<label class="input-line search-line">${icon("search", false, "grey")}<input class="t-item" type="search" placeholder="Search ${recipes.length} recipes" value="${esc(state.q)}"></label>` : ""}
+          <label class="input-line search-line">${icon("search", false, "grey")}<input class="t-item" type="search" placeholder="Search ${recipes.length} recipes" aria-label="Search recipes" value="${esc(state.q)}"></label>
           ${shown.length ? `<div class="cards v${view}">${shown.map(r => card(r, view)).join("")}</div>`
                          : `<p class="empty t-item">${recipes.length ? "Nothing matches — try another tag or search." : "No recipes yet. Add your first with the + button."}</p>`}
         </section>
@@ -44,7 +43,6 @@ export async function galleryView(app) {
     $$(".tag-v", app).forEach(b => b.onclick = () => { state.tag = b.dataset.tag; paint(); });
     $$(".tile-more", app).forEach(b => b.onclick = () => more(recipes.find(x => x.id === b.dataset.id)));
     $$(".view-switch button", app).forEach(b => b.onclick = () => { view = Number(b.dataset.view); pref.set("view", String(view)); paint(); });
-    $(".search-toggle", app).onclick = () => { state.searching = !state.searching; if (!state.searching) state.q = ""; paint(); if (state.searching) $(".search-line input", app)?.focus(); };
     const input = $(".search-line input", app);
     if (input) input.oninput = () => { state.q = input.value; const pos = input.selectionStart; paint(); const again = $(".search-line input", app); again.focus(); again.setSelectionRange(pos, pos); };
   }
