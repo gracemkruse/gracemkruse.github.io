@@ -85,7 +85,6 @@ img { display: block; max-width: 100%; }
 /* ---------- Gallery ---------- */
 .gallery { display: grid; grid-template-columns: var(--sidebar) 1fr; margin: 0 calc(var(--margin) * -1); }
 .sidebar { border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: var(--s24); padding: var(--s8) 0 var(--s32); }
-.sidebar .search-toggle { width: var(--icon); height: var(--icon); color: var(--grey); }
 .tag-v { writing-mode: vertical-rl; transform: rotate(180deg); color: var(--grey); position: relative; padding: var(--s4) 0; }
 .tag-v.active { color: var(--ink); }
 .tag-v.active::after { content: ""; position: absolute; top: -4px; bottom: -4px; left: -17px; width: 2px; background: var(--chartreuse-bright); }
@@ -313,7 +312,7 @@ div.set-row { cursor: default; }
 .rows { min-width: 0; border-left: 1px solid var(--line); padding-left: var(--s12); }
 .srow { display: flex; align-items: center; gap: var(--s12); min-height: var(--row); }
 .srow + .srow { border-top: 1px solid var(--line); }
-.srow .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.srow .name { min-width: min-content; flex: 0 1 auto; overflow-wrap: break-word; text-align: left; padding: var(--s12) 0; }   /* B-148: long names wrap so they can be read */
 .srow .spacer { flex: 1; }
 .srow .qty { white-space: nowrap; flex: none; }
 .srow.done .name, .srow.done .ing { color: var(--grey); }
@@ -391,17 +390,19 @@ div.set-row { cursor: default; }
 
 /* ---------- Up next batch ---------- */
 /* search icon stays at the top of the scrolling tag sidebar */
-.sidebar .search-toggle { position: sticky; top: 0; z-index: 1; background: var(--white); width: 100%; height: auto; padding: var(--s8) 0; display: grid; place-items: center; flex: none; }
 /* toast action (Undo) */
 .toast-act { color: var(--white); text-decoration: underline; text-underline-offset: 3px; margin-left: var(--s12); }
 /* stock status: tap → choose in place */
 .srow, .ing-row { position: relative; }
 .stock { white-space: nowrap; min-height: var(--row); text-align: right; }
-.status-pick { position: absolute; right: 0; top: 0; bottom: 0; display: flex; align-items: center; gap: var(--s16); padding-left: var(--s16); background: var(--white); z-index: 2; }
-.status-pick button { color: var(--grey); padding: var(--s4) 0; border-bottom: 1px solid transparent; white-space: nowrap; }
-.status-pick button.clay { color: var(--clay); }
-.status-pick button.green { color: var(--chartreuse); }
-.status-pick button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--chartreuse); }
+/* B-97 / B-146: a dropdown under the status, so the ingredient stays readable */
+.status-menu { position: absolute; z-index: 60; min-width: 152px; background: var(--white); border: 1px solid var(--ink); padding: var(--s4) 0; display: flex; flex-direction: column; }
+.status-menu button { display: flex; align-items: center; justify-content: space-between; gap: var(--s16); min-height: var(--row); padding: 0 var(--s16); text-align: left; white-space: nowrap; }
+.status-menu button + button { border-top: 1px solid var(--line); }
+.status-menu button:hover, .status-menu button:focus-visible { background: #F4F2EC; outline: 0; }
+.status-menu button[aria-checked="true"] { color: var(--ink); }
+.status, .stock { display: inline-flex; align-items: center; gap: var(--s4); }
+.status .icon, .stock .icon { opacity: 0.7; }
 /* photo: tap to enlarge */
 .detail button.photo { display: block; border: 0; padding: 0; cursor: zoom-in; }
 .detail button.photo[disabled] { cursor: default; }
@@ -469,3 +470,39 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 @media (min-width: 900px) { .tour-coach.at-top { top: 80px; } }
 .tour-ring { position: fixed; z-index: 24; border: 2px solid var(--chartreuse-bright); pointer-events: none; }
 @media (min-width: 900px) { .tour-coach { bottom: var(--s24); } }
+
+/* B-99: tap a section's label to fold it away; remembered */
+.group .cat { cursor: pointer; }
+.group .cat .fold { transition: transform .15s; }
+.group .cat .fold, .group .cat .n { display: none; }
+/* folded: one line across, "PRODUCE · 5 ›", rows hidden */
+.group.folded { grid-template-columns: 1fr; min-height: 0 !important; }
+.group.folded .rows { display: none; }
+.group.folded .cat { writing-mode: horizontal-tb; transform: none; justify-self: stretch; min-height: var(--row); padding: 0; }
+.group.folded .cat .icon { transform: none; }
+.group.folded .cat .n, .group.folded .cat .fold { display: inline-flex; }
+.group.folded .cat .fold { margin-left: auto; transform: rotate(-90deg); }
+.fold-all { display: flex; justify-content: flex-end; margin: var(--s8) 0; }
+/* B-103: pick a pantry ingredient while typing an item */
+.add-wrap { position: relative; }
+.add-suggest { position: absolute; left: 0; right: 0; top: 100%; z-index: 20; background: var(--white); border: 1px solid var(--ink); max-height: 300px; overflow-y: auto; }
+.add-suggest button { display: flex; width: 100%; align-items: center; gap: var(--s12); min-height: var(--row); padding: 0 var(--s12); text-align: left; }
+.add-suggest button + button { border-top: 1px solid var(--line); }
+.add-suggest button[aria-selected="true"], .add-suggest button:hover { background: #F4F2EC; }
+.add-suggest .spacer { flex: 1; }
+.srow .xqty { flex: none; white-space: nowrap; }
+.qty-step { display: flex; align-items: center; gap: var(--s12); margin: var(--s16) 0; }
+.qty-step input { flex: 1; min-width: 0; text-align: center; }
+.qty-step button { width: var(--row); height: var(--row); border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
+/* B-116: search sits right under the page title */
+.gallery .search-line { margin: 0 0 var(--s16); }
+/* B-142: drop a photo on the box, tap it to choose, or paste one */
+.photo-preview { position: relative; border: 1px dashed transparent; cursor: pointer; }
+.photo-preview.dragging { border-color: var(--chartreuse); outline: 2px solid var(--chartreuse-bright); outline-offset: 2px; }
+.photo-preview .drop-hint { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: var(--s8); color: var(--white); background: rgba(27,26,23,.45); opacity: 0; transition: opacity .15s; }
+.photo-preview.empty .drop-hint, .photo-preview.dragging .drop-hint { opacity: 1; }
+@media (hover: hover) { .photo-preview:hover .drop-hint { opacity: 1; } }
+.qty-actions { display: flex; align-items: center; gap: var(--s24); }
+/* file inputs stay in the page (not display:none) so tapping the label always opens the picker on phones */
+.file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.photo-actions label { position: relative; }

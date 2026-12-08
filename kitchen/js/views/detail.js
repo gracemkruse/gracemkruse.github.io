@@ -11,10 +11,10 @@ export async function detailView(id, app) {
   const r = await data.getRecipe(id);
   const made = r ? await data.timesMade(r.id) : 0;
   if (!r) { app.innerHTML = `<p class="t-item">That recipe isn’t here anymore.</p><p><a class="btn-text" href="#/recipes">Back to recipes</a></p>`; return; }
-  // stock status is tappable: Out / Low / In stock, or a dash when not tracked
-  const STATUS = { out: ["Out", "clay"], low: ["Low", "grey"], in_stock: ["In stock", "green"], not_tracked: ["—", "grey"] };
+  // stock status is a dropdown: In stock / Low / Out / Unknown (B-146, B-147)
+  const STATUS = { out: ["Out", "clay"], low: ["Low", "grey"], in_stock: ["In stock", "green"], not_tracked: ["Unknown", "grey"] };
   const status = g => { const [l, c] = STATUS[g.stock_status] || STATUS.not_tracked;
-    return g.ingredient_id ? `<button class="stock t-label ${c}" data-ing="${esc(g.ingredient_id)}" data-now="${esc(g.stock_status)}" aria-label="${esc(g.name)}: ${l === "—" ? "not tracked" : l}. Change">${l}</button>` : ""; };
+    return g.ingredient_id ? `<button class="stock t-label ${c}" data-ing="${esc(g.ingredient_id)}" data-now="${esc(g.stock_status)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(g.name)}: ${l}. Change">${l}${icon("down", true)}</button>` : ""; };
   const link = isWebLink(r.source_url) ? r.source_url : null;
   const host = link ? sourceName(link) : "";
   const bookNote = [link || !r.source_url ? "" : notionNote(r.source_url), r.source_notes].filter(Boolean).join(", ");
@@ -74,7 +74,7 @@ export async function detailView(id, app) {
   $('[data-act="week"]', app).onclick = () => pickDay(r);
   // the description folds away; the choice is remembered for every recipe
   const notes = $(".notes-box", app); if (notes) notes.addEventListener("toggle", () => pref.set("notes", notes.open ? "open" : "closed"));
-  // Cooked today: an empty circle until it's tapped, then a check once it's on This Week as made today.
+  // Cooked today: an empty circle until it's tapped, then a check once it's on the Meal Plan as made today.
   // Tapping again (or Undo) takes it back off. Counts toward Made.
   const cookedBtn = $('[data-act="cooked"]', app), today = iso(new Date());
   const madeEl = $('[data-fact="made"] .t-item', app);
@@ -104,7 +104,7 @@ export async function detailView(id, app) {
   // tap a status → choose a new one in place
   $$(".stock", app).forEach(b => b.onclick = async () => {
     const next = await pickStatus(b, b.dataset.now); if (!next) return;
-    try { await data.setStock(b.dataset.ing, next); const [l, c] = STATUS[next]; b.textContent = l; b.className = `stock t-label ${c}`; b.dataset.now = next; }
+    try { await data.setStock(b.dataset.ing, next); const [l, c] = STATUS[next]; b.innerHTML = `${l}${icon("down", true)}`; b.setAttribute("aria-label", `${b.closest(".ing-row")?.querySelector(".name")?.textContent || ""}: ${l}. Change`); b.className = `stock t-label ${c}`; b.dataset.now = next; }
     catch (e) { console.error(e); toast("Couldn’t update — try again."); }
   });
   // tap the photo → full screen; pinch to zoom on phones

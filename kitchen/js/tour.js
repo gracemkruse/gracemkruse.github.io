@@ -17,7 +17,7 @@ const STEPS = [
   { step: 2, route: /./, target: '#tabbar a[data-tab="list"]',
     text: () => "Now open the List. Everything that recipe needs is already there.", advance: { route: /^#\/list(\?mode=full)?$|^#\/list$/ } },
   { step: 3, route: /^#\/list$/, target: ".srow [data-status]",
-    text: () => "This is everything your week’s meals need. Tap a status to say what you have at home: In stock, Low or Out. Skip anything you won’t buy.",
+    text: () => "This is everything your week’s meals need. Tap a status to say what you have at home: In stock, Low, Out or Unknown. Skip anything you won’t buy.",
     advance: "kitchen:status" },
   { step: 4, route: /^#\/list/, target: '.list-mode a[href$="mode=shop"]',
     text: () => "At the shop, switch to Shopping. You’ll only see what you need.", advance: { route: /^#\/list\?mode=shop$/ } },
@@ -28,7 +28,7 @@ const STEPS = [
   { step: 5, route: /./, target: '#tabbar a[data-tab="recipes"]',
     text: () => "Last one: open a recipe to cook from.", advance: { route: /^#\/recipe\/[^/]+$/ } },
   { step: 5, route: /^#\/recipe\/[^/]+$/, target: "[data-step]",
-    text: () => "Cooking? Tap each step as you go. When you’re done, tap Cooked today and it moves to today on This Week.", advance: "kitchen:step" },
+    text: () => "Cooking? Tap each step as you go. When you’re done, tap Cooked today and it moves to today on your Meal Plan.", advance: "kitchen:step" },
 ];
 
 let i = -1, lib = false, el = null, ring = null, onEvt = null, checked = false;
