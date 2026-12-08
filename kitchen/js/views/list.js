@@ -141,10 +141,10 @@ export async function listView(app, tab = "list", mode = "full") {
       <div class="qty-total"><span class="t-label">Total</span><span class="t-item">${esc(qty(it) || "—")}</span></div>`, `${it.name}: amounts by recipe`);
   });
   const finish = $("[data-finish]", app);
-  if (finish) finish.onclick = () => { if (!toBuy.some(i => i.in_cart) && !d.extras.some(x => x.in_cart)) { toast("Nothing in the cart yet. Tick things as they go in."); return; } veggieConfetti(finish); run(async () => {
+  if (finish) finish.onclick = () => { if (!toBuy.some(i => i.in_cart) && !d.extras.some(x => x.in_cart)) { toast("Nothing in the cart yet. Tick things as they go in."); return; } run(async () => {
     const ids = toBuy.filter(i => i.in_cart).map(i => i.ingredient_id), linked = d.extras.filter(x => x.in_cart && x.ingredient_id).map(x => x.ingredient_id);
     const n = new Set([...ids, ...linked]).size;
-    await data.finishShopping(ids, linked); toast(n ? `${n} marked in stock.` : "Cart cleared.");
+    await data.finishShopping(ids, linked); veggieConfetti(n);
   }); };
   // fold / open a section, or all of them
   const saveFolds = () => pref.set(foldKey, JSON.stringify([...folded]));
@@ -328,33 +328,46 @@ function askQty(name, now) {
   });
 }
 
-// Done shopping (B-152): chopped vegetables burst up from the button and tumble down like confetti.
-// Same 1px line drawings as the ingredient icons, plus little diced bits. Skipped when reduced motion is on.
+// Done shopping (B-152): like the stirring whisk, the page dims and a panel sits in the centre;
+// chopped vegetables burst out of it and tumble down like confetti. Same 1px line drawings as the ingredient icons,
+// plus little diced bits. With Reduce Motion on, the panel still shows, just without the flying pieces.
+// Tap anywhere to close; it closes by itself after a moment.
 const CONFETTI = ["carrot", "tomato", "onion", "garlic", "bell-pepper", "broccoli", "mushroom", "lemon", "celery", "peas", "chile", "cucumber", "corn", "radish", "parsley", "zucchini"];
-function veggieConfetti(from) {
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
-  const r = from.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top;
-  const layer = document.createElement("div"); layer.className = "confetti"; layer.setAttribute("aria-hidden", "true");
+function veggieConfetti(n) {
+  document.querySelector(".celebrate")?.remove();
+  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate;
+  const el = document.createElement("div");
+  el.className = "busy celebrate"; el.setAttribute("role", "status");
+  el.innerHTML = `<div class="busy-panel celebrate-panel">
+      <span class="celebrate-veg">${["carrot", "tomato", "broccoli"].map(v => icon(v)).join("")}</span>
+      <span class="t-label">All stocked up!</span>
+      <span class="t-label grey">${n ? `${n} item${n === 1 ? "" : "s"} marked in stock` : "Cart cleared"}</span>
+    </div>`;
+  document.body.appendChild(el);
+  const close = () => { el.classList.add("leaving"); setTimeout(() => el.remove(), 250); };
+  el.onclick = close; setTimeout(close, calm ? 2200 : 3000);
+  if (calm) return;
+  const panel = el.querySelector(".celebrate-panel").getBoundingClientRect();
+  const x0 = panel.left + panel.width / 2, y0 = panel.top + panel.height / 2;
   const colors = ["var(--chartreuse)", "var(--chartreuse)", "var(--ink)", "var(--clay)"];
-  const n = window.innerWidth < 600 ? 26 : 38;
-  for (let k = 0; k < n; k++) {
+  const count = window.innerWidth < 600 ? 30 : 44;
+  for (let k = 0; k < count; k++) {
     const piece = document.createElement("span");
     const diced = k % 3 === 2;   // every third piece is a little chopped bit
     piece.className = "confetti-piece" + (diced ? " diced" : "");
     piece.innerHTML = diced ? "" : icon(CONFETTI[k % CONFETTI.length]);
     piece.style.color = colors[k % colors.length];
     piece.style.left = `${x0}px`; piece.style.top = `${y0}px`;
-    layer.appendChild(piece);
-    const angle = (-90 + (Math.random() * 140 - 70)) * Math.PI / 180, power = 320 + Math.random() * 340;
-    const dx = Math.cos(angle) * power, up = Math.sin(angle) * power;            // up is negative
-    const fall = window.innerHeight - y0 + 80 + Math.random() * 120, spin = (Math.random() < .5 ? -1 : 1) * (180 + Math.random() * 540);
-    const size = diced ? 0.6 + Math.random() * 0.5 : 0.9 + Math.random() * 0.6, t = 1500 + Math.random() * 900;
+    el.appendChild(piece);
+    // out from the panel in every direction (a little more upward), then down with gravity
+    const angle = (k / count) * Math.PI * 2 + Math.random() * 0.4, power = 140 + Math.random() * Math.min(260, window.innerWidth * 0.45);
+    const dx = Math.cos(angle) * power, dy = Math.sin(angle) * power * 0.8 - 90;
+    const fall = window.innerHeight - y0 + 60 + Math.random() * 120, spin = (Math.random() < .5 ? -1 : 1) * (180 + Math.random() * 540);
+    const size = diced ? 0.6 + Math.random() * 0.5 : 0.9 + Math.random() * 0.6, t = 2000 + Math.random() * 800;
     piece.animate([
-      { transform: `translate(-50%, -50%) scale(${size * .4}) rotate(0deg)`, opacity: 0 },
-      { transform: `translate(calc(-50% + ${dx * .55}px), calc(-50% + ${up}px)) scale(${size}) rotate(${spin * .35}deg)`, opacity: 1, offset: .3 },
-      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${fall}px)) scale(${size}) rotate(${spin}deg)`, opacity: .9 },
-    ], { duration: t, delay: Math.random() * 120, easing: "cubic-bezier(.2,.6,.4,1)", fill: "forwards" });
+      { transform: `translate(-50%, -50%) scale(${size * .3}) rotate(0deg)`, opacity: 0 },
+      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${size}) rotate(${spin * .3}deg)`, opacity: 1, offset: .28 },
+      { transform: `translate(calc(-50% + ${dx * 1.25}px), calc(-50% + ${fall}px)) scale(${size}) rotate(${spin}deg)`, opacity: .85 },
+    ], { duration: t, delay: 120 + Math.random() * 150, easing: "cubic-bezier(.2,.65,.45,1)", fill: "both" });
   }
-  document.body.appendChild(layer);
-  setTimeout(() => layer.remove(), 2700);
 }
