@@ -506,3 +506,9 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 /* file inputs stay in the page (not display:none) so tapping the label always opens the picker on phones */
 .file-input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
 .photo-actions label { position: relative; }
+/* Done shopping confetti (B-152) */
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 200; overflow: hidden; }
+.confetti-piece { position: absolute; width: 28px; height: 28px; display: grid; place-items: center; will-change: transform; }
+.confetti-piece .icon { width: 28px; height: 28px; }
+.confetti-piece.diced { width: 8px; height: 8px; border: 1px solid currentColor; }
+.confetti-piece.diced:nth-child(6n) { width: 10px; height: 3px; border-width: 1px; }
