@@ -83,6 +83,7 @@ create table if not exists recipe_ingredients (
   amount         numeric,
   unit           text,
   prep           text,
+  label          text,             -- the recipe's own wording when it differs from the pantry name (B-144)
   position       int not null default 0
 );
 

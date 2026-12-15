@@ -276,7 +276,7 @@ function tidySheet(pantry, done) {
   const off = new Set();                      // "g:i" member keys you excluded
   const { el, close } = sheet(`
     <div class="sheet-head"><span class="t-label">Tidy up · ${groups.length} groups</span><button class="t-label grey" data-close>Cancel</button></div>
-    <p class="t-instr" style="margin:12px 0 0">Each group becomes one ingredient. Tap a name to leave it out. Words like “zest” or “chopped” move onto the recipe line, so recipes still read right.</p>
+    <p class="t-instr" style="margin:12px 0 0">Each group becomes one ingredient. Tap a name to leave it out. Recipes keep their own wording (“lemon zest” still says lemon zest); only the list and pantry use the one name.</p>
     <div class="tidy-list">${groups.map((g, gi) => `
       <div class="tidy-group" data-g="${gi}">
         <div class="tidy-head"><button class="box on" data-gon="${gi}" aria-pressed="true" aria-label="Merge this group">${icon("check", true)}</button>

@@ -57,7 +57,7 @@ export async function detailView(id, app) {
           ${r.ingredients.length ? r.ingredients.map(g => `
             <div class="ing-row">
               <span class="qty t-ing">${esc(amount(g.amount, g.unit))}</span>
-              <span class="name t-ing">${esc(sentence(g.name))}${g.prep ? `, ${esc(g.prep)}` : ""}</span>
+              <span class="name t-ing">${esc(sentence(g.label || g.name))}${g.prep ? `, ${esc(g.prep)}` : ""}</span>
               ${status(g)}
             </div>`).join("") : `<p class="t-ing grey">No ingredients yet.</p>`}
         </aside>
