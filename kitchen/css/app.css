@@ -565,3 +565,44 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 @media (min-width: 760px) { .ing-body { grid-template-columns: 1fr 1fr; column-gap: var(--s48); align-items: start; } }
 .ing-link { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .ing-link:hover { text-decoration-color: var(--chartreuse); }
+
+/* ---------- Recipes gallery + recipe page, Dec 15 redesign (Figma 07 + 08) ---------- */
+/* Gallery: title + account on top, search behind the magnifier at the top of the tag bar, View row above the grid */
+.gallery-title { align-items: center; padding-bottom: 0; }
+.side-search { width: 32px; height: 32px; display: grid; place-items: center; color: var(--grey); flex: none; }
+.side-search.on, .side-search:hover { color: var(--ink); }
+.gallery .search-line { margin: var(--s16) 0 0; }
+.view-row { display: flex; justify-content: space-between; align-items: center; margin: var(--s24) 0 var(--s16); }
+.gallery-main { padding-bottom: 88px; }   /* the last row scrolls clear of the + button */
+/* selected tag: a dot centred under the word, like the tab bar (the label is turned, so "top" here is below it on screen) */
+.tag-v.active::after { top: -14px; bottom: auto; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--chartreuse-bright); }
+/* floating Add recipe */
+.fab { position: fixed; z-index: 15; width: 40px; height: 40px; display: grid; place-items: center; background: var(--ink); color: var(--white);
+  right: max(var(--margin), calc((100vw - 1120px) / 2 + var(--margin))); bottom: calc(var(--tabbar) + var(--s16) + env(safe-area-inset-bottom)); }
+@media (min-width: 900px) { .fab { bottom: var(--s24); } }
+/* + on photos: white everywhere */
+.tile-more { background: var(--white); color: var(--ink); }
+/* centred panels: square, soft shadow, no outline */
+.sheet-wrap.center { align-items: center; padding: var(--s24); }
+@media (min-width: 700px) { .sheet-wrap.center-wide { align-items: center; padding: var(--s24); } }
+.sheet-wrap.center .sheet, .sheet-wrap.center-wide .sheet { border: 0; }
+@media (min-width: 700px) { .sheet-wrap.center-wide .sheet, .sheet-wrap.center .sheet { box-shadow: 0 6px 24px rgba(28, 26, 20, .10); padding-bottom: var(--s32); } }
+/* menus are square too */
+.status-menu, .add-suggest { border-radius: 0; }
+
+/* Recipe page */
+.btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: var(--s8); height: 40px; padding: 0 var(--s16); border: 1px solid var(--chartreuse); color: var(--chartreuse); white-space: nowrap; }
+.btn-icon { width: 40px; height: 40px; display: grid; place-items: center; color: var(--grey); }   /* share / edit: icon only, no box */
+.btn-icon:hover, .btn-icon:focus-visible { color: var(--ink); }
+.detail .toolbar .toolbar-end { gap: var(--s4); margin-right: calc(var(--s8) * -1); }
+.pills { display: flex; flex-wrap: wrap; gap: var(--s8); margin-top: var(--s4); }
+.pill { border: 1px solid var(--chartreuse); color: var(--chartreuse); padding: 2px var(--s8); white-space: nowrap; }   /* square, green: tap to see recipes with that tag */
+.done-cook { width: 100%; margin-top: var(--s32); }
+.done-cook.is-done { background: var(--white); color: var(--chartreuse); border: 1px solid var(--chartreuse); }
+.detail-method .danger-zone { margin-top: var(--s24); }
+.pinned-title { position: fixed; z-index: 14; left: 0; right: 0; top: 0; background: var(--white); border-bottom: 1px solid var(--line);
+  padding: var(--s12) var(--margin); opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s; pointer-events: none; }
+.pinned-title .recipe-name { display: block; max-width: calc(1120px - 2 * var(--margin)); margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pinned-title.on { opacity: 1; visibility: visible; }
+@media (min-width: 900px) { .pinned-title { top: 64px; } }
+@media (prefers-reduced-motion: reduce) { .pinned-title { transition: none; } }
