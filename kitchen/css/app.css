@@ -117,9 +117,9 @@ img { display: block; max-width: 100%; }
 .tile { position: relative; }
 .tile .photo { display: block; position: relative; }
 .tile-name { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: var(--s4); padding: var(--s8) 32px var(--s8) var(--s8); background: var(--white); color: var(--ink); opacity: 0; pointer-events: none; }
-.tile-more { position: absolute; right: var(--s4); bottom: var(--s4); width: 24px; height: 24px; display: grid; place-items: center; background: var(--white); color: var(--ink); }
+.tile-more { position: absolute; right: var(--s4); bottom: var(--s4); width: 24px; height: 24px; display: grid; place-items: center; background: var(--chartreuse-bright); color: var(--white); }   /* green on every device */
 @media (hover: hover) {
-  .tile-more { opacity: 0; background: var(--chartreuse-bright); color: var(--white); }   /* green button with a mouse */
+  .tile-more { opacity: 0; }
   .tile:hover .tile-name, .tile:hover .tile-more, .tile:focus-within .tile-name, .tile:focus-within .tile-more { opacity: 1; }
 }
 .tile.no-photo .tile-name, .tile.no-photo .tile-more { opacity: 1; }
