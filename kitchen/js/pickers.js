@@ -56,13 +56,17 @@ export async function pickRecipe(date, label) {
 // Resolves the new status, or null if cancelled. "Unknown" is the stored not_tracked (B-147).
 export const STOCK = [["in_stock", "In stock", "green"], ["low", "Low", "grey"], ["out", "Out", "clay"], ["not_tracked", "Unknown", "grey"]];
 export function pickStatus(btn, current, { skip = false } = {}) {
+  return pickFrom(btn, skip ? [...STOCK, ["skip", "Skip this week", "grey"]] : STOCK, current, "Stock status");
+}
+// The same dropdown for any short list of choices: options = [[value, label, colour class]].
+export function pickFrom(btn, options, current, label = "Choose") {
   return new Promise(resolve => {
     if (Date.now() - (btn._closedAt || 0) < 400) return resolve(null);   // the tap that closed it shouldn't reopen it
     document.querySelector(".status-menu")?.remove();
     const menu = document.createElement("div");
-    menu.className = "status-menu"; menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", "Stock status");
-    menu.innerHTML = (skip ? [...STOCK, ["skip", "Skip this week", "grey"]] : STOCK).map(([k, l, c]) =>
-      `<button class="t-label ${c}" role="menuitemradio" data-s="${k}" aria-checked="${k === current}">${l}${k === current ? icon("check", true) : ""}</button>`).join("");
+    menu.className = "status-menu"; menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", label);
+    menu.innerHTML = options.map(([k, l, c]) =>
+      `<button class="t-label ${c || ""}" role="menuitemradio" data-s="${esc(k)}" aria-checked="${k === current}">${esc(l)}${k === current ? icon("check", true) : ""}</button>`).join("");
     document.body.appendChild(menu);
     // under the button, right edges lined up; above it if there's no room below
     const r = btn.getBoundingClientRect(), h = menu.offsetHeight, w = menu.offsetWidth;

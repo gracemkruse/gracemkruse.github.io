@@ -46,6 +46,7 @@ create table if not exists ingredients (
   stock_status  text not null default 'not_tracked'
                 check (stock_status in ('in_stock','low','out','not_tracked')),
   in_cart       boolean not null default false,   -- checked off on the shopping list
+  notes         text,                              -- the ingredient page: brand, where to find it, substitutes
   created_at    timestamptz not null default now(),
   unique (owner_id, name_norm)
 );

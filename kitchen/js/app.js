@@ -10,6 +10,7 @@ import { detailView } from "./views/detail.js";
 import { editView } from "./views/edit.js";
 import { shareView } from "./views/share.js";
 import { listView } from "./views/list.js";
+import { ingredientView } from "./views/ingredient.js";
 import { importView } from "./views/import.js";
 import { fillView } from "./views/fill.js";
 import { weekView } from "./views/week.js";
@@ -32,6 +33,7 @@ const routes = [
   { re: /^#\/settings$/, view: (p, app) => settingsView(app), tab: "settings" },
   { re: /^#\/archived$/, view: (p, app) => archivedView(app), tab: "settings" },
   // Shopping list (Full list · Shopping) and Pantry. Old ?tab=week links land on Full list.
+  { re: /^#\/ingredient\/([^/?]+)(?:\?from=(pantry|shop))?$/, view: ([id, from], app) => ingredientView(app, id, from || ""), tab: "list" },
   { re: /^#\/list(?:\?(?:tab=(week|pantry)|mode=(shop)))?$/, view: ([tab, mode], app) => listView(app, tab === "pantry" ? "pantry" : "list", mode === "shop" ? "shop" : "full"), tab: "list" },
 ];
 
