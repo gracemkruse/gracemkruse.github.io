@@ -569,7 +569,7 @@ export async function shoppingData(start, end) {
     const { data, error } = await sb.from("recipe_ingredients").select("recipe_id,amount,unit,ingredients(id,name,stock_status,skip_until,category_id,in_cart)").in("recipe_id", ids);
     if (error) throw error; lines = data;
   }
-  const ingAll = await fetchAll(() => sb.from("ingredients").select("id,name,stock_status,skip_until,category_id,in_cart").order("name").order("id"));
+  const ingAll = await fetchAll(() => sb.from("ingredients").select("id,name,stock_status,skip_until,category_id,in_cart,notes").order("name").order("id"));
   // give uncategorized ingredients a best-guess category (once)
   const missing = ingAll.filter(i => !i.category_id);
   for (const i of missing) { i.category_id = catId[guessCategory(i.name)]; await sb.from("ingredients").update({ category_id: i.category_id }).eq("id", i.id); }
@@ -582,7 +582,7 @@ export async function shoppingData(start, end) {
     categories,
     week: collect(rows),
     extras: extras.map(x => { const i = ingById[x.ingredient_id]; return { id: x.id, name: i?.name || x.name, in_cart: x.in_cart, amount: x.amount || "", ingredient_id: i ? i.id : null, stock_status: i?.stock_status, category: catName[(i || x).category_id] || "Household" }; }),
-    pantry: ingAll.map(i => ({ ingredient_id: i.id, name: i.name, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, category: catName[i.category_id] || "Pantry" })),
+    pantry: ingAll.map(i => ({ ingredient_id: i.id, name: i.name, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, notes: i.notes || "", category: catName[i.category_id] || "Pantry" })),
   };
 }
 // merge lines for the same ingredient; sum amounts that share a unit
@@ -607,6 +607,13 @@ async function ensureCategories() {
   const missing = CATEGORIES.filter(c => !have.has(norm(c.name)));
   if (missing.length) { const r = await sb.from("categories").insert(missing).select("id,name,icon,sort"); if (r.error) throw r.error; data = [...data, ...r.data].sort((a, b) => a.sort - b.sort); }
   return data;
+}
+
+// A note on an ingredient: the brand you like, where to find it, what to use instead.
+export async function setIngredientNotes(ingredientId, notes) {
+  notes = String(notes || "").trim() || null;
+  if (isDemo) { const db = demo(); demoPantry(db)[ingredientId].notes = notes || ""; saveDemo(db); return; }
+  const { error } = await sb.from("ingredients").update({ notes }).eq("id", ingredientId); if (error) throw error;
 }
 
 export async function setStock(ingredientId, status) {
@@ -670,11 +677,11 @@ export async function ingredientUses() {
   const n = {}; for (const r of rows) n[r.ingredient_id] = (n[r.ingredient_id] || 0) + 1; return n;
 }
 
-// { recipes: [{ id, title }] } — the recipes that use this ingredient
+// [{ id, title, label }] — the recipes that use this ingredient, and how each one words it (label, when it differs)
 export async function ingredientRecipes(id) {
-  if (isDemo) return demo().recipes.filter(r => !r.archived_at && r.ingredients.some(g => norm(g.name) === id)).map(r => ({ id: r.id, title: r.title })).sort(byTitle);
-  const { data, error } = await sb.from("recipe_ingredients").select("recipes(id,title,archived_at)").eq("ingredient_id", id); if (error) throw error;
-  const seen = new Map(); for (const x of data) if (x.recipes && !x.recipes.archived_at) seen.set(x.recipes.id, { id: x.recipes.id, title: x.recipes.title });
+  if (isDemo) return demo().recipes.filter(r => !r.archived_at && r.ingredients.some(g => norm(g.name) === id)).map(r => ({ id: r.id, title: r.title, label: r.ingredients.find(g => norm(g.name) === id)?.label || null })).sort(byTitle);
+  const { data, error } = await sb.from("recipe_ingredients").select("label,recipes(id,title,archived_at)").eq("ingredient_id", id); if (error) throw error;
+  const seen = new Map(); for (const x of data) if (x.recipes && !x.recipes.archived_at && !seen.has(x.recipes.id)) seen.set(x.recipes.id, { id: x.recipes.id, title: x.recipes.title, label: x.label || null });
   return [...seen.values()].sort(byTitle);
 }
 

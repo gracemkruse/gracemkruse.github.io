@@ -6,7 +6,7 @@ import { parseIngredient } from "../parse.js";
 import { pickStatus } from "../pickers.js";
 import { accountButton, wireAccount } from "../account.js";
 
-// Shopping List: two tabs.
+// Shopping List: two tabs. Tap an ingredient's name to open its page (views/ingredient.js).
 //   Shopping list — one list with two modes:
 //     Full list — every ingredient the upcoming meals need, with its status (In stock · Low · Out · Unknown · Skip). Opens here.
 //     Shopping  — what's Low or Out (not skipped) plus hand-added items. Tick → In the cart → Done shopping (always on screen).
@@ -27,24 +27,23 @@ export async function listView(app, tab = "list", mode = "full") {
   const rerender = () => listView(app, tab, mode);
 
   const qty = i => i.amounts.map(a => amount(a.amount, a.unit)).filter(Boolean).join(" + ");
-  const flag = s => s === "out" ? `<span class="t-label clay">Out</span>` : s === "low" ? `<span class="t-label grey">Low</span>` : s === "not_tracked" ? `<span class="t-label grey">Unknown</span>` : "";
   const qtyBtn = i => i.lines?.length ? `<button class="qty t-label grey" data-qty="${esc(i.ingredient_id)}" aria-label="${esc(i.name)}: ${esc(qty(i))}. See amounts by recipe">${esc(qty(i) || `${i.lines.length} recipe${i.lines.length > 1 ? "s" : ""}`)}</button>` : "";
   // status word with a ▾; tap → a dropdown under it (B-97). Skip only applies to the upcoming list.
   const statusBtn = (i, withSkip) => { const now = withSkip && skipped(i) ? "skip" : (STATUS[i.stock_status] ? i.stock_status : "out"); const [label, cls] = STATUS[now];
     return `<button class="status t-label ${cls}" data-status="${esc(i.ingredient_id)}" data-now="${now}"${withSkip ? " data-skip" : ""} aria-haspopup="menu" aria-expanded="false" aria-label="${esc(i.name)}: ${label}. Change">${label}${icon("down", true)}</button>`; };
+  const from = tab === "pantry" ? "?from=pantry" : mode === "shop" ? "?from=shop" : "";
+  const nameLink = (id, name, extra = "") => `<a class="name t-item" href="#/ingredient/${encodeURIComponent(id)}${from}"${extra}>${esc(name)}</a>`;
   const box = (on, attr) => `<button class="box${on ? " on" : ""}" ${attr} aria-pressed="${on}" aria-label="${on ? "In the cart — tap to undo" : "Got it"}">${on ? icon("check", true) : ""}</button>`;
 
   // Rows grouped under vertical category labels, in store order. Tap a label to fold that section (B-99); remembered per tab.
   const foldKey = "folded-" + (tab === "pantry" ? "pantry" : "list");
   const folded = new Set((() => { try { return JSON.parse(pref.get(foldKey, "[]")); } catch { return []; } })());
-  let shownCats = [];
   const groups = (items, row, label = null) => {
     const by = new Map(order.map(n => [n, []]));
     for (const it of items) { const c = by.has(it.category) ? it.category : "Pantry"; by.get(c).push(it); }
-    const list = [...by].filter(([, l]) => l.length); shownCats = list.map(([c]) => c);
-    return (list.length > 1 ? `<div class="fold-all"><button class="btn-text grey t-label" data-fold-all>${list.every(([c]) => folded.has(c)) ? "Open all" : "Fold all"}</button></div>` : "") +
-      list.map(([cat, l]) => `
-      <div class="group${folded.has(cat) ? " folded" : ""}" style="min-height:${Math.ceil(((label || cat).length * 8 + 32) / 4) * 4}px">
+    const list = [...by].filter(([, l]) => l.length);
+    return list.map(([cat, l]) => `
+      <div class="group${folded.has(cat) ? " folded" : ""}" style="min-height:${Math.ceil(((label || cat).length * 8 + 96) / 4) * 4}px">
         <button class="cat t-label" data-fold="${esc(cat)}" aria-expanded="${!folded.has(cat)}" aria-label="${esc(label || cat)}, ${l.length} item${l.length === 1 ? "" : "s"}: ${folded.has(cat) ? "show" : "fold away"}">${icon(catIcon(cat), true)}<span>${esc(label || cat)}</span><span class="n grey">· ${l.length}</span><span class="fold">${icon("down", true)}</span></button>
         <div class="rows">${l.map(row).join("")}</div>
       </div>`).join("");
@@ -55,7 +54,7 @@ export async function listView(app, tab = "list", mode = "full") {
   const rowExtra = x => `<div class="srow${x.in_cart ? " done" : ""}">
       ${mode === "shop" ? box(x.in_cart, `data-extra="${esc(x.id)}"`) : ""}
       ${icon(ingredientIcon(x.name, x.category), false, "ing")}
-      <span class="name t-item">${esc(x.name)}</span>
+      ${x.ingredient_id ? nameLink(x.ingredient_id, x.name) : `<span class="name t-item">${esc(x.name)}</span>`}
       <button class="xqty qty t-label grey" data-xqty="${esc(x.id)}" aria-label="${esc(x.name)}: ${x.amount ? esc(x.amount) : "no quantity"}. Change quantity">${x.amount ? esc(x.amount) : "+ Qty"}</button>
       <span class="spacer"></span>${x.ingredient_id && mode !== "shop" ? statusBtn(x, false) : ""}
       <button class="rm grey" data-rm="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">${icon("close", true)}</button>
@@ -65,8 +64,8 @@ export async function listView(app, tab = "list", mode = "full") {
     const rowIng = i => `<div class="srow${i.in_cart ? " done" : ""}">
         ${box(i.in_cart, `data-cart="${esc(i.ingredient_id)}"`)}
         ${icon(ingredientIcon(i.name, i.category), false, "ing")}
-        <span class="name t-item">${esc(i.name)}</span>${i.in_cart ? "" : flag(i.stock_status)}
-        <span class="spacer"></span>${qtyBtn(i)}
+        ${nameLink(i.ingredient_id, i.name)}
+        ${qtyBtn(i)}<span class="spacer"></span>${statusBtn(i, false)}
       </div>`;
     const open = [...toBuy.filter(i => !i.in_cart).map(i => ({ ...i, row: rowIng })), ...d.extras.filter(x => !x.in_cart).map(x => ({ ...x, row: rowExtra }))];
     const cart = [...toBuy.filter(i => i.in_cart).map(i => ({ ...i, row: rowIng })), ...d.extras.filter(x => x.in_cart).map(x => ({ ...x, row: rowExtra }))];
@@ -78,12 +77,11 @@ export async function listView(app, tab = "list", mode = "full") {
         <div class="cart">${cart.map(x => x.row(x)).join("")}</div>` : ""}
       <div class="done-bar">
         <button class="btn-primary t-label" data-finish>${icon("check", true)} Done shopping</button>
-        <p class="t-instr grey">Marks everything in your cart as In stock.</p>
       </div>`;
   } else if (tab === "list") {
     const rowWeek = i => `<div class="srow${skipped(i) ? " skipped" : ""}">
         ${icon(ingredientIcon(i.name, i.category), false, "ing")}
-        <span class="name t-item" title="${esc(i.recipes.join(", "))}">${esc(i.name)}</span>
+        ${nameLink(i.ingredient_id, i.name, ` title="${esc(i.recipes.join(", "))}"`)}
         ${qtyBtn(i)}<span class="spacer"></span>${statusBtn(i, true)}
       </div>`;
     const items = [...d.week.map(i => ({ ...i, row: rowWeek })), ...d.extras.map(x => ({ ...x, row: rowExtra }))];
@@ -95,14 +93,14 @@ export async function listView(app, tab = "list", mode = "full") {
     const shown = d.pantry.filter(i => (!q || i.name.toLowerCase().includes(q)) && (pantryFilter === "all" || i.stock_status === pantryFilter));
     const rowPantry = i => `<div class="srow">
         ${icon(ingredientIcon(i.name, i.category), false, "ing")}
-        <button class="name t-item" data-ing="${esc(i.ingredient_id)}" aria-label="Edit ${esc(i.name)}">${esc(i.name)}</button>
+        ${nameLink(i.ingredient_id, i.name)}
         <span class="spacer"></span>${statusBtn(i, false)}
       </div>`;
     const count = s => d.pantry.filter(i => i.stock_status === s).length;
     const dupes = suggestGroups(d.pantry).length;
     body = `
       ${dupes ? `<div class="tidy-line"><span class="t-label grey">Some ingredients look like the same thing.</span><button class="btn-text t-label" data-tidy>Tidy up · ${dupes}</button></div>` : ""}
-      <label class="input-line">${icon("search", false, "grey")}<input class="t-item" type="search" data-q placeholder="Search ${d.pantry.length} ingredients" value="${esc(pantryQuery)}"></label>
+      <label class="input-line">${icon("search", false, "grey")}<input class="t-item" type="search" data-q placeholder="Search" aria-label="Search ${d.pantry.length} ingredients" value="${esc(pantryQuery)}"></label>
       <div class="chips filters">${[["all", "All"], ["out", `Out ${count("out")}`], ["low", `Low ${count("low")}`], ["in_stock", `In stock ${count("in_stock")}`], ["not_tracked", `Unknown ${count("not_tracked")}`]].filter(([k]) => k !== "not_tracked" || count(k) || pantryFilter === k)
         .map(([k, l]) => `<button class="chip t-label" aria-pressed="${pantryFilter === k}" data-filter="${k}">${l}</button>`).join("")}</div>
       ${shown.length ? groups(shown, rowPantry) : `<p class="t-item grey list-empty">${d.pantry.length ? "No match." : "Ingredients appear here once you add recipes."}</p>`}`;
@@ -115,7 +113,7 @@ export async function listView(app, tab = "list", mode = "full") {
       ${tab === "pantry" ? "" : `
         <nav class="chips list-mode" aria-label="List mode">${[["full", "Full list", "#/list"], ["shop", "Shopping", "#/list?mode=shop"]]
           .map(([k, l, h]) => `<a class="chip t-label" href="${h}" aria-pressed="${mode === k}">${l}</a>`).join("")}</nav>
-        <div class="t-label grey list-sub">Ingredients for meals ${esc(monthDay(start))} — ${esc(monthDay(end))}</div>`}
+        ${mode === "shop" ? "" : `<div class="t-label grey list-sub">Ingredients for meals ${esc(monthDay(start))} — ${esc(monthDay(end))}</div>`}`}
       ${body}
     </section>`;
 
@@ -143,14 +141,11 @@ export async function listView(app, tab = "list", mode = "full") {
   const finish = $("[data-finish]", app);
   if (finish) finish.onclick = () => { if (!toBuy.some(i => i.in_cart) && !d.extras.some(x => x.in_cart)) { toast("Nothing in the cart yet. Tick things as they go in."); return; } run(async () => {
     const ids = toBuy.filter(i => i.in_cart).map(i => i.ingredient_id), linked = d.extras.filter(x => x.in_cart && x.ingredient_id).map(x => x.ingredient_id);
-    const n = new Set([...ids, ...linked]).size;
-    await data.finishShopping(ids, linked); veggieConfetti(n);
+    await data.finishShopping(ids, linked); veggieConfetti();
   }); };
   // fold / open a section, or all of them
   const saveFolds = () => pref.set(foldKey, JSON.stringify([...folded]));
   $$("[data-fold]", app).forEach(b => b.onclick = () => { const c = b.dataset.fold; folded.has(c) ? folded.delete(c) : folded.add(c); saveFolds(); rerender(); });
-  const foldAll = $("[data-fold-all]", app);
-  if (foldAll) foldAll.onclick = () => { const all = shownCats.every(c => folded.has(c)); shownCats.forEach(c => all ? folded.delete(c) : folded.add(c)); saveFolds(); rerender(); };
   // quantity on a hand-added item
   $$("[data-xqty]", app).forEach(b => b.onclick = async () => {
     const x = d.extras.find(e => String(e.id) === b.dataset.xqty); if (!x) return;
@@ -210,62 +205,7 @@ export async function listView(app, tab = "list", mode = "full") {
   };
   if (qIn) { qIn.oninput = () => { pantryQuery = qIn.value; filterRows(); }; }
   $$("[data-filter]", app).forEach(b => b.onclick = () => { pantryFilter = b.dataset.filter; rerender(); });
-  $$("[data-ing]", app).forEach(b => b.onclick = () => editIngredient(d.pantry.find(i => String(i.ingredient_id) === b.dataset.ing), d.pantry, order, rerender));
   const tidy = $("[data-tidy]", app); if (tidy) tidy.onclick = () => tidySheet(d.pantry, rerender);
-}
-
-// ---------- Edit one ingredient: name, category, stock, recipes, merge ----------
-async function editIngredient(it, pantry, order, done) {
-  const id = String(it.ingredient_id);
-  const { el, close } = sheet(`
-    <div class="sheet-head"><span class="t-label">Ingredient</span><button class="t-label grey" data-close>Close</button></div>
-    <form class="rename input-line" autocomplete="off">${icon(ingredientIcon(it.name, it.category))}<input class="t-item" name="n" value="${esc(it.name)}" aria-label="Name"><button class="btn-text t-label" type="submit">Save</button></form>
-    <div class="t-label grey sheet-sub">Stock</div>
-    <div class="chips">${Object.entries(STATUS).filter(([k]) => k !== "skip").map(([k, [l]]) => `<button class="chip t-label" data-st="${k}" aria-pressed="${it.stock_status === k}">${l}</button>`).join("")}</div>
-    <div class="t-label grey sheet-sub">Category</div>
-    <div class="chips">${order.map(c => `<button class="chip t-label" data-c="${esc(c)}" aria-pressed="${c === it.category}">${esc(c)}</button>`).join("")}</div>
-    <div class="t-label grey sheet-sub" data-used>Used in…</div>
-    <div class="used"></div>
-    <div class="t-label grey sheet-sub">Merge into another ingredient</div>
-    <label class="input-line">${icon("search", false, "grey")}<input class="t-item" data-mq placeholder="Search to merge “${esc(it.name)}” into…"></label>
-    <div class="pick-list merge-list"></div>`, "Edit ingredient");
-  let changed = false;
-  const finish = () => { close(); if (changed) done(); };
-  el.querySelectorAll("[data-close]").forEach(b => b.onclick = finish);
-  const act = async (fn, msg) => { try { await fn(); changed = true; if (msg) toast(msg); } catch (e) { console.error(e); toast(e.message || "Couldn’t save — try again."); } };
-
-  el.querySelector(".rename").onsubmit = async e => {
-    e.preventDefault(); const n = e.target.n.value.trim(); if (!n || n === it.name) return;
-    const clash = pantry.find(x => x.name.toLowerCase() === n.toLowerCase() && String(x.ingredient_id) !== id);
-    if (clash && !confirm(`“${clash.name}” already exists. Merge “${it.name}” into it?`)) return;
-    await act(() => data.renameIngredient(id, n), clash ? `Merged into ${clash.name}.` : "Renamed."); finish();
-  };
-  el.querySelectorAll("[data-st]").forEach(b => b.onclick = () => act(async () => { await data.setStock(id, b.dataset.st); el.querySelectorAll("[data-st]").forEach(x => x.setAttribute("aria-pressed", x === b)); }));
-  el.querySelectorAll("[data-c]").forEach(b => b.onclick = () => act(async () => { await data.setCategory(id, b.dataset.c); el.querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-pressed", x === b)); }));
-
-  const recipes = await data.ingredientRecipes(id).catch(() => []);
-  el.querySelector("[data-used]").textContent = recipes.length ? `Used in ${recipes.length} recipe${recipes.length === 1 ? "" : "s"}` : "Not used in any recipe";
-  el.querySelector(".used").innerHTML = recipes.length
-    ? recipes.map((r, n) => `<a class="used-row t-item" href="#/recipe/${encodeURIComponent(r.id)}"${n >= 5 ? " hidden" : ""}>${esc(r.title)}</a>`).join("") +
-      (recipes.length > 5 ? `<button class="btn-text grey t-label" data-more>Show all ${recipes.length}</button>` : "")
-    : `<button class="btn-text grey t-label" data-del>Remove from pantry</button>`;
-  el.querySelectorAll(".used-row").forEach(a => a.addEventListener("click", () => close()));
-  const more = el.querySelector("[data-more]"); if (more) more.onclick = () => { el.querySelectorAll(".used-row").forEach(a => (a.hidden = false)); more.remove(); };
-  const del = el.querySelector("[data-del]");
-  if (del) del.onclick = async () => { if (!confirm(`Remove “${it.name}”?`)) return; await act(() => data.deleteIngredient(id), "Removed."); finish(); };
-
-  const mq = el.querySelector("[data-mq]"), ml = el.querySelector(".merge-list");
-  mq.oninput = () => {
-    const q = mq.value.trim().toLowerCase();
-    const hits = q ? pantry.filter(x => String(x.ingredient_id) !== id && x.name.toLowerCase().includes(q)).slice(0, 8) : [];
-    ml.innerHTML = hits.map(x => `<button class="pick-row" data-into="${esc(x.ingredient_id)}"><span class="t-item">${esc(x.name)}</span><span class="meta t-label grey">${esc(x.category)}</span></button>`).join("");
-  };
-  ml.onclick = async e => {
-    const b = e.target.closest("[data-into]"); if (!b) return;
-    const into = pantry.find(x => String(x.ingredient_id) === b.dataset.into);
-    if (!confirm(`Merge “${it.name}” into “${into.name}”? Recipes that use “${it.name}” will use “${into.name}”.`)) return;
-    await act(() => data.mergeIngredients(String(into.ingredient_id), [id]), `Merged into ${into.name}.`); finish();
-  };
 }
 
 // ---------- Tidy up: review suggested duplicate groups, merge the ones you keep ----------
@@ -328,46 +268,24 @@ function askQty(name, now) {
   });
 }
 
-// Done shopping (B-152): like the stirring whisk, the page dims and a panel sits in the centre;
-// chopped vegetables burst out of it and tumble down like confetti. Same 1px line drawings as the ingredient icons,
-// plus little diced bits. With Reduce Motion on, the panel still shows, just without the flying pieces.
+// Done shopping (B-152): the same panel as the stirring whisk — the page dims, and inside the panel
+// chopped vegetables and little diced bits tumble down like confetti, over "All stocked up".
+// Same 1px line drawings as the ingredient icons. With Reduce Motion on, the pieces sit still.
 // Tap anywhere to close; it closes by itself after a moment.
-const CONFETTI = ["carrot", "tomato", "onion", "garlic", "bell-pepper", "broccoli", "mushroom", "lemon", "celery", "peas", "chile", "cucumber", "corn", "radish", "parsley", "zucchini"];
-function veggieConfetti(n) {
+const CONFETTI = ["carrot", "tomato", "onion", "garlic", "bell-pepper", "broccoli", "mushroom", "lemon", "celery", "peas", "chile", "corn"];
+function veggieConfetti() {
   document.querySelector(".celebrate")?.remove();
-  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate;
+  const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const colors = ["var(--chartreuse)", "var(--chartreuse)", "var(--ink)", "var(--clay)"];
+  const pieces = Array.from({ length: 18 }, (_, k) => {
+    const diced = k % 3 === 2, left = 4 + ((k * 37) % 92), rot = ((k * 53) % 120) - 60;
+    const style = `left:${left}%;color:${colors[k % colors.length]};--r:${rot}deg;--d:${(k * 0.11) % 1.6}s;--t:${1.3 + (k % 5) * 0.15}s;--y:${8 + ((k * 29) % 44)}px`;
+    return `<span class="confetti-piece${diced ? " diced" : ""}" style="${style}">${diced ? "" : icon(CONFETTI[k % CONFETTI.length])}</span>`;
+  }).join("");
   const el = document.createElement("div");
-  el.className = "busy celebrate"; el.setAttribute("role", "status");
-  el.innerHTML = `<div class="busy-panel celebrate-panel">
-      <span class="celebrate-veg">${["carrot", "tomato", "broccoli"].map(v => icon(v)).join("")}</span>
-      <span class="t-label">All stocked up!</span>
-      <span class="t-label grey">${n ? `${n} item${n === 1 ? "" : "s"} marked in stock` : "Cart cleared"}</span>
-    </div>`;
+  el.className = "busy celebrate" + (calm ? " calm" : ""); el.setAttribute("role", "status");
+  el.innerHTML = `<div class="busy-panel celebrate-panel"><div class="confetti-box" aria-hidden="true">${pieces}</div><span class="t-label">All stocked up</span></div>`;
   document.body.appendChild(el);
   const close = () => { el.classList.add("leaving"); setTimeout(() => el.remove(), 250); };
-  el.onclick = close; setTimeout(close, calm ? 2200 : 3000);
-  if (calm) return;
-  const panel = el.querySelector(".celebrate-panel").getBoundingClientRect();
-  const x0 = panel.left + panel.width / 2, y0 = panel.top + panel.height / 2;
-  const colors = ["var(--chartreuse)", "var(--chartreuse)", "var(--ink)", "var(--clay)"];
-  const count = window.innerWidth < 600 ? 30 : 44;
-  for (let k = 0; k < count; k++) {
-    const piece = document.createElement("span");
-    const diced = k % 3 === 2;   // every third piece is a little chopped bit
-    piece.className = "confetti-piece" + (diced ? " diced" : "");
-    piece.innerHTML = diced ? "" : icon(CONFETTI[k % CONFETTI.length]);
-    piece.style.color = colors[k % colors.length];
-    piece.style.left = `${x0}px`; piece.style.top = `${y0}px`;
-    el.appendChild(piece);
-    // out from the panel in every direction (a little more upward), then down with gravity
-    const angle = (k / count) * Math.PI * 2 + Math.random() * 0.4, power = 140 + Math.random() * Math.min(260, window.innerWidth * 0.45);
-    const dx = Math.cos(angle) * power, dy = Math.sin(angle) * power * 0.8 - 90;
-    const fall = window.innerHeight - y0 + 60 + Math.random() * 120, spin = (Math.random() < .5 ? -1 : 1) * (180 + Math.random() * 540);
-    const size = diced ? 0.6 + Math.random() * 0.5 : 0.9 + Math.random() * 0.6, t = 2000 + Math.random() * 800;
-    piece.animate([
-      { transform: `translate(-50%, -50%) scale(${size * .3}) rotate(0deg)`, opacity: 0 },
-      { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${size}) rotate(${spin * .3}deg)`, opacity: 1, offset: .28 },
-      { transform: `translate(calc(-50% + ${dx * 1.25}px), calc(-50% + ${fall}px)) scale(${size}) rotate(${spin}deg)`, opacity: .85 },
-    ], { duration: t, delay: 120 + Math.random() * 150, easing: "cubic-bezier(.2,.65,.45,1)", fill: "both" });
-  }
+  el.onclick = close; setTimeout(close, 2800);
 }
