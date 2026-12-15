@@ -22,7 +22,11 @@ export async function editView(id, app, draft = null) {
   const r = existing && draft ? { ...existing, ...Object.fromEntries(Object.entries(draft).filter(([k, v]) => found(k, v))) }
     : existing || draft || { title: "", servings: "", total_minutes: "", image_url: "", tags: [], ingredients: [], steps: [], notes: "", source_url: "", source_notes: "" };
   const selected = new Set(r.tags || []);
-  const ingText = (r.ingredients || []).filter(g => g && g.name).map(g => [amount(g.amount, g.unit), capFirst(g.name) + (g.prep ? `, ${g.prep}` : "")].filter(Boolean).join(" ")).join("\n");
+  // Each line shows the recipe's own wording; the pantry item it's linked to is remembered so saving keeps that link (B-144).
+  const linked = new Map((existing?.ingredients || []).map(g => [String(g.label || g.name).trim().toLowerCase(), g.name]));
+  const lineText = g => [amount(g.amount, g.unit), capFirst(g.label || g.name) + (g.prep ? `, ${g.prep}` : "")].filter(Boolean).join(" ");
+  const ingText = (r.ingredients || []).filter(g => g && g.name).map(lineText).join("\n");
+  const unchanged = new Map((existing?.ingredients || []).map(g => [lineText(g), g]));     // a line you didn't touch saves exactly as it was
   const back = id ? `#/recipe/${encodeURIComponent(id)}` : "#/recipes";
 
   app.innerHTML = `
@@ -236,7 +240,8 @@ export async function editView(id, app, draft = null) {
   // ---- the recipe as typed so far ----
   const current = () => ({
     id, title: F.title.value, servings: F.servings.value, total_minutes: F.total_minutes.value, image_url: photo, tags: [...selected],
-    ingredients: F.ingredients.value.split("\n").map(parseIngredient).filter(Boolean),
+    ingredients: F.ingredients.value.split("\n").map(l => { const same = unchanged.get(l.trim()); if (same) return { ...same };
+      const g = parseIngredient(l); return g && { ...g, item: linked.get(String(g.name).trim().toLowerCase()) }; }).filter(Boolean),
     steps: F.steps.value.split("\n"), notes: F.notes.value, source_url: F.source_url.value, source_notes: F.source_notes.value,
   });
   // keep a new recipe in this browser while it's being written

@@ -81,3 +81,29 @@ export function mergedPrep(fromName, prep) {
   const add = extra.filter(w => !have.includes(w));
   return [add.join(" "), prep].filter(Boolean).join(", ") || null;
 }
+
+// "Extra-virgin olive oil" → "Olive oil", "Fresh basil leaves" → "Basil", "Lemon zest" → "Lemon" (B-144).
+// The name a recipe line goes on the list and pantry under; the recipe keeps its own wording.
+// Combos ("salt and pepper"), choices ("dill or parsley") and names with a comma stay as written.
+export function simpleName(written) {
+  const w = String(written || "").trim();
+  if (!w || /,|\bor\b|\(/i.test(w)) return w;
+  if (!baseName(w)) return w;
+  // "ground" stays unless it's pepper ("ground lamb" is its own thing)
+  const words = w.split(/\s+/), keep = words.filter((x, i) => { const l = x.toLowerCase(); if (FILLER.has(l)) return false; if (l === "ground") return !/^(black|white|pepper)$/i.test(words[i + 1] || ""); return !DESCRIBE.has(l); });
+  const s = keep.join(" ");
+  if (!s) return w;
+  return s === w ? w : titleCase(s.toLowerCase());
+}
+
+
+// Which pantry item a recipe's wording goes under: an exact match, else one that's the same thing, else a new simple name.
+export function pantryFor(written, pantryNames) {
+  const w = String(written || "").trim(), lw = w.toLowerCase();
+  const exact = pantryNames.find(n => n.toLowerCase().trim() === lw); if (exact) return exact;
+  const simple = simpleName(w);
+  const same = pantryNames.find(n => n.toLowerCase().trim() === simple.toLowerCase());
+  if (same) return same;
+  if (!/,|\bor\b|\band\b|&|\(/i.test(w)) { const b = baseName(w); if (b) { const m = pantryNames.find(n => !/\bor\b/i.test(n) && baseName(n)?.base === b.base); if (m) return m; } }
+  return simple;
+}
