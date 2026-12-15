@@ -97,9 +97,10 @@ export function rangeLabel(start) { const end = addDays(start, 6); return start.
 export function monthDay(d) { return `${MON[d.getMonth()]} ${d.getDate()}`; }
 
 // ---------- Bottom sheet ----------
-export function sheet(innerHtml, label) {
+// center: true → a panel in the middle on every screen; "wide" → bottom sheet on phones, middle from iPad up.
+export function sheet(innerHtml, label, { center = false } = {}) {
   const wrap = document.createElement("div");
-  wrap.className = "sheet-wrap";
+  wrap.className = "sheet-wrap" + (center === true ? " center" : center === "wide" ? " center-wide" : "");
   wrap.innerHTML = `<div class="sheet-scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(label)}">${innerHtml}</div>`;
   document.body.appendChild(wrap);
   const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey); };
