@@ -98,10 +98,12 @@ export function simpleName(written) {
 
 
 // Which pantry item a recipe's wording goes under: an exact match, else one that's the same thing, else a new simple name.
-export function pantryFor(written, pantryNames) {
+// aliases: Map of lower-case old name → pantry name, from earlier Tidy up merges and renames (B-143).
+export function pantryFor(written, pantryNames, aliases = new Map()) {
   const w = String(written || "").trim(), lw = w.toLowerCase();
   const exact = pantryNames.find(n => n.toLowerCase().trim() === lw); if (exact) return exact;
   const simple = simpleName(w);
+  const known = aliases.get(lw) || aliases.get(simple.toLowerCase()); if (known) return known;
   const same = pantryNames.find(n => n.toLowerCase().trim() === simple.toLowerCase());
   if (same) return same;
   if (!/,|\bor\b|\band\b|&|\(/i.test(w)) { const b = baseName(w); if (b) { const m = pantryNames.find(n => !/\bor\b/i.test(n) && baseName(n)?.base === b.base); if (m) return m; } }

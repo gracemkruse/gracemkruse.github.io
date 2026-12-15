@@ -306,9 +306,12 @@ div.set-row { cursor: default; }
 .list-sub { margin: var(--s8) 0 var(--s8); }   /* the meal dates belong to To buy / Week, not the page */
 .add-item { margin-bottom: var(--s8); }
 .group { display: grid; grid-template-columns: 36px 1fr; border-bottom: 1px solid var(--line); }
-.group .cat { writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; gap: var(--s8); color: var(--grey);
-  align-self: center; justify-self: start; padding: var(--s8) 0; white-space: nowrap; }
-.group .cat .icon { transform: rotate(180deg); }
+/* B-171/B-174: the arrow sits above the label (both centred), and the label stays on screen while its rows do */
+.cat-col { min-width: 0; }
+.group .cat { position: sticky; top: var(--s8); display: flex; flex-direction: column; align-items: center; gap: var(--s8); width: 100%;
+  padding: var(--s12) 0; color: var(--grey); white-space: nowrap; }
+.group .cat-label { writing-mode: vertical-rl; transform: rotate(180deg); display: flex; align-items: center; gap: var(--s8); }
+.group .cat-label .icon { transform: rotate(180deg); }
 .rows { min-width: 0; border-left: 1px solid var(--line); padding-left: var(--s12); }
 .srow { display: flex; align-items: center; gap: var(--s12); min-height: var(--row); }
 .srow + .srow { border-top: 1px solid var(--line); }
@@ -337,6 +340,18 @@ div.set-row { cursor: default; }
 .cat-pick { display: flex; align-items: center; gap: var(--s12); height: var(--row); border-bottom: 1px solid var(--line); text-align: left; }
 .cat-pick.active { color: var(--chartreuse); }
 .srow .rm { width: 20px; height: var(--row); display: grid; place-items: center; flex: none; }
+/* B-141: hand-added items swipe like meals; ⋯ on a computer */
+.swipe-wrap { position: relative; overflow: hidden; }
+.swipe-wrap + .swipe-wrap, .srow + .swipe-wrap, .swipe-wrap + .srow { border-top: 1px solid var(--line); }
+.swipe-wrap .srow { position: relative; z-index: 1; background: var(--white); touch-action: pan-y; }
+.swipe-under { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: var(--s16); color: var(--clay); visibility: hidden; }
+.swipe-wrap.swiping-left .swipe-under { visibility: visible; }
+.row-menu { width: 28px; height: var(--row); font-size: 20px; line-height: 1; flex: none; }
+@media (hover: none) { .row-menu { display: none; } }
+@media (hover: hover) { .row-menu { opacity: 0; } .srow:hover .row-menu, .row-menu:focus-visible { opacity: 1; } }
+/* B-153: in Shopping the whole row ticks, on a laptop too */
+.shop .srow { cursor: pointer; }
+.add-ing { margin-bottom: var(--s8); }
 
 /* ---------- Photo picker (edit form) ---------- */
 .photo-pick { display: grid; grid-template-columns: 106px 1fr; gap: var(--s16); align-items: center; }
@@ -476,16 +491,15 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 .group .cat { cursor: pointer; }
 .group .cat .fold { transition: transform .15s; }
 .group .cat .n { display: none; }
-.group .cat { position: relative; align-self: stretch; justify-content: center; }
-.group:not(.folded) .cat { padding: 40px 0; }
-.group:not(.folded) .cat .fold { position: absolute; bottom: 14px; left: 50%; transform: translateX(50%); display: inline-flex; }   /* the label is turned on its side, so "bottom" is the top */
+.group .cat .fold { display: inline-flex; }
 /* folded: one line across, "PRODUCE · 5 ›", rows hidden */
 .group.folded { grid-template-columns: 1fr; min-height: 0 !important; }
 .group.folded .rows { display: none; }
-.group.folded .cat { writing-mode: horizontal-tb; transform: none; justify-self: stretch; justify-content: flex-start; min-height: var(--row); padding: 0; }
-.group.folded .cat .icon { transform: none; }
-.group.folded .cat .n, .group.folded .cat .fold { display: inline-flex; }
-.group.folded .cat .fold { margin-left: auto; transform: rotate(-90deg); }
+.group.folded .cat { position: static; flex-direction: row; justify-content: flex-start; min-height: var(--row); padding: 0; }
+.group.folded .cat-label { writing-mode: horizontal-tb; transform: none; order: 1; }
+.group.folded .cat-label .icon { transform: none; }
+.group.folded .cat .n { display: inline-flex; }
+.group.folded .cat .fold { order: 2; margin-left: auto; transform: rotate(-90deg); }
 /* B-103: pick a pantry ingredient while typing an item */
 .add-wrap { position: relative; }
 .add-suggest { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; background: var(--white); border-radius: 8px; max-height: 300px; overflow-y: auto;
@@ -514,13 +528,15 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
    chopped vegetables and diced bits tumble down inside the picture */
 .celebrate { z-index: 200; cursor: pointer; animation: celebrate-in .2s ease-out; }
 .celebrate.leaving { opacity: 0; transition: opacity .25s; }
-.confetti-box { position: relative; width: 160px; height: 64px; overflow: hidden; }
-.confetti-piece { position: absolute; top: 0; width: 18px; height: 18px; display: grid; place-items: center; pointer-events: none;
-  animation: tumble var(--t) linear var(--d) infinite both; }
+.confetti-box { position: relative; width: 192px; height: 96px; overflow: hidden; }
+.confetti-piece { position: absolute; bottom: -20px; width: 18px; height: 18px; display: grid; place-items: center; pointer-events: none;
+  animation: toss 1.4s cubic-bezier(.33,0,.67,1) var(--d) infinite both; }
 .confetti-piece .icon { width: 18px; height: 18px; }
-.confetti-piece.diced { width: 6px; height: 6px; border: 1px solid currentColor; }
-.confetti-piece.diced:nth-child(4n) { width: 8px; height: 3px; }
-@keyframes tumble { from { transform: translateY(-22px) rotate(0deg); } to { transform: translateY(70px) rotate(calc(var(--r) * 4)); } }
+.confetti-piece.diced { width: 8px; height: 8px; margin-left: 5px; border: 1px solid currentColor; }
+@keyframes toss {
+  0% { transform: translateY(0) rotate(0deg); animation-timing-function: cubic-bezier(.2,.6,.4,1); }
+  45% { transform: translateY(var(--h)) rotate(calc(var(--r) / 2)); animation-timing-function: cubic-bezier(.6,0,.8,.4); }
+  90%, 100% { transform: translateY(0) rotate(var(--r)); } }
 .celebrate.calm .confetti-piece { animation: none; transform: translateY(var(--y)) rotate(var(--r)); }
 @keyframes celebrate-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .celebrate { animation: none; } .confetti-piece { animation: none; transform: translateY(var(--y)) rotate(var(--r)); } }
@@ -547,3 +563,5 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 .ing-line > :first-child { flex: 1; min-width: 0; }
 .ing-line .t-label { white-space: nowrap; }
 @media (min-width: 760px) { .ing-body { grid-template-columns: 1fr 1fr; column-gap: var(--s48); align-items: start; } }
+.ing-link { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.ing-link:hover { text-decoration-color: var(--chartreuse); }

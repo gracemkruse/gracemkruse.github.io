@@ -12,7 +12,8 @@ export async function ingredientView(app, id, from = "") {
   const start = new Date(), end = addDays(weekStart(), 13);     // the same meals as the Shopping List
   const [d, recipes] = await Promise.all([data.shoppingData(iso(start), iso(end)), data.ingredientRecipes(id).catch(() => [])]);
   const it = d.pantry.find(i => String(i.ingredient_id) === String(id));
-  const back = from === "pantry" ? ["#/list?tab=pantry", "Pantry"] : from === "shop" ? ["#/list?mode=shop", "Shopping list"] : ["#/list", "Shopping list"];
+  const back = from === "pantry" ? ["#/list?tab=pantry", "Pantry"] : from === "shop" ? ["#/list?mode=shop", "Shopping list"]
+    : from.startsWith("recipe-") ? [`#/recipe/${from.slice(7)}`, "Recipe"] : ["#/list", "Shopping list"];
   if (!it) { app.innerHTML = `<section class="ingredient"><div class="topline"><a class="btn-text grey t-label" href="${back[0]}">${icon("back", true)} ${back[1]}</a></div><p class="t-item">That ingredient isn’t here anymore.</p></section>`; return; }
   const week = d.week.find(i => String(i.ingredient_id) === String(id));
   const lines = week ? [...week.lines].sort((a, b) => String(a.date).localeCompare(String(b.date))) : [];

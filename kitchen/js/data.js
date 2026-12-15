@@ -244,7 +244,7 @@ export async function saveRecipe(input) {
   const r = clean(input);
   if (isDemo) {
     const db = demo();
-    linkLines(r.ingredients, Object.values(demoPantry(db)).map(p => p.name));
+    linkLines(r.ingredients, Object.values(demoPantry(db)));
     r.tags = canonical(r.tags, db.recipes.filter(x => x.id !== r.id).flatMap(x => x.tags));
     if (r.id) { const i = db.recipes.findIndex(x => x.id === r.id); db.recipes[i] = { ...db.recipes[i], ...r }; }
     else { r.id = uid(); r.created_at = new Date().toISOString(); db.recipes.push(r); }
@@ -272,7 +272,7 @@ export async function saveRecipe(input) {
   // ingredients (de-duplicated: "Cherry tomatoes" and "cherry tomatoes" are one ingredient)
   await sb.from("recipe_ingredients").delete().eq("recipe_id", id);
   if (r.ingredients.length) {
-    linkLines(r.ingredients, (await fetchAll(() => sb.from("ingredients").select("name").order("id"))).map(x => x.name));
+    linkLines(r.ingredients, await fetchAll(() => sb.from("ingredients").select("name,aliases").order("id")));
     const names = [...new Map(r.ingredients.map(g => [norm(g.name), g.name])).values()];
     const { data: ings, error } = await sb.from("ingredients").upsert(names.map(name => ({ name })), { onConflict: "owner_id,name_norm", ignoreDuplicates: false }).select("id,name_norm");
     if (error) throw error;
@@ -569,7 +569,7 @@ export async function shoppingData(start, end) {
     const { data, error } = await sb.from("recipe_ingredients").select("recipe_id,amount,unit,ingredients(id,name,stock_status,skip_until,category_id,in_cart)").in("recipe_id", ids);
     if (error) throw error; lines = data;
   }
-  const ingAll = await fetchAll(() => sb.from("ingredients").select("id,name,stock_status,skip_until,category_id,in_cart,notes").order("name").order("id"));
+  const ingAll = await fetchAll(() => sb.from("ingredients").select("id,name,stock_status,skip_until,category_id,in_cart,notes,aliases").order("name").order("id"));
   // give uncategorized ingredients a best-guess category (once)
   const missing = ingAll.filter(i => !i.category_id);
   for (const i of missing) { i.category_id = catId[guessCategory(i.name)]; await sb.from("ingredients").update({ category_id: i.category_id }).eq("id", i.id); }
@@ -582,7 +582,7 @@ export async function shoppingData(start, end) {
     categories,
     week: collect(rows),
     extras: extras.map(x => { const i = ingById[x.ingredient_id]; return { id: x.id, name: i?.name || x.name, in_cart: x.in_cart, amount: x.amount || "", ingredient_id: i ? i.id : null, stock_status: i?.stock_status, category: catName[(i || x).category_id] || "Household" }; }),
-    pantry: ingAll.map(i => ({ ingredient_id: i.id, name: i.name, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, notes: i.notes || "", category: catName[i.category_id] || "Pantry" })),
+    pantry: ingAll.map(i => ({ ingredient_id: i.id, name: i.name, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, notes: i.notes || "", aliases: i.aliases || [], category: catName[i.category_id] || "Pantry" })),
   };
 }
 // merge lines for the same ingredient; sum amounts that share a unit
@@ -637,6 +637,8 @@ export async function setCategory(ingredientId, categoryName) {
 // A hand-added item. Picked from the pantry: linked to that ingredient (its category and stock status). amount is free text.
 export async function addExtra(name, { ingredient_id = null, category = null, amount = null } = {}) {
   category ||= guessCategory(name) === "Pantry" ? "Household" : guessCategory(name);
+  // anything you add by hand goes in your pantry too, so it has a stock status and its own page (B-141, B-173)
+  if (!ingredient_id) { ingredient_id = await ensureIngredient(name, { category }); }
   if (isDemo) { const db = demo(); (db.extras ||= []).push({ id: uid(), name: name.trim(), category, in_cart: false, ingredient_id, amount: amount || "" }); saveDemo(db); return; }
   const cats = await ensureCategories(); const c = cats.find(x => x.name === category);
   const { error } = await sb.from("shopping_extras").insert({ name: name.trim(), category_id: c?.id || null, ingredient_id, amount: amount || null }); if (error) throw error;
@@ -648,6 +650,20 @@ export async function setExtraAmount(id, amount) {
 export async function setExtraInCart(id, inCart) {
   if (isDemo) { const db = demo(); const x = (db.extras || []).find(e => e.id === id); if (x) x.in_cart = inCart; saveDemo(db); return; }
   const { error } = await sb.from("shopping_extras").update({ in_cart: inCart }).eq("id", id); if (error) throw error;
+}
+// An item added before every hand-added item had a pantry entry: give it one now. Returns the ingredient id.
+export async function linkExtra(id) {
+  if (isDemo) { const db = demo(), x = (db.extras || []).find(e => e.id === id); const k = await ensureIngredient(x.name, { category: x.category }); const db2 = demo(); const x2 = db2.extras.find(e => e.id === id); x2.ingredient_id = k; saveDemo(db2); return k; }
+  const { data: x, error } = await sb.from("shopping_extras").select("name").eq("id", id).single(); if (error) throw error;
+  const ing = await ensureIngredient(x.name);
+  const r = await sb.from("shopping_extras").update({ ingredient_id: ing }).eq("id", id); if (r.error) throw r.error;
+  return ing;
+}
+// Put a removed item back (Undo).
+export async function restoreExtra(x) {
+  if (isDemo) { const db = demo(); (db.extras ||= []).push(x); saveDemo(db); return; }
+  const cats = await ensureCategories(); const c = cats.find(k => k.name === x.category);
+  const { error } = await sb.from("shopping_extras").insert({ name: x.name, category_id: c?.id || null, ingredient_id: x.ingredient_id || null, amount: x.amount || null, in_cart: !!x.in_cart }); if (error) throw error;
 }
 export async function removeExtra(id) {
   if (isDemo) { const db = demo(); db.extras = (db.extras || []).filter(e => e.id !== id); saveDemo(db); return; }
@@ -690,15 +706,18 @@ export async function renameIngredient(id, newName) {
   const name = String(newName || "").trim(); if (!name) throw new Error("Give it a name.");
   if (isDemo) {
     const db = demo(), p = demoPantry(db), k = norm(name);
-    if (k === id) { p[id].name = name; for (const r of db.recipes) for (const g of r.ingredients) if (norm(g.name) === id) g.name = name; saveDemo(db); return id; }
+    if (k === id) { p[id].aliases = addAliases(p[id].aliases, p[id].name).filter(a => norm(a) !== k); p[id].name = name; for (const r of db.recipes) for (const g of r.ingredients) if (norm(g.name) === id) g.name = name; saveDemo(db); return id; }
     if (p[k]) { await mergeIngredients(k, [id], { keepPrep: true }); return k; }
-    p[k] = { ...p[id], name }; delete p[id];
+    p[k] = { ...p[id], name, aliases: addAliases(p[id].aliases, p[id].name) }; delete p[id];
+    for (const x of db.extras || []) if (x.ingredient_id === id) x.ingredient_id = k;
     for (const r of db.recipes) for (const g of r.ingredients) if (norm(g.name) === id) g.name = name;
     saveDemo(db); return k;
   }
   const { data: other } = await sb.from("ingredients").select("id").eq("name_norm", norm(name)).neq("id", id).limit(1);
   if (other?.length) { await mergeIngredients(other[0].id, [id], { keepPrep: true }); return other[0].id; }
-  const { error } = await sb.from("ingredients").update({ name }).eq("id", id); if (error) throw error;
+  const { data: cur } = await sb.from("ingredients").select("name,aliases").eq("id", id).single();
+  const aliases = addAliases(cur?.aliases, cur && norm(cur.name) !== norm(name) ? cur.name : []).filter(a => norm(a) !== norm(name));
+  const { error } = await sb.from("ingredients").update({ name, aliases }).eq("id", id); if (error) throw error;
   return id;
 }
 
@@ -712,22 +731,26 @@ export async function mergeIngredients(targetId, sourceIds, { keepPrep = false }
       const src = p[sid]; if (!src) continue;
       for (const r of db.recipes) for (const g of r.ingredients) if (norm(g.name) === sid) { if (!keepPrep) g.label ||= g.name; g.name = t.name; }
       if (t.stock_status === "not_tracked" && src.stock_status !== "not_tracked") t.stock_status = src.stock_status;
-      t.in_cart = t.in_cart || src.in_cart; delete p[sid];
+      t.in_cart = t.in_cart || src.in_cart; t.aliases = addAliases(t.aliases, src.name, src.aliases || []);
+      for (const x of db.extras || []) if (x.ingredient_id === sid) x.ingredient_id = targetId;
+      delete p[sid];
     }
     saveDemo(db); return;
   }
-  const { data: ings, error } = await sb.from("ingredients").select("id,name,stock_status,in_cart").in("id", [targetId, ...sourceIds]); if (error) throw error;
+  const { data: ings, error } = await sb.from("ingredients").select("id,name,stock_status,in_cart,aliases").in("id", [targetId, ...sourceIds]); if (error) throw error;
   const t = ings.find(x => x.id === targetId); if (!t) throw new Error("That ingredient is gone.");
-  let stock = t.stock_status, cart = t.in_cart;
+  let stock = t.stock_status, cart = t.in_cart, aliases = t.aliases || [];
   for (const src of ings.filter(x => x.id !== targetId)) {
     // the recipes keep saying what they said ("Lemon zest"); only the list name changes (B-144)
     if (!keepPrep && norm(src.name) !== norm(t.name)) { const r0 = await sb.from("recipe_ingredients").update({ label: src.name }).eq("ingredient_id", src.id).is("label", null); if (r0.error) throw r0.error; }
     const r1 = await sb.from("recipe_ingredients").update({ ingredient_id: targetId }).eq("ingredient_id", src.id); if (r1.error) throw r1.error;
     if (stock === "not_tracked" && src.stock_status !== "not_tracked") stock = src.stock_status;
-    cart = cart || src.in_cart;
+    cart = cart || src.in_cart; aliases = addAliases(aliases, src.name, src.aliases || []);
+    const rx = await sb.from("shopping_extras").update({ ingredient_id: targetId }).eq("ingredient_id", src.id); if (rx.error) throw rx.error;
     const r2 = await sb.from("ingredients").delete().eq("id", src.id); if (r2.error) throw r2.error;
   }
-  const r3 = await sb.from("ingredients").update({ stock_status: stock, in_cart: cart }).eq("id", targetId); if (r3.error) throw r3.error;
+  aliases = aliases.filter(a => norm(a) !== norm(t.name));
+  const r3 = await sb.from("ingredients").update({ stock_status: stock, in_cart: cart, aliases }).eq("id", targetId); if (r3.error) throw r3.error;
 }
 
 // Merge one suggested group into a single ingredient called `name` (the closest existing one is kept and renamed).
@@ -770,15 +793,36 @@ const summary = r => ({ id: r.id, title: r.title, image_url: r.image_url, servin
 // B-144: a recipe line keeps its own wording (label) and goes on the list under a simple pantry name.
 // Lines arrive either as { name: wording, item?: pantry name } (form, links, photos) or, already linked,
 // as { name: pantry name, label: wording } (a saved recipe passed back in).
-function linkLines(lines, pantryNames) {
-  const names = [...pantryNames];
+function linkLines(lines, pantry) {
+  const names = pantry.map(p => p.name), aliases = aliasMap(pantry);
   for (const g of lines) {
     const written = g.label || g.name;
-    const item = g.label ? g.name : g.item || pantryFor(written, names);
+    const item = g.label ? g.name : g.item || pantryFor(written, names, aliases);
     if (!names.some(n => norm(n) === norm(item))) names.push(item);
     g.name = item; g.label = norm(written) === norm(item) ? null : written; delete g.item;
   }
 }
+// Names an ingredient used to have (merged or renamed away), so they find it again (B-143).
+const aliasMap = pantry => { const m = new Map(); for (const p of pantry) for (const a of p.aliases || []) m.set(norm(a), p.name); return m; };
+const addAliases = (have, ...more) => [...new Set([...(have || []), ...more.flat()].map(x => String(x || "").trim()).filter(Boolean))];
+
+// Find the pantry ingredient for a name (exact, an old name, or the same thing), or make one. Returns its id.
+export async function ensureIngredient(name, { category = null, stock_status = "out" } = {}) {
+  name = String(name || "").trim(); if (!name) throw new Error("Give it a name.");
+  if (isDemo) {
+    const db = demo(), p = demoPantry(db), list = Object.values(p);
+    const pick = pantryFor(name, list.map(x => x.name), aliasMap(list)), k = norm(pick);
+    p[k] ||= { name: pick, category: category || guessCategory(pick), stock_status, in_cart: false, aliases: [] };
+    saveDemo(db); return k;
+  }
+  const all = await fetchAll(() => sb.from("ingredients").select("id,name,aliases").order("id"));
+  const pick = pantryFor(name, all.map(x => x.name), aliasMap(all));
+  const found = all.find(x => norm(x.name) === norm(pick)); if (found) return found.id;
+  const cats = await ensureCategories(); const c = cats.find(x => x.name === (category || guessCategory(pick)));
+  const { data, error } = await sb.from("ingredients").insert({ name: pick, category_id: c?.id || null, stock_status }).select("id").single(); if (error) throw error;
+  return data.id;
+}
+
 function clean(r) {
   const num = v => (v === "" || v == null || isNaN(Number(v)) ? null : Number(v));
   const str = v => (v == null ? null : String(v).trim() || null);
