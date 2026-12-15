@@ -33,7 +33,7 @@ const routes = [
   { re: /^#\/settings$/, view: (p, app) => settingsView(app), tab: "settings" },
   { re: /^#\/archived$/, view: (p, app) => archivedView(app), tab: "settings" },
   // Shopping list (Full list · Shopping) and Pantry. Old ?tab=week links land on Full list.
-  { re: /^#\/ingredient\/([^/?]+)(?:\?from=(pantry|shop))?$/, view: ([id, from], app) => ingredientView(app, id, from || ""), tab: "list" },
+  { re: /^#\/ingredient\/([^/?]+)(?:\?from=(pantry|shop|recipe-[^&]+))?$/, view: ([id, from], app) => ingredientView(app, id, from || ""), tab: "list" },
   { re: /^#\/list(?:\?(?:tab=(week|pantry)|mode=(shop)))?$/, view: ([tab, mode], app) => listView(app, tab === "pantry" ? "pantry" : "list", mode === "shop" ? "shop" : "full"), tab: "list" },
 ];
 

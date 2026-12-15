@@ -47,6 +47,7 @@ create table if not exists ingredients (
                 check (stock_status in ('in_stock','low','out','not_tracked')),
   in_cart       boolean not null default false,   -- checked off on the shopping list
   notes         text,                              -- the ingredient page: brand, where to find it, substitutes
+  aliases       text[] not null default '{}',      -- old names from Tidy up merges and renames (B-143)
   created_at    timestamptz not null default now(),
   unique (owner_id, name_norm)
 );

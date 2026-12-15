@@ -1,9 +1,9 @@
 import * as data from "../data.js";
 import { icon, ingredientIcon, catIcon } from "../icons.js";
 import { suggestGroups, titleCase } from "../ingredients.js";
-import { esc, $, $$, toast, sheet, amount, iso, addDays, weekStart, monthDay, fromIso, dayLabel, niceTitle, pref } from "../ui.js";
+import { esc, $, $$, toast, sheet, amount, iso, addDays, weekStart, monthDay, fromIso, dayLabel, niceTitle, pref, swipeToRemove } from "../ui.js";
 import { parseIngredient } from "../parse.js";
-import { pickStatus } from "../pickers.js";
+import { pickStatus, pickFrom } from "../pickers.js";
 import { accountButton, wireAccount } from "../account.js";
 
 // Shopping List: two tabs. Tap an ingredient's name to open its page (views/ingredient.js).
@@ -43,22 +43,25 @@ export async function listView(app, tab = "list", mode = "full") {
     for (const it of items) { const c = by.has(it.category) ? it.category : "Pantry"; by.get(c).push(it); }
     const list = [...by].filter(([, l]) => l.length);
     return list.map(([cat, l]) => `
-      <div class="group${folded.has(cat) ? " folded" : ""}" style="min-height:${Math.ceil(((label || cat).length * 8 + 96) / 4) * 4}px">
-        <button class="cat t-label" data-fold="${esc(cat)}" aria-expanded="${!folded.has(cat)}" aria-label="${esc(label || cat)}, ${l.length} item${l.length === 1 ? "" : "s"}: ${folded.has(cat) ? "show" : "fold away"}">${icon(catIcon(cat), true)}<span>${esc(label || cat)}</span><span class="n grey">· ${l.length}</span><span class="fold">${icon("down", true)}</span></button>
+      <div class="group${folded.has(cat) ? " folded" : ""}" style="min-height:${Math.ceil(((label || cat).length * 8 + 72) / 4) * 4}px">
+        <div class="cat-col"><button class="cat t-label" data-fold="${esc(cat)}" aria-expanded="${!folded.has(cat)}" aria-label="${esc(label || cat)}, ${l.length} item${l.length === 1 ? "" : "s"}: ${folded.has(cat) ? "show" : "fold away"}"><span class="fold">${icon("down", true)}</span><span class="cat-label">${icon(catIcon(cat), true)}<span>${esc(label || cat)}</span><span class="n grey">· ${l.length}</span></span></button></div>
         <div class="rows">${l.map(row).join("")}</div>
       </div>`).join("");
   };
 
   let body = "";
   // hand-added items: a quantity you can change, and a status when it's one of your pantry ingredients (B-103)
-  const rowExtra = x => `<div class="srow${x.in_cart ? " done" : ""}">
+  const xStatus = x => x.ingredient_id ? statusBtn({ ...x, stock_status: x.stock_status || "out" }, false)
+    : `<button class="status t-label grey" data-xstatus="${esc(x.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(x.name)}: Unknown. Change">Unknown${icon("down", true)}</button>`;
+  const rowExtra = x => `<div class="swipe-wrap" data-x="${esc(x.id)}"><div class="swipe-under t-label" aria-hidden="true">Remove</div>
+    <div class="srow${x.in_cart ? " done" : ""}">
       ${mode === "shop" ? box(x.in_cart, `data-extra="${esc(x.id)}"`) : ""}
       ${icon(ingredientIcon(x.name, x.category), false, "ing")}
       ${x.ingredient_id ? nameLink(x.ingredient_id, x.name) : `<span class="name t-item">${esc(x.name)}</span>`}
       <button class="xqty qty t-label grey" data-xqty="${esc(x.id)}" aria-label="${esc(x.name)}: ${x.amount ? esc(x.amount) : "no quantity"}. Change quantity">${x.amount ? esc(x.amount) : "+ Qty"}</button>
-      <span class="spacer"></span>${x.ingredient_id && mode !== "shop" ? statusBtn(x, false) : ""}
-      <button class="rm grey" data-rm="${esc(x.id)}" aria-label="Remove ${esc(x.name)}">${icon("close", true)}</button>
-    </div>`;
+      <span class="spacer"></span>${xStatus(x)}
+      <button class="row-menu grey" data-xmenu="${esc(x.id)}" aria-label="More for ${esc(x.name)}">⋯</button>
+    </div></div>`;
   const addForm = `<div class="add-wrap"><form class="add-item input-line" autocomplete="off">${icon("plus", false, "green")}<input class="t-item" name="item" placeholder="Add an item" aria-label="Add an item" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="add-suggest"></form><div class="add-suggest" id="add-suggest" role="listbox" hidden></div></div>`;
   if (tab === "list" && mode === "shop") {
     const rowIng = i => `<div class="srow${i.in_cart ? " done" : ""}">
@@ -100,6 +103,7 @@ export async function listView(app, tab = "list", mode = "full") {
     const dupes = suggestGroups(d.pantry).length;
     body = `
       ${dupes ? `<div class="tidy-line"><span class="t-label grey">Some ingredients look like the same thing.</span><button class="btn-text t-label" data-tidy>Tidy up · ${dupes}</button></div>` : ""}
+      <form class="add-ing input-line" autocomplete="off">${icon("plus", false, "green")}<input class="t-item" name="n" placeholder="Add an ingredient" aria-label="Add an ingredient to your pantry"></form>
       <label class="input-line">${icon("search", false, "grey")}<input class="t-item" type="search" data-q placeholder="Search" aria-label="Search ${d.pantry.length} ingredients" value="${esc(pantryQuery)}"></label>
       <div class="chips filters">${[["all", "All"], ["out", `Out ${count("out")}`], ["low", `Low ${count("low")}`], ["in_stock", `In stock ${count("in_stock")}`], ["not_tracked", `Unknown ${count("not_tracked")}`]].filter(([k]) => k !== "not_tracked" || count(k) || pantryFilter === k)
         .map(([k, l]) => `<button class="chip t-label" aria-pressed="${pantryFilter === k}" data-filter="${k}">${l}</button>`).join("")}</div>
@@ -107,13 +111,13 @@ export async function listView(app, tab = "list", mode = "full") {
   }
 
   app.innerHTML = `
-    <section class="list">
+    <section class="list${tab === "list" && mode === "shop" ? " shop" : ""}">
       <div class="title-row"><h1 class="t-page page-title">Shopping List</h1>${accountButton()}</div>
       <nav class="list-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}">${l}</a>`).join("")}</nav>
       ${tab === "pantry" ? "" : `
         <nav class="chips list-mode" aria-label="List mode">${[["full", "Full list", "#/list"], ["shop", "Shopping", "#/list?mode=shop"]]
           .map(([k, l, h]) => `<a class="chip t-label" href="${h}" aria-pressed="${mode === k}">${l}</a>`).join("")}</nav>
-        ${mode === "shop" ? "" : `<div class="t-label grey list-sub">Ingredients for meals ${esc(monthDay(start))} — ${esc(monthDay(end))}</div>`}`}
+        <div class="t-label grey list-sub">${mode === "shop" ? "Ingredients to buy for meals" : "Ingredients for meals"} ${esc(monthDay(start))} — ${esc(monthDay(end))}</div>`}
       ${body}
     </section>`;
 
@@ -122,7 +126,26 @@ export async function listView(app, tab = "list", mode = "full") {
   const tick = () => window.dispatchEvent(new Event("kitchen:cart"));   // the tour waits for this
   $$("[data-cart]", app).forEach(b => b.onclick = () => { b.classList.toggle("on"); run(() => data.setInCart(b.dataset.cart, b.getAttribute("aria-pressed") !== "true")).then(tick); });
   $$("[data-extra]", app).forEach(b => b.onclick = () => { b.classList.toggle("on"); run(() => data.setExtraInCart(b.dataset.extra, b.getAttribute("aria-pressed") !== "true")).then(tick); });
-  $$("[data-rm]", app).forEach(b => b.onclick = () => run(() => data.removeExtra(b.dataset.rm)));
+  // hand-added items: swipe left to remove (Undo), or ⋯ → Quantity / Remove on a computer
+  const removeX = async id => { const x = d.extras.find(e => String(e.id) === String(id)); if (!x) return;
+    try { await data.removeExtra(x.id); } catch (e) { console.error(e); toast("Couldn’t remove — try again."); }
+    rerender(); toast(`Removed ${x.name}.`, { label: "Undo", run: async () => { await data.restoreExtra(x); rerender(); } }); };
+  $$(".swipe-wrap", app).forEach(w => swipeToRemove(w, $(".srow", w), () => removeX(w.dataset.x)));
+  $$("[data-xmenu]", app).forEach(b => b.onclick = async () => {
+    const pick = await pickFrom(b, [["qty", "Quantity", ""], ["remove", "Remove", "clay"]], null, "More"); if (!pick) return;
+    if (pick === "remove") return removeX(b.dataset.xmenu);
+    $(`[data-xqty="${b.dataset.xmenu}"]`, app)?.click();
+  });
+  // an item added before it had a pantry entry gets one when you set its status
+  $$("[data-xstatus]", app).forEach(b => b.onclick = async () => { const next = await pickStatus(b, "not_tracked"); if (!next) return;
+    run(async () => { const ing = await data.linkExtra(b.dataset.xstatus); await data.setStock(ing, next); }); });
+  // Shopping: tap anywhere on a row to tick it, like a paper list (links and buttons keep their own job)
+  if (mode === "shop") $$(".srow", app).forEach(r => r.addEventListener("click", e => { if (e.target.closest("a, button, input")) return; const b = r.querySelector("[data-cart], [data-extra]"); if (b) b.click(); }));
+  // Pantry: add an ingredient by hand → its page
+  const addIng = $(".add-ing", app);
+  if (addIng) addIng.onsubmit = async e => { e.preventDefault(); const n = addIng.n.value.trim(); if (!n) return;
+    try { const id = await data.ensureIngredient(n, { stock_status: "not_tracked" }); location.hash = `#/ingredient/${encodeURIComponent(id)}?from=pantry`; }
+    catch (err) { console.error(err); toast("Couldn’t add — try again."); } };
   // status: tap → pick one of the four in place
   $$("[data-status]", app).forEach(b => b.onclick = async () => { const next = await pickStatus(b, b.dataset.now, { skip: b.hasAttribute("data-skip") }); if (!next) return;
     run(() => next === "skip" ? data.setSkip(b.dataset.status, iso(end)) : data.setStock(b.dataset.status, next)).then(() => window.dispatchEvent(new Event("kitchen:status"))); });
@@ -165,7 +188,9 @@ export async function listView(app, tab = "list", mode = "full") {
       const g = parseIngredient(raw); const q = (g?.name || raw).toLowerCase(), qty = g && g.amount != null ? amount(g.amount, g.unit) : "";
       typed = { name: g?.name || raw, amount: qty };
       const words = q.split(/\s+/).filter(Boolean).map(w => (w.length > 3 ? w.replace(/(es|s)$/, "") : w));   // "lemons" finds Lemon
-      hits = d.pantry.filter(i => words.every(w => i.name.toLowerCase().includes(w)))
+      // B-143: a name you've tidied away before ("extra-virgin olive oil") still finds the one you kept
+      const known = i => [i.name, ...(i.aliases || [])].map(n => n.toLowerCase());
+      hits = d.pantry.filter(i => known(i).some(n => words.every(w => n.includes(w))))
         .sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || a.name.length - b.name.length).slice(0, 6);
       const exact = hits.some(i => same(i.name, q));
       list.innerHTML = hits.map((i, n) => `<button type="button" role="option" data-pick="${n}" aria-selected="${n === sel}">${icon(ingredientIcon(i.name, i.category), true)}<span class="t-item">${esc(i.name)}</span><span class="spacer"></span>${qty ? `<span class="t-label grey">${esc(qty)}</span>` : ""}<span class="t-label ${STATUS[i.stock_status]?.[1] || "grey"}">${STATUS[i.stock_status]?.[0] || ""}</span></button>`).join("") +
@@ -277,9 +302,11 @@ function veggieConfetti() {
   document.querySelector(".celebrate")?.remove();
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const colors = ["var(--chartreuse)", "var(--chartreuse)", "var(--ink)", "var(--clay)"];
-  const pieces = Array.from({ length: 18 }, (_, k) => {
-    const diced = k % 3 === 2, left = 4 + ((k * 37) % 92), rot = ((k * 53) % 120) - 60;
-    const style = `left:${left}%;color:${colors[k % colors.length]};--r:${rot}deg;--d:${(k * 0.11) % 1.6}s;--t:${1.3 + (k % 5) * 0.15}s;--y:${8 + ((k * 29) % 44)}px`;
+  // B-152: one piece per lane, so nothing overlaps; each is tossed up from the bottom and falls back
+  const LANES = 8;
+  const pieces = Array.from({ length: LANES }, (_, k) => {
+    const diced = k % 3 === 1, rot = (k % 2 ? 1 : -1) * (90 + (k * 47) % 180);
+    const style = `left:${k * 24 + 3}px;color:${colors[k % colors.length]};--r:${rot}deg;--d:${((k * 5) % LANES) * 0.14}s;--h:${-(40 + ((k * 23) % 36))}px;--y:${-(14 + ((k * 31) % 56))}px`;
     return `<span class="confetti-piece${diced ? " diced" : ""}" style="${style}">${diced ? "" : icon(CONFETTI[k % CONFETTI.length])}</span>`;
   }).join("");
   const el = document.createElement("div");
