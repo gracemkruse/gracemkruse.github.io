@@ -707,3 +707,4 @@ button.qty { text-decoration: none; }
 .show-hide::after { content: "Show"; }
 .ing-sec[open] .show-hide::after { content: "Hide"; }
 @media (min-width: 700px) { .photo-box.empty { aspect-ratio: auto; height: 200px; } }
+.ing-section { padding: var(--s24) 0 var(--s8); color: var(--ink); border-bottom: 1px solid var(--line); }   /* "Sauce" over its ingredients */
