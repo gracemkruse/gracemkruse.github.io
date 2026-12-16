@@ -1,7 +1,8 @@
 import * as data from "../data.js";
-import { icon, ingredientIcon } from "../icons.js";
+import { icon } from "../icons.js";
 import { esc, $, $$, toast, sheet, amount, iso, addDays, weekStart, fromIso, dayLabel, niceTitle, sentence } from "../ui.js";
 import { pickStatus, pickFrom, STOCK } from "../pickers.js";
+import { accountButton, wireAccount } from "../account.js";
 
 // Ingredient page: tap an ingredient on the Shopping List or in the Pantry.
 //   Title (tap it to rename) · Stock ▾ · Category ▾ · This week's amount
@@ -23,9 +24,8 @@ export async function ingredientView(app, id, from = "") {
 
   app.innerHTML = `
     <section class="ingredient">
-      <div class="topline"><a class="btn-text grey t-label" href="${back[0]}">${icon("back", true)} ${back[1]}</a></div>
+      <div class="topline"><a class="btn-text grey t-label" href="${back[0]}">${icon("back", true)} ${back[1]}</a>${accountButton()}</div>
       <form class="ing-title" autocomplete="off">
-        ${icon(ingredientIcon(it.name, it.category), false, "ing-icon")}
         <input class="t-page" name="n" value="${esc(it.name)}" aria-label="Name: tap to rename" enterkeyhint="done" spellcheck="false">
       </form>
       <div class="ing-facts">
@@ -34,27 +34,28 @@ export async function ingredientView(app, id, from = "") {
         <div><span class="t-label grey">This week</span><span class="t-item">${esc(total || (week ? `${lines.length} recipe${lines.length === 1 ? "" : "s"}` : "Not needed"))}</span></div>
       </div>
       <div class="ing-actions">
-        <button class="btn-text t-label" data-merge>Merge into another ingredient</button>
+        <button class="btn-text grey t-label" data-merge>Merge into another ingredient</button>
         ${recipes.length ? "" : `<button class="btn-text grey t-label" data-del>Remove from pantry</button>`}
       </div>
       <div class="ing-body">
         <div class="ing-left">
-          <label class="ing-notes"><span class="t-label">Notes</span><textarea class="t-item" data-notes rows="3" placeholder="Add a note">${esc(it.notes || "")}</textarea></label>
+          <label class="ing-notes"><span class="t-label">Notes</span><textarea class="t-ing" data-notes rows="1" placeholder="Add a note">${esc(it.notes || "")}</textarea></label>
           ${lines.length ? `
           <details class="ing-sec" open>
-            <summary class="t-label">In your meal plan · ${lines.length}${icon("down", true)}</summary>
-            ${lines.map(l => `<div class="ing-line"><span class="t-item recipe-name">${esc(niceTitle(l.recipe || ""))}</span><span class="t-label grey">${l.date ? esc(dayLabel(fromIso(l.date))) : ""}</span><span class="t-label grey">${esc(amount(l.amount, l.unit) || "")}</span></div>`).join("")}
+            <summary class="t-label"><span>In your meal plan</span><span class="grey">${lines.length}</span></summary>
+            ${lines.map(l => `<div class="ing-line plan-line"><span class="t-ing grey">${esc(amount(l.amount, l.unit) || "")}</span><span class="t-ing"><span class="recipe-name">${esc(niceTitle(l.recipe || ""))}</span>${l.date ? ` · ${esc(dayLabel(fromIso(l.date)).split(" ")[0])}` : ""}</span></div>`).join("")}
           </details>` : ""}
         </div>
         <div class="ing-right">
           <details class="ing-sec">
-            <summary class="t-label">${recipes.length ? `Used in ${recipes.length} recipe${recipes.length === 1 ? "" : "s"}` : "Not used in any recipe"}${recipes.length ? icon("down", true) : ""}</summary>
+            <summary class="t-label"><span>${recipes.length ? `Used in ${recipes.length} recipe${recipes.length === 1 ? "" : "s"}` : "Not used in any recipe"}</span>${recipes.length ? `<span class="grey show-hide"></span>` : ""}</summary>
             ${recipes.map(r => `<a class="ing-line" href="#/recipe/${encodeURIComponent(r.id)}"><span class="t-item recipe-name">${esc(niceTitle(r.title))}</span>${r.label ? `<span class="t-label grey">“${esc(sentence(r.label))}”</span>` : ""}</a>`).join("")}
           </details>
         </div>
       </div>
     </section>`;
 
+  wireAccount(app);
   const run = async (fn, msg) => { try { await fn(); if (msg) toast(msg); return true; } catch (e) { console.error(e); toast(e.message || "Couldn’t save — try again."); return false; } };
 
   // Rename: tap the name, type, Enter (or tap away). Taking another ingredient's name merges the two.

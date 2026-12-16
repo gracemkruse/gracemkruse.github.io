@@ -25,7 +25,7 @@ export async function detailView(id, app) {
     r.total_minutes ? ["time", "Time", minutes(r.total_minutes).replace("′", " min")] : null,
     ["made", "Made", made ? `${made}×` : "Not yet"],
     link ? ["source", "Source", `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(host || "Link")}</a>`, true] : bookNote ? ["source", "Source", esc(bookNote), true] : null,
-    r.tags.length ? [tagIcon(r.tags) || "", "Tags", `<span class="pills">${r.tags.map(t => `<button class="pill t-ing" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</span>`, true, "tags"] : null,
+    r.tags.length ? ["", "Tags", `<span class="pills">${r.tags.map(t => `<button class="pill t-ing" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</span>`, true, "tags"] : null,
   ].filter(Boolean);
   const done = doneSteps(r.id);
 
@@ -137,7 +137,11 @@ export async function detailView(id, app) {
 }
 
 function stepList(steps, done) {
-  return steps.map((s, i) => `<li><button class="step${done.has(i) ? " done" : ""}" data-step="${i}" aria-pressed="${done.has(i)}"><span class="n t-label">${String(i + 1).padStart(2, "0")}</span><span class="t-instr">${esc(s)}</span></button></li>`).join("");
+  // a step ending in ":" is a section heading (Sauce:); numbers count only real steps
+  let n = 0;
+  return steps.map((s, i) => /:\s*$/.test(s) && s.length < 60
+    ? `<li class="step-head"><span class="t-label">${esc(s.replace(/:\s*$/, ""))}</span></li>`
+    : `<li><button class="step${done.has(i) ? " done" : ""}" data-step="${i}" aria-pressed="${done.has(i)}"><span class="n t-label">${String(++n).padStart(2, "0")}</span><span class="t-instr">${esc(s)}</span></button></li>`).join("");
 }
 // Checked-off steps per recipe, kept until the tab is closed.
 function doneSteps(id) { try { return new Set(JSON.parse(sessionStorage.getItem("kitchen-steps-" + id) || "[]")); } catch { return new Set(); } }

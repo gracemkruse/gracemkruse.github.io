@@ -6,8 +6,8 @@ const capFirst = s => (s = String(s ?? "").trim()) && s[0].toUpperCase() + s.sli
 import { parseIngredient, parseRecipeText } from "../parse.js";
 
 // Add and edit a recipe. Only the name is required.
-// Top: the name, then two ways to fill the form: paste a link or the whole recipe as text, or a photo of a recipe.
-// Then the dish photo, serves / time / source, ingredients (one per line), method, notes, tags. Save stays on screen.
+// One page: the name, a photo (of the dish, or of a recipe to read in), a link (read right away when adding),
+// then serves / time, tags, ingredients (one per line), method, description. Matches Figma 05 "Add & edit recipe".
 // A new recipe in progress is kept in this browser until it's saved or cancelled (B-49).
 const DRAFT = "kitchen-draft-new";
 
@@ -34,57 +34,44 @@ export async function editView(id, app, draft = null) {
       <div class="topline"><a class="btn-text grey t-label" href="${back}">${icon("back", true)} ${id ? "Recipe" : "Recipes"}</a></div>
       <textarea class="t-page title-input" name="title" rows="1" required placeholder="Recipe name" aria-label="Recipe name">${esc(niceTitle(r.title))}</textarea>
 
-      <div class="fill-from">
-        <label class="fill-part">
-          <span class="t-label">${icon("link", true)} Paste a link</span>
-          <input class="t-item" type="url" name="link" inputmode="url" autocomplete="off" placeholder="https://…" value="${esc(draft?.source_url && isWebLink(draft.source_url) ? draft.source_url : (id && isWebLink(r.source_url) ? r.source_url : ""))}">
-        </label>
-        <label class="fill-part">
-          <span class="t-label">${icon("plus", true)} Recipe photo</span>
-          <span class="t-item grey">Up to 3 pages</span>
-          <input type="file" accept="image/*" multiple data-recipe-photos hidden>
-        </label>
-      </div>
-      <p class="t-label clay" data-fill-status hidden></p>
-
-      <div class="section-head own-head"><span class="t-label">${id ? "Recipe" : "Or write your own"}</span></div>
-
       <div class="field">
         <span class="t-label">Photo</span>
-        <div class="photo-pick">
-          <div class="photo-preview${r.image_url ? "" : " empty"}" style="${photoStyle({ ...r, id: id || "new" })}" role="button" tabindex="0" aria-label="Photo: tap to choose one, or drop or paste one here"><span class="drop-hint t-label">Tap, drop or paste a photo</span></div>
-          <div class="photo-actions">
-            <label class="btn-text t-label">${icon("plus", true)} <span data-pick-label>${r.image_url ? "Change photo" : "Add photo"}</span><input type="file" accept="image/*" data-file class="file-input"></label>
-            <button type="button" class="btn-text t-label" data-act="paste-photo">Paste photo</button>
-            <button type="button" class="btn-text grey t-label" data-act="rm-photo" ${r.image_url ? "" : "hidden"}>Remove photo</button>
-            <span class="hint t-label" data-photo-status></span>
-          </div>
+        <div class="photo-box${r.image_url ? "" : " empty"}" style="${r.image_url ? photoStyle({ ...r, id: id || "new" }) : ""}" role="button" tabindex="0" aria-label="Photo: choose one, or drop or paste one here">
+          <span class="photo-hint t-item"><span class="touch-only">Tap to add a photo, or hold to paste</span><span class="mouse-only">Drag a photo here, click to choose one, or paste it</span></span>
+          <span class="photo-hint-2 t-item">A photo of the dish, or a photo of a recipe to read in</span>
+          <textarea class="paste-catch" aria-label="Paste a photo here" tabindex="-1"></textarea>
+        </div>
+        <input type="file" accept="image/*" multiple data-file hidden>
+        <div class="photo-actions">
+          <button type="button" class="btn-text t-label" data-act="read-photo" hidden>Read the recipe from this photo</button>
+          <button type="button" class="btn-text grey t-label" data-act="rm-photo" ${r.image_url ? "" : "hidden"}>Remove photo</button>
+          <span class="hint t-label" data-photo-status></span>
         </div>
       </div>
 
+      <label class="field"><span class="t-label">Link</span><input class="t-item" type="url" name="source_url" inputmode="url" autocomplete="off" placeholder="Paste a link to a recipe" value="${esc(r.source_url ?? "")}"></label>
+      <p class="t-label clay" data-fill-status hidden></p>
+      ${id ? `<label class="field"><span class="t-label">Recipe by</span><input class="t-item" name="source_notes" value="${esc(r.source_notes ?? "")}" placeholder="Optional"></label>` : `<p class="t-label own-head">Or type or paste in a recipe</p>`}
+
       <div class="two">
         <label class="field"><span class="t-label">Serves</span><input class="t-item" name="servings" inputmode="numeric" value="${esc(r.servings ?? "")}" placeholder="4"></label>
-        <label class="field"><span class="t-label">Time in minutes</span><input class="t-item" name="total_minutes" inputmode="numeric" value="${esc(r.total_minutes ?? "")}" placeholder="45"></label>
+        <label class="field"><span class="t-label">Time</span><input class="t-item" name="total_minutes" value="${esc(r.total_minutes ? r.total_minutes + " min" : "")}" placeholder="45 min"></label>
       </div>
-      <div class="two">
-        <label class="field"><span class="t-label">Source link</span><input class="t-item" name="source_url" value="${esc(r.source_url ?? "")}" placeholder="https://…"></label>
-        <label class="field"><span class="t-label">Source notes</span><input class="t-item" name="source_notes" value="${esc(r.source_notes ?? "")}" placeholder="Grandma’s card"></label>
-      </div>
-
-      <label class="field"><span class="t-label">Ingredients · one per line</span><textarea class="t-item" name="ingredients" placeholder="2 tsp cumin&#10;1 lb chicken thighs, boneless">${esc(ingText)}</textarea></label>
-      <label class="field"><span class="t-label">Method · one step per line</span><textarea class="t-instr" name="steps" placeholder="Warm the oil in a heavy pot…">${esc((r.steps || []).join("\n"))}</textarea></label>
-      <label class="field"><span class="t-label">Description</span><textarea class="t-instr" name="notes" style="min-height:96px" placeholder="Double the garlic.">${esc(r.notes ?? "")}</textarea></label>
 
       <div class="field">
         <span class="tags-head"><span class="t-label">Tags</span><button type="button" class="btn-text grey t-label" data-act="edit-tags" aria-pressed="false">Edit tags</button></span>
-        <div class="chips">${[...new Set([...allTags, ...selected])].map(t => `<button type="button" class="chip t-label" data-tag="${esc(t)}" aria-pressed="${selected.has(t)}">${esc(t)}</button>`).join("")}</div>
-        <label class="input-line">${icon("plus", false, "green")}<input class="t-item" name="newtag" placeholder="New tag, then Enter"></label>
+        <div class="chips">${[...new Set([...allTags, ...selected])].map(t => `<button type="button" class="chip t-ing" data-tag="${esc(t)}" aria-pressed="${selected.has(t)}">${esc(t)}</button>`).join("")}</div>
+        <label class="input-line">${icon("plus", false, "green")}<input class="t-item" name="newtag" placeholder="New tag"></label>
       </div>
+
+      <label class="field"><span class="field-head"><span class="t-label">Ingredients</span><span class="t-label">One per line</span></span><textarea class="t-ing grow" name="ingredients" placeholder="8 oz spaghetti&#10;1 cup pecorino, finely grated&#10;2 tsp black pepper, coarsely ground">${esc(ingText)}</textarea></label>
+      <label class="field"><span class="field-head"><span class="t-label">Method</span><span class="t-label">A line ending in : adds a section</span></span><textarea class="t-instr grow" name="steps" placeholder="One step per line">${esc((r.steps || []).join("\n"))}</textarea></label>
+      <label class="field"><span class="t-label">Description</span><textarea class="t-instr grow" name="notes" placeholder="Optional">${esc(r.notes ?? "")}</textarea></label>
 
       <div class="form-actions">
         <span class="error t-label clay" aria-live="assertive"></span>
+        <button class="btn-primary t-label" type="submit">${id ? "Save changes" : "Save recipe"}</button>
         <a class="btn-text grey t-label" href="${back}" data-act="cancel">Cancel</a>
-        <button class="btn-primary t-label" type="submit">Save recipe</button>
       </div>
     </form>`;
 
@@ -144,77 +131,94 @@ export async function editView(id, app, draft = null) {
     F.newtag.value = ""; keep();
   });
 
-  // ---- dish photo: upload right away so Save stays quick (B-142) ----
-  // Tap the box or Add photo to choose one, drag one onto the box, tap Paste photo, or paste (⌘V) anywhere on the page.
-  let photo = r.image_url || "", uploading = false;
-  const preview = $(".photo-preview", app), photoStatus = $("[data-photo-status]", app), rm = $('[data-act="rm-photo"]', app);
-  const showPhoto = () => { preview.classList.toggle("empty", !photo); if (photo) preview.style.backgroundImage = `url("${photo.replace(/["\\]/g, encodeURIComponent)}")`; else preview.setAttribute("style", photoStyle({ id: id || "new", title: F.title.value })); rm.hidden = !photo; $("[data-pick-label]", app).textContent = photo ? "Change photo" : "Add photo"; };
+  // ---- photo: one box for the dish photo or a photo of a recipe (B-142) ----
+  // Tap or click the box to choose, drag one onto it, hold and paste (phone) or ⌘V anywhere (computer).
+  // One photo becomes the dish photo, with "Read the recipe from this photo" under it.
+  // Two or three at once are pages of a recipe: they're read right away.
+  let photo = r.image_url || "", uploading = false, lastFile = null;
+  const box = $(".photo-box", app), photoStatus = $("[data-photo-status]", app), rm = $('[data-act="rm-photo"]', app), readBtn = $('[data-act="read-photo"]', app);
+  const fileInput = $("[data-file]", app), catcher = $(".paste-catch", app);
+  const status = (msg, bad) => { photoStatus.textContent = msg; photoStatus.classList.toggle("clay", !!bad); };
+  const showPhoto = () => {
+    box.classList.toggle("empty", !photo);
+    box.style.backgroundImage = photo ? `url("${photo.replace(/["\\]/g, encodeURIComponent)}")` : "";
+    rm.hidden = !photo; readBtn.hidden = !(photo && lastFile);
+  };
+  const isPhoto = f => f && (f.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name || ""));
   const usePhoto = async file => {
-    if (!file || !(file.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(file.name || ""))) { photoStatus.textContent = "That isn’t a photo."; photoStatus.classList.add("clay"); return; }
-    uploading = true; photoStatus.textContent = "Uploading…"; photoStatus.classList.remove("clay");
-    try { photo = await data.uploadPhoto(file); photoStatus.textContent = ""; showPhoto(); keep(); }
-    catch (ex) { console.error(ex); photoStatus.textContent = ex.message || "Couldn’t upload. Try again."; photoStatus.classList.add("clay"); }
+    if (!isPhoto(file)) return status("That isn’t a photo.", true);
+    uploading = true; status("Uploading…");
+    try { photo = await data.uploadPhoto(file); lastFile = file; status(""); showPhoto(); keep(); }
+    catch (ex) { console.error(ex); status(ex.message || "Couldn’t upload. Try again.", true); }
     uploading = false;
   };
-  $("[data-file]", app).onchange = e => { const file = e.target.files[0]; e.target.value = ""; if (file) usePhoto(file); };
-  rm.onclick = () => { photo = ""; showPhoto(); keep(); };
-  const fileInput = $("[data-file]", app);
-  preview.onclick = () => fileInput.click();
-  preview.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } };
+  const readPhotos = async files => {
+    say(fillStatus, "");
+    const done = busy(`Reading ${files.length > 1 ? `${files.length} pages` : "the recipe"}… about half a minute`);
+    try { const { draft: d } = await data.recipeFromPhotos(files); await done(); await refill(d); }
+    catch (err) { await done(); console.error(err); say(fillStatus, err.message || "Couldn’t read that photo."); }
+  };
+  const useFiles = files => {
+    files = files.filter(isPhoto).slice(0, 3);
+    if (!files.length) return status("That isn’t a photo.", true);
+    if (files.length > 1) return readPhotos(files);
+    return usePhoto(files[0]);
+  };
+  fileInput.onchange = e => { const files = [...e.target.files]; e.target.value = ""; if (files.length) useFiles(files); };
+  readBtn.onclick = () => { const f = lastFile; photo = ""; lastFile = null; showPhoto(); keep(); readPhotos([f]); };   // a recipe page isn't the dish photo
+  rm.onclick = () => { photo = ""; lastFile = null; showPhoto(); keep(); };
+  box.onclick = e => { if (e.target !== catcher) fileInput.click(); };
+  box.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } };
+  // hold on a phone: a hidden paste target sits under the finger, so the phone's menu offers Paste
+  box.addEventListener("contextmenu", () => catcher.focus());
   // drag a photo from the desktop or another window onto the box
   let depth = 0;
-  preview.addEventListener("dragenter", e => { e.preventDefault(); depth++; preview.classList.add("dragging"); });
-  preview.addEventListener("dragover", e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
-  preview.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; preview.classList.remove("dragging"); } });
-  preview.addEventListener("drop", async e => {
-    e.preventDefault(); depth = 0; preview.classList.remove("dragging");
-    const file = [...(e.dataTransfer?.files || [])].find(f => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
-    if (file) return usePhoto(file);
+  box.addEventListener("dragenter", e => { e.preventDefault(); depth++; box.classList.add("dragging"); });
+  box.addEventListener("dragover", e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+  box.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; box.classList.remove("dragging"); } });
+  box.addEventListener("drop", async e => {
+    e.preventDefault(); depth = 0; box.classList.remove("dragging");
+    const files = [...(e.dataTransfer?.files || [])];
+    if (files.length) return useFiles(files);
     const url = e.dataTransfer?.getData("text/uri-list") || e.dataTransfer?.getData("text/plain");   // a photo dragged from a web page
-    if (url && /^https?:/i.test(url)) { photoStatus.textContent = "Getting the photo…"; try { const blob = await data.photoFromLink(url.trim()); await usePhoto(new File([blob], "dropped.jpg", { type: blob.type })); } catch (ex) { console.error(ex); photoStatus.textContent = "Couldn’t get that photo. Save it, then drop the file."; photoStatus.classList.add("clay"); } }
+    if (url && /^https?:/i.test(url)) { status("Getting the photo…"); try { const blob = await data.photoFromLink(url.trim()); await usePhoto(new File([blob], "dropped.jpg", { type: blob.type })); } catch (ex) { console.error(ex); status("Couldn’t get that photo. Save it, then drop the file.", true); } }
   });
-  // a page dropped anywhere else shouldn't open the photo in the browser
-  const stopDrop = e => { if (!document.body.contains(form)) { window.removeEventListener("dragover", stopDrop); window.removeEventListener("drop", stopDrop); return; } if (!preview.contains(e.target)) e.preventDefault(); };
+  // a photo dropped anywhere else shouldn't open in the browser
+  const stopDrop = e => { if (!document.body.contains(form)) { window.removeEventListener("dragover", stopDrop); window.removeEventListener("drop", stopDrop); return; } if (!box.contains(e.target)) e.preventDefault(); };
   window.addEventListener("dragover", stopDrop); window.addEventListener("drop", stopDrop);
-  // Paste photo: reads the clipboard (the phone asks first)
-  $('[data-act="paste-photo"]', app).onclick = async () => {
-    try {
-      if (!navigator.clipboard?.read) throw new Error("no-read");
-      for (const item of await navigator.clipboard.read()) {
-        const type = item.types.find(t => t.startsWith("image/"));
-        if (type) { const blob = await item.getType(type); return usePhoto(new File([blob], "pasted." + type.split("/")[1], { type })); }
-      }
-      photoStatus.textContent = "No photo copied. Copy a photo, then tap Paste photo."; photoStatus.classList.add("clay");
-    } catch (ex) {
-      if (ex.name === "NotAllowedError") { photoStatus.textContent = "Paste wasn’t allowed. Try again and tap Paste when asked."; photoStatus.classList.add("clay"); }
-      else { photoStatus.textContent = "Press ⌘V (Ctrl+V) to paste the photo."; photoStatus.classList.remove("clay"); }
-    }
-  };
-  // ⌘V / Ctrl+V anywhere on the page
+  // paste: ⌘V / Ctrl+V anywhere on the page, or Paste from the hold menu on a phone
   const onPaste = e => {
     if (!document.body.contains(form)) { document.removeEventListener("paste", onPaste); return; }
-    const items = [...(e.clipboardData?.items || [])].filter(i => i.kind === "file" && i.type.startsWith("image/")).map(i => i.getAsFile());
-    const file = items.find(Boolean) || [...(e.clipboardData?.files || [])].find(f => f.type.startsWith("image/"));
-    if (file) { e.preventDefault(); usePhoto(file); }
+    const items = [...(e.clipboardData?.items || [])].filter(i => i.kind === "file" && i.type.startsWith("image/")).map(i => i.getAsFile()).filter(Boolean);
+    const all = items.length ? items : [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+    if (all.length) { e.preventDefault(); catcher.value = ""; useFiles(all); }
+    else if (e.target === catcher) { e.preventDefault(); status("No photo copied. Copy a photo, then hold here and tap Paste.", true); }
   };
   document.addEventListener("paste", onPaste);
 
-  // ---- fill from a link, pasted text or a photo of a recipe (dims the screen with a whisk while it reads) ----
-  const refill = async d => { clearDraft(); await editView(id, app, d); toast(id ? "Filled in. Check it over, then save." : "Filled in. Check it over, then save."); };
+  // ---- fill from a link or pasted text (dims the screen with a whisk while it reads) ----
+  const refill = async d => { clearDraft(); await editView(id, app, d); toast("Filled in. Check it over, then save."); };
   const readLink = async url => {
     say(fillStatus, "");
     const done = busy("Reading the recipe…");
-    try { const { draft: d, message } = await data.recipeFromLink(url); done(); await refill(d); if (message) toast(message); }
-    catch (err) { done(); console.error(err); say(fillStatus, err.message || "Couldn’t read that link."); }
+    try { const { draft: d, message } = await data.recipeFromLink(url); await done(); await refill(d); if (message) toast(message); }
+    catch (err) { await done(); console.error(err); say(fillStatus, err.message || "Couldn’t read that link."); }
   };
-  // pasting a link is enough: it's read right away (B-83)
-  F.link.addEventListener("paste", e => {
+  // adding a recipe: pasting a link is enough, it's read right away (B-83). Editing: the link is just saved.
+  F.source_url.addEventListener("paste", e => {
+    if (id) return;
     const text = (e.clipboardData?.getData("text") || "").trim();
     if (!/^https?:\/\/\S+$/i.test(text)) return;
-    e.preventDefault(); F.link.value = text; readLink(text);
+    e.preventDefault(); F.source_url.value = text; readLink(text);
+  });
+  F.source_url.addEventListener("keydown", e => {
+    if (e.key !== "Enter") return; e.preventDefault();
+    if (id) return;
+    const v = F.source_url.value.trim(); if (!v) return;
+    if (/^https?:\/\//i.test(v)) readLink(v); else say(fillStatus, "Paste the full link, starting with https://");
   });
   // a whole recipe pasted into Ingredients or Method is split into both (and the name, if it's empty) (B-38)
-  for (const box of [F.ingredients, F.steps]) box.addEventListener("paste", e => {
+  for (const area of [F.ingredients, F.steps]) area.addEventListener("paste", e => {
     const text = e.clipboardData?.getData("text") || "";
     const t = parseRecipeText(text);
     if (!(t.ingredients.length && t.steps.length) || text.split("\n").length < 4) return;
@@ -222,27 +226,18 @@ export async function editView(id, app, draft = null) {
     if (!F.title.value.trim() && t.title) { F.title.value = t.title; grow(F.title); }
     F.ingredients.value = t.ingredients.map(parseIngredient).filter(Boolean).map(g => [amount(g.amount, g.unit), capFirst(g.name) + (g.prep ? `, ${g.prep}` : "")].filter(Boolean).join(" ")).join("\n");
     F.steps.value = t.steps.join("\n");
+    $$("textarea.grow", form).forEach(grow);
     keep(); toast("Split into ingredients and method. Check it over, then save.");
   });
-  F.link.addEventListener("keydown", e => {
-    if (e.key !== "Enter") return; e.preventDefault();
-    const v = F.link.value.trim(); if (!v) return;
-    if (/^https?:\/\//i.test(v)) readLink(v); else say(fillStatus, "Paste the full link, starting with https://");
-  });
-  $("[data-recipe-photos]", app).onchange = async e => {
-    const files = [...e.target.files]; e.target.value = ""; if (!files.length) return;
-    say(fillStatus, "");
-    const done = busy(`Reading ${files.length > 1 ? `${files.length} pages` : "the recipe"}… about half a minute`);
-    try { const { draft: d } = await data.recipeFromPhotos(files); done(); await refill(d); }
-    catch (err) { done(); console.error(err); say(fillStatus, err.message || "Couldn’t read that photo."); }
-  };
+  // the boxes grow with what's typed
+  $$("textarea.grow", form).forEach(t => { grow(t); t.addEventListener("input", () => grow(t)); });
 
   // ---- the recipe as typed so far ----
   const current = () => ({
-    id, title: F.title.value, servings: F.servings.value, total_minutes: F.total_minutes.value, image_url: photo, tags: [...selected],
+    id, title: F.title.value, servings: F.servings.value, total_minutes: toMinutes(F.total_minutes.value), image_url: photo, tags: [...selected],
     ingredients: F.ingredients.value.split("\n").map(l => { const same = unchanged.get(l.trim()); if (same) return { ...same };
       const g = parseIngredient(l); return g && { ...g, item: linked.get(String(g.name).trim().toLowerCase()) }; }).filter(Boolean),
-    steps: F.steps.value.split("\n"), notes: F.notes.value, source_url: F.source_url.value, source_notes: F.source_notes.value,
+    steps: F.steps.value.split("\n"), notes: F.notes.value, source_url: F.source_url.value.trim(), source_notes: F.source_notes ? F.source_notes.value : (r.source_notes || ""),
   });
   // keep a new recipe in this browser while it's being written
   let timer = null;
@@ -269,7 +264,17 @@ function busy(text) {
   el.className = "busy"; el.setAttribute("role", "status");
   el.innerHTML = `<div class="busy-panel">${whiskIcon()}<span class="t-label">${esc(text)}</span></div>`;
   document.body.appendChild(el);
-  return () => el.remove();
+  const start = Date.now();   // shows for at least 2 seconds, so the whisk can be seen
+  return () => new Promise(res => setTimeout(() => { el.remove(); res(); }, Math.max(0, 2000 - (Date.now() - start))));
+}
+
+// "45", "45 min", "1 hr", "1 hr 30 min", "1:30" → minutes ("" stays empty)
+function toMinutes(v) {
+  v = String(v || "").trim().toLowerCase(); if (!v) return "";
+  const hm = v.match(/^(\d+):(\d{1,2})$/); if (hm) return Number(hm[1]) * 60 + Number(hm[2]);
+  const h = v.match(/(\d+(?:\.\d+)?)\s*h/), m = v.match(/(\d+)\s*m/);
+  if (h || m) return Math.round((h ? Number(h[1]) * 60 : 0) + (m ? Number(m[1]) : 0));
+  const n = v.match(/\d+/); return n ? Number(n[0]) : "";
 }
 
 function loadDraft() { try { const d = JSON.parse(localStorage.getItem(DRAFT) || "null"); return d && (d.title || d.ingredients?.length || d.steps?.some(Boolean)) ? d : null; } catch { return null; } }

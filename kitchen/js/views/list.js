@@ -9,16 +9,16 @@ import { accountButton, wireAccount } from "../account.js";
 // Shopping List: two tabs. Tap an ingredient's name to open its page (views/ingredient.js).
 //   Shopping list — one list with two modes:
 //     Full list — every ingredient the upcoming meals need, with its status (In stock · Low · Out · Unknown · Skip). Opens here.
-//     Shopping  — what's Low or Out (not skipped) plus hand-added items. Tick → In the cart → Done shopping (always on screen).
+//     Shopping  — what's Low or Out (not skipped) plus hand-added items. Ticked items stay in place; Done shopping (always on screen) puts them away.
 //   Pantry — every ingredient you've ever used: status, search, filter, category.
 const TABS = [["list", "Shopping list"], ["pantry", "Pantry"]];
 // not_tracked shows as Unknown (B-147). Skip is only for the upcoming list.
 const STATUS = { in_stock: ["In stock", "green"], low: ["Low", "grey"], out: ["Out", "clay"], not_tracked: ["Unknown", "grey"], skip: ["Skip", "grey"] };
-let pantryQuery = "", pantryFilter = "all";
+let pantryQuery = "", pantryFilter = "all", shift = 0;
 
 export async function listView(app, tab = "list", mode = "full") {
   // Upcoming meals: today through the end of next week (so weekend shopping covers next week's plan).
-  const start = new Date(), end = addDays(weekStart(), 13);
+  const start = shift === 0 ? new Date() : addDays(weekStart(), 7 * shift), end = addDays(weekStart(), 7 * shift + 13);
   const d = await data.shoppingData(iso(start), iso(end));
   const order = d.categories.map(c => c.name);
   const today = iso(new Date());
@@ -27,7 +27,7 @@ export async function listView(app, tab = "list", mode = "full") {
   const rerender = () => listView(app, tab, mode);
 
   const qty = i => i.amounts.map(a => amount(a.amount, a.unit)).filter(Boolean).join(" + ");
-  const qtyBtn = i => i.lines?.length ? `<button class="qty t-label grey" data-qty="${esc(i.ingredient_id)}" aria-label="${esc(i.name)}: ${esc(qty(i))}. See amounts by recipe">${esc(qty(i) || `${i.lines.length} recipe${i.lines.length > 1 ? "s" : ""}`)}</button>` : "";
+  const qtyBtn = i => i.lines?.length ? `<button class="qty t-ing grey" data-qty="${esc(i.ingredient_id)}" aria-label="${esc(i.name)}: ${esc(qty(i))}. See amounts by recipe">${esc(qty(i) || `${i.lines.length} recipe${i.lines.length > 1 ? "s" : ""}`)}</button>` : "";
   // status word with a ▾; tap → a dropdown under it (B-97). Skip only applies to the upcoming list.
   const statusBtn = (i, withSkip) => { const now = withSkip && skipped(i) ? "skip" : (STATUS[i.stock_status] ? i.stock_status : "out"); const [label, cls] = STATUS[now];
     return `<button class="status t-label ${cls}" data-status="${esc(i.ingredient_id)}" data-now="${now}"${withSkip ? " data-skip" : ""} aria-haspopup="menu" aria-expanded="false" aria-label="${esc(i.name)}: ${label}. Change">${label}${icon("down", true)}</button>`; };
@@ -58,7 +58,7 @@ export async function listView(app, tab = "list", mode = "full") {
       ${mode === "shop" ? box(x.in_cart, `data-extra="${esc(x.id)}"`) : ""}
       ${icon(ingredientIcon(x.name, x.category), false, "ing")}
       ${x.ingredient_id ? nameLink(x.ingredient_id, x.name) : `<span class="name t-item">${esc(x.name)}</span>`}
-      <button class="xqty qty t-label grey" data-xqty="${esc(x.id)}" aria-label="${esc(x.name)}: ${x.amount ? esc(x.amount) : "no quantity"}. Change quantity">${x.amount ? esc(x.amount) : "+ Qty"}</button>
+      <button class="xqty qty t-ing grey" data-xqty="${esc(x.id)}" aria-label="${esc(x.name)}: ${x.amount ? esc(x.amount) : "no quantity"}. Change quantity">${x.amount ? esc(x.amount) : "+ Qty"}</button>
       <span class="spacer"></span>${xStatus(x)}
       <button class="row-menu grey" data-xmenu="${esc(x.id)}" aria-label="More for ${esc(x.name)}">⋯</button>
     </div></div>`;
@@ -70,14 +70,10 @@ export async function listView(app, tab = "list", mode = "full") {
         ${nameLink(i.ingredient_id, i.name)}
         ${qtyBtn(i)}<span class="spacer"></span>${statusBtn(i, false)}
       </div>`;
-    const open = [...toBuy.filter(i => !i.in_cart).map(i => ({ ...i, row: rowIng })), ...d.extras.filter(x => !x.in_cart).map(x => ({ ...x, row: rowExtra }))];
-    const cart = [...toBuy.filter(i => i.in_cart).map(i => ({ ...i, row: rowIng })), ...d.extras.filter(x => x.in_cart).map(x => ({ ...x, row: rowExtra }))];
+    const all = [...toBuy.map(i => ({ ...i, row: rowIng })), ...d.extras.map(x => ({ ...x, row: rowExtra }))];
     body = `
       ${addForm}
-      ${open.length ? groups(open, x => x.row(x)) : `<p class="t-item grey list-empty">${cart.length ? "Everything’s in the cart." : "Nothing to buy. Plan meals in Meal Plan, or add an item above."}</p>`}
-      ${cart.length ? `
-        <div class="cart-head t-label">In the cart · ${cart.length}</div>
-        <div class="cart">${cart.map(x => x.row(x)).join("")}</div>` : ""}
+      ${all.length ? groups(all, x => x.row(x)) : `<p class="t-item grey list-empty">Nothing to buy. Plan meals in Meal Plan, or add an item above.</p>`}
       <div class="done-bar">
         <button class="btn-primary t-label" data-finish>${icon("check", true)} Done shopping</button>
       </div>`;
@@ -103,25 +99,32 @@ export async function listView(app, tab = "list", mode = "full") {
     const dupes = suggestGroups(d.pantry).length;
     body = `
       ${dupes ? `<div class="tidy-line"><span class="t-label grey">Some ingredients look like the same thing.</span><button class="btn-text t-label" data-tidy>Tidy up · ${dupes}</button></div>` : ""}
-      <form class="add-ing input-line" autocomplete="off">${icon("plus", false, "green")}<input class="t-item" name="n" placeholder="Add an ingredient" aria-label="Add an ingredient to your pantry"></form>
+      <div class="tags filters" role="group" aria-label="Show">${[["all", "All"], ["out", "Out"], ["low", "Low"], ["in_stock", "In stock"], ["not_tracked", "Unknown"]]
+        .map(([k, l]) => `<button class="tag t-ing" aria-pressed="${pantryFilter === k}" data-filter="${k}" aria-label="${l}, ${k === "all" ? d.pantry.length : count(k)}">${l}</button>`).join("")}</div>
       <label class="input-line">${icon("search", false, "grey")}<input class="t-item" type="search" data-q placeholder="Search" aria-label="Search ${d.pantry.length} ingredients" value="${esc(pantryQuery)}"></label>
-      <div class="chips filters">${[["all", "All"], ["out", `Out ${count("out")}`], ["low", `Low ${count("low")}`], ["in_stock", `In stock ${count("in_stock")}`], ["not_tracked", `Unknown ${count("not_tracked")}`]].filter(([k]) => k !== "not_tracked" || count(k) || pantryFilter === k)
-        .map(([k, l]) => `<button class="chip t-label" aria-pressed="${pantryFilter === k}" data-filter="${k}">${l}</button>`).join("")}</div>
+      <form class="add-ing input-line" autocomplete="off">${icon("plus", false, "green")}<input class="t-item" name="n" placeholder="Add an ingredient" aria-label="Add an ingredient to your pantry"></form>
       ${shown.length ? groups(shown, rowPantry) : `<p class="t-item grey list-empty">${d.pantry.length ? "No match." : "Ingredients appear here once you add recipes."}</p>`}`;
   }
 
   app.innerHTML = `
     <section class="list${tab === "list" && mode === "shop" ? " shop" : ""}">
-      <div class="title-row"><h1 class="t-page page-title">Shopping List</h1>${accountButton()}</div>
-      <nav class="list-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}">${l}</a>`).join("")}</nav>
+      <div class="topline list-top"><span></span>${accountButton()}</div>
+      <h1 class="t-page page-title">Shopping List</h1>
+      <nav class="dot-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
       ${tab === "pantry" ? "" : `
-        <nav class="chips list-mode" aria-label="List mode">${[["full", "Full list", "#/list"], ["shop", "Shopping", "#/list?mode=shop"]]
-          .map(([k, l, h]) => `<a class="chip t-label" href="${h}" aria-pressed="${mode === k}">${l}</a>`).join("")}</nav>
-        <div class="t-label grey list-sub">${mode === "shop" ? "Ingredients to buy for meals" : "Ingredients for meals"} ${esc(monthDay(start))} — ${esc(monthDay(end))}</div>`}
+        <a class="switch" href="${mode === "shop" ? "#/list" : "#/list?mode=shop"}" role="switch" aria-checked="${mode === "shop"}" aria-label="Shopping mode">
+          <span class="t-label${mode === "shop" ? " grey" : ""}">Full list</span><span class="track${mode === "shop" ? " on" : ""}" aria-hidden="true"><span class="knob"></span></span><span class="t-label${mode === "shop" ? "" : " grey"}">Shopping</span>
+        </a>
+        <div class="weeknav list-dates">
+          <button class="grey" data-shift="-1" aria-label="A week earlier">${icon("back")}</button>
+          <span class="t-label" title="${mode === "shop" ? "Ingredients to buy for meals" : "Ingredients for meals"} ${esc(monthDay(start))} — ${esc(monthDay(end))}">${esc(rangeText(start, end))}</span>
+          <button class="grey" data-shift="1" aria-label="A week later">${icon("open")}</button>
+        </div>`}
       ${body}
     </section>`;
 
   wireAccount(app);
+  $$("[data-shift]", app).forEach(b => b.onclick = () => { shift += Number(b.dataset.shift); rerender(); });
   const run = async (fn, msg = "Couldn’t update — try again.") => { try { await fn(); } catch (e) { console.error(e); toast(msg); } rerender(); };
   const tick = () => window.dispatchEvent(new Event("kitchen:cart"));   // the tour waits for this
   $$("[data-cart]", app).forEach(b => b.onclick = () => { b.classList.toggle("on"); run(() => data.setInCart(b.dataset.cart, b.getAttribute("aria-pressed") !== "true")).then(tick); });
@@ -315,4 +318,10 @@ function veggieConfetti() {
   document.body.appendChild(el);
   const close = () => { el.classList.add("leaving"); setTimeout(() => el.remove(), 250); };
   el.onclick = close; setTimeout(close, 2800);
+}
+
+// "Dec 16 — 27", or "Dec 30 — Jan 12" across months
+function rangeText(a, b) {
+  const m = d => d.toLocaleDateString("en-US", { month: "short" });
+  return `${m(a)} ${a.getDate()} — ${m(a) === m(b) ? "" : m(b) + " "}${b.getDate()}`;
 }
