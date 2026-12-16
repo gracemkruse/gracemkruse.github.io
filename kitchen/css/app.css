@@ -216,7 +216,7 @@ input.t-item, textarea.t-item, select.t-item, .field textarea.t-instr { font-siz
 .busy::before { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0.2; }
 .busy-panel { position: relative; background: var(--white); padding: var(--s32) var(--s40); display: flex; flex-direction: column; align-items: center; gap: var(--s16); max-width: 280px; text-align: center; }
 .whisk-icon { width: 64px; height: 64px; color: var(--ink); }
-.whisk-icon .whisk { transform-box: view-box; transform-origin: 12.5px 7px; animation: whisk 0.9s ease-in-out infinite alternate; }
+.whisk-icon .whisk { transform-box: view-box; transform-origin: 15.7px 1.6px; animation: whisk 0.9s ease-in-out infinite alternate; }
 @keyframes whisk { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
 @media (prefers-reduced-motion: reduce) { .whisk-icon .whisk { animation: none; } }
 
@@ -574,8 +574,8 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 .gallery .search-line { margin: var(--s16) 0 0; }
 .view-row { display: flex; justify-content: space-between; align-items: center; margin: var(--s24) 0 var(--s16); }
 .gallery-main { padding-bottom: 88px; }   /* the last row scrolls clear of the + button */
-/* selected tag: a dot centred under the word, like the tab bar (the label is turned, so "top" here is below it on screen) */
-.tag-v.active::after { top: -14px; bottom: auto; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--chartreuse-bright); }
+/* selected tag: a green dot beside the word, centred along it (the label is turned, so "left" here is the baseline side on screen) */
+.tag-v.active::after { top: 50%; bottom: auto; left: -12px; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--chartreuse-bright); }
 /* floating Add recipe */
 .fab { position: fixed; z-index: 15; width: 40px; height: 40px; display: grid; place-items: center; background: var(--ink); color: var(--white);
   right: max(var(--margin), calc((100vw - 1120px) / 2 + var(--margin))); bottom: calc(var(--tabbar) + var(--s16) + env(safe-area-inset-bottom)); }
@@ -606,3 +606,104 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 .pinned-title.on { opacity: 1; visibility: visible; }
 @media (min-width: 900px) { .pinned-title { top: 64px; } }
 @media (prefers-reduced-motion: reduce) { .pinned-title { transition: none; } }
+
+/* ---------- Dec 16: built from the final Figma (05 App screens) ---------- */
+/* Recipe page: no rules around the action row; tags are the style guide's Tag (selected: green line, ink text) */
+.detail .toolbar { border: 0; margin: var(--s16) 0 var(--s24); padding: 0; }
+.pill { color: var(--ink); }
+
+/* Add & edit recipe: one page (Figma 05 "Add & edit recipe") */
+.photo-box { position: relative; aspect-ratio: 16 / 9; background: var(--line) center / cover no-repeat; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s8); padding: var(--s24); text-align: center; color: var(--grey); }
+.photo-box:not(.empty) .photo-hint, .photo-box:not(.empty) .photo-hint-2 { display: none; }
+.photo-box.dragging { outline: 2px solid var(--chartreuse-bright); outline-offset: 2px; }
+.photo-box .paste-catch { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; resize: none; caret-color: transparent; pointer-events: none; }
+@media (hover: none) { .photo-box .paste-catch { pointer-events: auto; } }   /* phones: hold the box and Paste */
+.mouse-only { display: none; }
+@media (hover: hover) and (pointer: fine) { .mouse-only { display: inline; } .touch-only { display: none; } }
+.form .photo-actions { flex-direction: row; flex-wrap: wrap; gap: var(--s8) var(--s24); }
+.form .photo-actions:has(> :not([hidden]):not(:empty)) { margin-top: var(--s4); }
+.own-head { margin: var(--s8) 0 0; }
+.field-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: var(--s4) var(--s16); color: var(--grey); }
+.field textarea.grow { border: 0; border-bottom: 1px solid var(--line); padding: var(--s8) 0; min-height: 40px; resize: none; overflow: hidden; }
+.field textarea.grow:focus { border-color: var(--ink); }
+.field input::placeholder, .field textarea::placeholder { color: var(--grey); }
+/* tags to pick: the style guide's Tag (chosen: green line, ink text; not chosen: light line, grey text) */
+.form .chips { gap: var(--s8); }
+.form .chip { border: 1px solid var(--line); color: var(--grey); padding: 2px var(--s8); }
+.form .chip[aria-pressed="true"] { border: 1px solid var(--chartreuse); color: var(--ink); }
+.form .chips.editing .chip { border-style: dashed; }
+/* Save fills the width, Cancel sits under it on the right */
+.form .form-actions { position: static; flex-direction: column; align-items: stretch; gap: var(--s16); background: none; padding: 0; border: 0; }
+.form .form-actions .btn-primary { width: 100%; }
+.form .form-actions > a { align-self: flex-end; }
+.form .form-actions .error:empty { display: none; }
+/* method sections: a step ending in ":" is a heading */
+.steps li.step-head { display: block; padding-top: var(--s24); border-bottom: 0; }
+.title-input { border-bottom-color: transparent; }   /* no line under the name (Figma); the line shows while typing */
+
+/* Meal Plan (Figma 05 "Meal Plan"): title, then the week arrows; vertical day labels on a line; square checkboxes; one + */
+.week-top { margin-bottom: 0; }
+.week .page-title { margin: 0 0 var(--s16); }
+.week .weeknav { margin-bottom: var(--s16); }
+.days { border-top: 1px solid var(--line); }
+.week .day { grid-template-columns: 36px 1fr; min-height: 72px; }
+.week .day .date { align-self: stretch; justify-self: stretch; display: flex; align-items: center; justify-content: flex-start; padding: var(--s12) 0; border-left: 1px solid var(--line); }   /* turned, so the left border is the line on the right */
+.week .day.today .date::after { display: none; }
+.week .meals { display: flex; flex-direction: column; justify-content: center; padding-left: var(--s16); }
+.week .meal { gap: var(--s12); min-height: 48px; }
+.week .meal-title { flex: 1; text-align: left; padding: var(--s12) 0; }
+.week .meal.none { min-height: 48px; }
+.week .meal-swipe .meal { background: var(--white); }
+.week .box { width: 20px; height: 20px; }
+.week .box:not(.on) { border-color: var(--grey); }
+.week .meal.made .box { color: var(--white); }
+.week-foot + .week-foot { margin-top: var(--s12); }
+.week { padding-bottom: 88px; }   /* the last day scrolls clear of the + */
+/* option rows in panels (style guide: Option row) */
+.option-row { display: flex; align-items: flex-start; gap: var(--s12); width: 100%; text-align: left; padding: var(--s12) 0; border-bottom: 1px solid var(--line); color: var(--ink); }
+.option-row:first-child { border-top: 1px solid var(--line); }
+.option-row .icon { margin-top: 0; color: var(--grey); }
+.option-row.clay, .option-row.clay .icon { color: var(--clay); }
+.option-text { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
+.option-text .t-label { overflow-wrap: anywhere; }
+.sheet .input-line + .pick-list { margin-top: var(--s8); }
+
+/* Shopping List & Pantry (Figma 05 "Shopping List & Pantry") */
+.list-top { margin-bottom: 0; }
+.list .page-title { margin: 0 0 var(--s16); }
+/* tabs: the chosen one is ink with a green dot under it, like the tab bar (style guide: Tab) */
+.dot-tabs { display: flex; gap: var(--s24); margin: 0 0 var(--s24); }
+.dot-tabs a { display: flex; flex-direction: column; align-items: center; gap: var(--s4); color: var(--grey); }
+.dot-tabs a::after { content: ""; width: 6px; height: 6px; border-radius: 50%; }
+.dot-tabs a.active { color: var(--ink); }
+.dot-tabs a.active::after { background: var(--chartreuse-bright); }
+/* Full list ⇄ Shopping: the green switch (style guide: Switch) */
+.switch { display: inline-flex; align-items: center; gap: var(--s12); margin-bottom: var(--s16); }
+.switch .track { position: relative; width: 32px; height: 16px; border: 1px solid var(--chartreuse); display: block; }
+.switch .knob { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--chartreuse-bright); transition: left .15s ease; }
+.switch .track.on { background: var(--chartreuse-bright); border-color: var(--chartreuse-bright); }
+.switch .track.on .knob { left: 18px; background: var(--white); }
+@media (prefers-reduced-motion: reduce) { .switch .knob { transition: none; } }
+.list-dates { margin-bottom: var(--s8); }
+.list-dates button { display: grid; place-items: center; }
+/* rows: name, then the amount and status on the right */
+.list .srow .name { flex: 1 1 auto; min-width: 0; }
+.list .srow .spacer { display: none; }
+.list .srow .qty { margin-left: auto; }
+button.qty { text-decoration: none; }
+/* Pantry filters: the style guide's Tag */
+.tags { display: flex; flex-wrap: wrap; gap: var(--s8); margin-bottom: var(--s8); }
+.tag { border: 1px solid var(--line); color: var(--grey); padding: 2px var(--s8); white-space: nowrap; }
+.tag[aria-pressed="true"] { border-color: var(--chartreuse); color: var(--ink); }
+/* Ingredient page: no lines around the facts; sections start with an ink line (Figma 05 "Ingredient page") */
+.ingredient .ing-facts { border: 0; padding: 0; }
+.ingredient .ing-actions { margin: var(--s16) 0 var(--s24); }
+.ing-notes { border-top: 1px solid var(--ink); padding-top: var(--s12); }
+.ing-notes textarea { min-height: 40px; padding: var(--s8) 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; resize: none; }
+.ing-notes textarea:focus { border-color: var(--ink); }
+.ing-sec summary { border-bottom: 0; border-top: 1px solid var(--ink); padding: var(--s12) 0 var(--s4); }
+.ing-sec[open] .ing-line:first-of-type { border-top: 1px solid var(--line); }
+.plan-line { display: grid; grid-template-columns: 64px 1fr; }
+.show-hide::after { content: "Show"; }
+.ing-sec[open] .show-hide::after { content: "Hide"; }
+@media (min-width: 700px) { .photo-box.empty { aspect-ratio: auto; height: 200px; } }

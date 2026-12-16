@@ -167,10 +167,11 @@ export function ingredientIcon(name, category) {
 
 // Loading (B-42): a whisk stirring in a bowl, same 1px line style. The whisk is its own group so CSS can rock it.
 export function whiskIcon() {
+  // balloon whisk dipping into the bowl (Figma 04 Style Guide, Icon/whisk); the whisk stirs, the bowl stays still
   const line = d => `<path d="${d}" vector-effect="non-scaling-stroke"/>`;
   return `<svg class="whisk-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <g class="whisk">${line("M15.5 2L12.5 7")}${line("M12.5 7C10.6 7.6 9.2 9.8 9.8 11.8C10.4 13.6 12.8 12.9 13.6 10.9C14.3 9.1 13.7 7.7 12.5 7Z")}<path d="M12.5 7C11.7 8.7 11.4 10.6 11.6 12.4" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/></g>
-    ${line("M3 11H16.3333C16.3333 12.7681 15.631 14.4638 14.3807 15.714C13.1305 16.9643 11.4348 17.6667 9.66667 17.6667C7.89856 17.6667 6.20286 16.9643 4.95262 15.714C3.70238 14.4638 3 12.7681 3 11Z")}
+    <g class="whisk">${line("M15.0522 1.20581L16.4091 2.05368L14.2047 5.58156L12.8478 4.73369L15.0522 1.20581Z")}${line("M12.5763 4.56421L14.4759 5.75123")}${line("M12.8986 4.95421C8.39578 5.81959 5.28418 11.705 8.26931 13.5703C11.2544 15.4356 15.1802 10.0589 13.9841 5.6325")}${line("M13.1699 5.12387C9.98163 6.90497 6.77674 12.6377 8.2693 13.5704C9.76187 14.5031 13.5095 9.10943 13.7127 5.46302")}${line("M13.4414 5.29346L8.26939 13.5704")}</g>
+    <path d="M3 11H16.3333C16.3333 12.7681 15.631 14.4638 14.3807 15.714C13.1305 16.9643 11.4348 17.6667 9.66667 17.6667C7.89856 17.6667 6.20286 16.9643 4.95262 15.714C3.70238 14.4638 3 12.7681 3 11Z" fill="var(--white)" vector-effect="non-scaling-stroke"/>
     <path d="M5.5 8.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0Z" fill="currentColor" stroke="none"/>
   </svg>`;
 }
