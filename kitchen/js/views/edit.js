@@ -10,6 +10,8 @@ import { parseIngredient, parseRecipeText } from "../parse.js";
 // then serves / time, tags, ingredients (one per line), method, description. Matches Figma 05 "Add & edit recipe".
 // A new recipe in progress is kept in this browser until it's saved or cancelled (B-49).
 const DRAFT = "kitchen-draft-new";
+// "Sauce:" — a short line ending in a colon, with no amount in front, is a section heading
+const isHeading = l => /^[^\d¼½¾⅓⅔⅛].{0,40}:\s*$/.test(String(l).trim());
 
 export async function editView(id, app, draft = null) {
   const existing = id ? await data.getRecipe(id) : null;
@@ -25,7 +27,8 @@ export async function editView(id, app, draft = null) {
   // Each line shows the recipe's own wording; the pantry item it's linked to is remembered so saving keeps that link (B-144).
   const linked = new Map((existing?.ingredients || []).map(g => [String(g.label || g.name).trim().toLowerCase(), g.name]));
   const lineText = g => [amount(g.amount, g.unit), capFirst(g.label || g.name) + (g.prep ? `, ${g.prep}` : "")].filter(Boolean).join(" ");
-  const ingText = (r.ingredients || []).filter(g => g && g.name).map(lineText).join("\n");
+  // a line ending in ":" ("Sauce:") starts a section; it's shown before the first line of each section
+  const ingText = (r.ingredients || []).filter(g => g && g.name).map((g, i, all) => (g.section && g.section !== all[i - 1]?.section ? `${g.section}:\n` : "") + lineText(g)).join("\n");
   const unchanged = new Map((existing?.ingredients || []).map(g => [lineText(g), g]));     // a line you didn't touch saves exactly as it was
   const back = id ? `#/recipe/${encodeURIComponent(id)}` : "#/recipes";
 
@@ -64,7 +67,7 @@ export async function editView(id, app, draft = null) {
         <label class="input-line">${icon("plus", false, "green")}<input class="t-item" name="newtag" placeholder="New tag"></label>
       </div>
 
-      <label class="field"><span class="field-head"><span class="t-label">Ingredients</span><span class="t-label">One per line</span></span><textarea class="t-ing grow" name="ingredients" placeholder="8 oz spaghetti&#10;1 cup pecorino, finely grated&#10;2 tsp black pepper, coarsely ground">${esc(ingText)}</textarea></label>
+      <label class="field"><span class="field-head"><span class="t-label">Ingredients</span><span class="t-label">A line ending in : adds a section</span></span><textarea class="t-ing grow" name="ingredients" placeholder="8 oz spaghetti&#10;1 cup pecorino, finely grated&#10;2 tsp black pepper, coarsely ground">${esc(ingText)}</textarea></label>
       <label class="field"><span class="field-head"><span class="t-label">Method</span><span class="t-label">A line ending in : adds a section</span></span><textarea class="t-instr grow" name="steps" placeholder="One step per line">${esc((r.steps || []).join("\n"))}</textarea></label>
       <label class="field"><span class="t-label">Description</span><textarea class="t-instr grow" name="notes" placeholder="Optional">${esc(r.notes ?? "")}</textarea></label>
 
@@ -235,8 +238,11 @@ export async function editView(id, app, draft = null) {
   // ---- the recipe as typed so far ----
   const current = () => ({
     id, title: F.title.value, servings: F.servings.value, total_minutes: toMinutes(F.total_minutes.value), image_url: photo, tags: [...selected],
-    ingredients: F.ingredients.value.split("\n").map(l => { const same = unchanged.get(l.trim()); if (same) return { ...same };
-      const g = parseIngredient(l); return g && { ...g, item: linked.get(String(g.name).trim().toLowerCase()) }; }).filter(Boolean),
+    ingredients: (() => { let section = null;
+      return F.ingredients.value.split("\n").map(l => {
+        if (isHeading(l)) { section = l.trim().replace(/:\s*$/, ""); return null; }
+        const same = unchanged.get(l.trim()); if (same) return { ...same, section };
+        const g = parseIngredient(l); return g && { ...g, section, item: linked.get(String(g.name).trim().toLowerCase()) }; }).filter(Boolean); })(),
     steps: F.steps.value.split("\n"), notes: F.notes.value, source_url: F.source_url.value.trim(), source_notes: F.source_notes ? F.source_notes.value : (r.source_notes || ""),
   });
   // keep a new recipe in this browser while it's being written

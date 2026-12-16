@@ -55,7 +55,7 @@ export async function detailView(id, app) {
 
         <aside class="detail-ings" aria-label="Ingredients">
           <div class="section-head"><span class="t-label">Ingredients</span>${r.servings ? `<span class="t-label grey">for ${esc(r.servings)}</span>` : ""}</div>
-          ${r.ingredients.length ? r.ingredients.map(g => `
+          ${r.ingredients.length ? r.ingredients.map((g, i) => `${g.section && g.section !== r.ingredients[i - 1]?.section ? `<div class="ing-section t-label">${esc(g.section)}</div>` : ""}
             <div class="ing-row">
               <span class="qty t-ing">${esc(amount(g.amount, g.unit))}</span>
               <span class="name t-ing">${g.ingredient_id ? `<a class="ing-link" href="#/ingredient/${encodeURIComponent(g.ingredient_id)}?from=recipe-${encodeURIComponent(r.id)}">${esc(sentence(g.label || g.name))}</a>` : esc(sentence(g.label || g.name))}${g.prep ? `, ${esc(g.prep)}` : ""}</span>

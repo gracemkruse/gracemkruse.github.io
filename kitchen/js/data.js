@@ -227,7 +227,7 @@ export async function getRecipe(id) {
     return out;
   }
   const { data, error } = await sb.from("recipes")
-    .select("*, recipe_tags(tags(name)), recipe_ingredients(amount,unit,prep,label,position, ingredients(id,name,stock_status))")
+    .select("*, recipe_tags(tags(name)), recipe_ingredients(amount,unit,prep,label,section,position, ingredients(id,name,stock_status))")
     .eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -236,7 +236,7 @@ export async function getRecipe(id) {
     steps: realSteps(data.steps),
     tags: (data.recipe_tags || []).map(x => x.tags?.name).filter(Boolean),
     ingredients: (data.recipe_ingredients || []).sort((a, b) => a.position - b.position)
-      .map(x => ({ amount: x.amount, unit: x.unit, prep: x.prep, name: x.ingredients?.name || "", label: x.label || null, ingredient_id: x.ingredients?.id, stock_status: x.ingredients?.stock_status || "not_tracked" })),
+      .map(x => ({ amount: x.amount, unit: x.unit, prep: x.prep, name: x.ingredients?.name || "", label: x.label || null, section: x.section || null, ingredient_id: x.ingredients?.id, stock_status: x.ingredients?.stock_status || "not_tracked" })),
   };
 }
 
@@ -277,7 +277,7 @@ export async function saveRecipe(input) {
     const { data: ings, error } = await sb.from("ingredients").upsert(names.map(name => ({ name })), { onConflict: "owner_id,name_norm", ignoreDuplicates: false }).select("id,name_norm");
     if (error) throw error;
     const idByNorm = Object.fromEntries(ings.map(x => [x.name_norm, x.id]));
-    const lines = r.ingredients.map((g, i) => ({ recipe_id: id, ingredient_id: idByNorm[norm(g.name)], amount: g.amount, unit: g.unit, prep: g.prep, label: g.label, position: i }));
+    const lines = r.ingredients.map((g, i) => ({ recipe_id: id, ingredient_id: idByNorm[norm(g.name)], amount: g.amount, unit: g.unit, prep: g.prep, label: g.label, section: g.section || null, position: i }));
     const { error: e3 } = await sb.from("recipe_ingredients").insert(lines); if (e3) throw e3;
   }
   return id;
@@ -836,7 +836,7 @@ function clean(r) {
     notes: str(r.notes), source_url: str(r.source_url), source_notes: str(r.source_notes),
     tags: firstByNorm((r.tags || []).map(t => String(t).trim()).filter(Boolean)),
     ingredients: (r.ingredients || []).filter(g => String(g.name || "").trim())
-      .map(g => ({ amount: num(g.amount), unit: str(g.unit), name: String(g.name).trim(), label: str(g.label), item: str(g.item), prep: str(g.prep), stock_status: g.stock_status || "out" })),
+      .map(g => ({ amount: num(g.amount), unit: str(g.unit), name: String(g.name).trim(), label: str(g.label), section: str(g.section), item: str(g.item), prep: str(g.prep), stock_status: g.stock_status || "out" })),
   };
 }
 function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
