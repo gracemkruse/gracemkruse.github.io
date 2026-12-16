@@ -55,8 +55,8 @@ export async function detailView(id, app) {
 
         <aside class="detail-ings" aria-label="Ingredients">
           <div class="section-head"><span class="t-label">Ingredients</span>${r.servings ? `<span class="t-label grey">for ${esc(r.servings)}</span>` : ""}</div>
-          ${r.ingredients.length ? r.ingredients.map((g, i) => `${g.section && g.section !== r.ingredients[i - 1]?.section ? `<div class="ing-section t-label">${esc(g.section)}</div>` : ""}
-            <div class="ing-row">
+          ${r.ingredients.length ? r.ingredients.map((g, i) => `${g.section && g.section !== r.ingredients[i - 1]?.section ? secHead(g.section, "i" + i) : ""}
+            <div class="ing-row"${g.section ? ` data-in="i${r.ingredients.findIndex(x => x.section === g.section)}"` : ""}>
               <span class="qty t-ing">${esc(amount(g.amount, g.unit))}</span>
               <span class="name t-ing">${g.ingredient_id ? `<a class="ing-link" href="#/ingredient/${encodeURIComponent(g.ingredient_id)}?from=recipe-${encodeURIComponent(r.id)}">${esc(sentence(g.label || g.name))}</a>` : esc(sentence(g.label || g.name))}${g.prep ? `, ${esc(g.prep)}` : ""}</span>
               ${status(g)}
@@ -106,6 +106,11 @@ export async function detailView(id, app) {
     cookedBtn.disabled = false;
   };
   // tap a step to check it off (it dims); remembered until the tab is closed
+  $$("[data-sec]", app).forEach(b => b.onclick = () => {
+    const open = b.getAttribute("aria-expanded") !== "true";
+    b.setAttribute("aria-expanded", open);
+    $$(`[data-in="${b.dataset.sec}"]`, app).forEach(el => el.hidden = !open);
+  });
   $$("[data-step]", app).forEach(b => b.onclick = () => {
     const i = +b.dataset.step; done.has(i) ? done.delete(i) : done.add(i);
     window.dispatchEvent(new Event("kitchen:step"));   // the tour waits for this
@@ -136,12 +141,16 @@ export async function detailView(id, app) {
   };
 }
 
+// A section heading ("Sauce") with an arrow: tap to fold its lines away, tap again to show them.
+function secHead(name, key) {
+  return `<button class="sec-head t-label" data-sec="${key}" aria-expanded="true"><span class="fold">${icon("down", true)}</span>${esc(name)}</button>`;
+}
 function stepList(steps, done) {
   // a step ending in ":" is a section heading (Sauce:); numbers count only real steps
-  let n = 0;
+  let n = 0, sec = null;
   return steps.map((s, i) => /:\s*$/.test(s) && s.length < 60
-    ? `<li class="step-head"><span class="t-label">${esc(s.replace(/:\s*$/, ""))}</span></li>`
-    : `<li><button class="step${done.has(i) ? " done" : ""}" data-step="${i}" aria-pressed="${done.has(i)}"><span class="n t-label">${String(++n).padStart(2, "0")}</span><span class="t-instr">${esc(s)}</span></button></li>`).join("");
+    ? `<li class="step-head">${secHead(s.replace(/:\s*$/, ""), sec = "m" + i)}</li>`
+    : `<li${sec ? ` data-in="${sec}"` : ""}><button class="step${done.has(i) ? " done" : ""}" data-step="${i}" aria-pressed="${done.has(i)}"><span class="n t-label">${String(++n).padStart(2, "0")}</span><span class="t-instr">${esc(s)}</span></button></li>`).join("");
 }
 // Checked-off steps per recipe, kept until the tab is closed.
 function doneSteps(id) { try { return new Set(JSON.parse(sessionStorage.getItem("kitchen-steps-" + id) || "[]")); } catch { return new Set(); } }

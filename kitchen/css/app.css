@@ -707,4 +707,9 @@ button.qty { text-decoration: none; }
 .show-hide::after { content: "Show"; }
 .ing-sec[open] .show-hide::after { content: "Hide"; }
 @media (min-width: 700px) { .photo-box.empty { aspect-ratio: auto; height: 200px; } }
-.ing-section { padding: var(--s24) 0 var(--s8); color: var(--ink); border-bottom: 1px solid var(--line); }   /* "Sauce" over its ingredients */
+/* section headings ("Sauce") over their ingredients or steps: arrow, then the name; tap to fold */
+.sec-head { display: flex; align-items: center; gap: var(--s8); width: 100%; text-align: left; padding: var(--s24) 0 var(--s8); color: var(--ink); border-bottom: 1px solid var(--line); }
+.sec-head .fold { display: inline-flex; transition: transform .15s; }
+.sec-head[aria-expanded="false"] .fold { transform: rotate(-90deg); }
+.steps li.step-head .sec-head { padding-top: 0; }
+@media (prefers-reduced-motion: reduce) { .sec-head .fold { transition: none; } }
