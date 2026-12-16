@@ -1,0 +1,14 @@
+# Kitchen — working notes
+
+## Check the style guide before building
+Before designing a screen in Figma or changing the app's look, open the
+Kitchen Figma file (8VfMzy6tlFdyvB9hzCPCJ7), page "04 Style Guide":
+
+- Board "Components (use these)": build screens from these components
+  (Button, Checkbox, Tab, Tab bar, Status, Menu, Panel, Page header, Tag,
+  Group label, Section header, rows, icons). Don't draw new versions.
+- "Guide · 6 Rules": one page of rules (sizes, margins, colour, type, buttons,
+  dot for "chosen", square corners, panels, removing with Undo).
+- If something new is needed, add it to the board first, then use it.
+
+Old screens and the older circular-button samples are on "99 Archive" — don't copy from there.
