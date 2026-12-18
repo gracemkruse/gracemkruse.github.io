@@ -12,3 +12,7 @@ Kitchen Figma file (8VfMzy6tlFdyvB9hzCPCJ7), page "04 Style Guide":
 - If something new is needed, add it to the board first, then use it.
 
 Old screens and the older circular-button samples are on "99 Archive" — don't copy from there.
+
+## Where explorations go
+Put new Figma explorations (options, mockups to try out ideas) on page
+"03 Visual Directions", below what's already there. Don't make a new page for them.
