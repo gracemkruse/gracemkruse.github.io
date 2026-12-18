@@ -1,7 +1,9 @@
 import * as data from "../data.js";
 import { icon, tagIcon } from "../icons.js";
-import { esc, $, $$, toast, minutes, amount, photoStyle, sourceName, isWebLink, notionNote, niceTitle, iso, pref, sentence } from "../ui.js";
-import { pickDay, pickStatus } from "../pickers.js";
+import { esc, $, $$, toast, minutes, amount, photoStyle, sourceName, isWebLink, notionNote, niceTitle, iso, pref, sentence, addDays, fromIso, dayLabel } from "../ui.js";
+import { pickDay, pickStatus, pickFrom } from "../pickers.js";
+import { parseIngredient } from "../parse.js";
+import { holdable, diffHtml, writeCard, maybeTip } from "../write.js";
 import { directShare } from "./share.js";
 import { accountButton, wireAccount } from "../account.js";
 import { showTag } from "./gallery.js";
@@ -28,6 +30,34 @@ export async function detailView(id, app) {
     r.tags.length ? ["", "Tags", `<span class="pills">${r.tags.map(t => `<button class="pill t-ing" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</span>`, true, "tags"] : null,
   ].filter(Boolean);
   const done = doneSteps(r.id);
+  // "Or" lines (B-33): the choice is kept on the next planned meal of this recipe; when it isn't planned, just while you look.
+  const today = iso(new Date());
+  const upcoming = (await data.listWeek(today, iso(addDays(new Date(), 13))).catch(() => [])).find(m => m.recipe.id === r.id && m.status === "planned");
+  const orKey = "kitchen-or-" + r.id;
+  const picks = upcoming ? { ...upcoming.choices } : (() => { try { return JSON.parse(sessionStorage.getItem(orKey) || "{}"); } catch { return {}; } })();
+  const choicesOf = g => [{ name: g.name, ingredient_id: g.ingredient_id, stock_status: g.stock_status }, ...(g.alts || [])];
+  const pickOf = g => choicesOf(g).find(a => String(a.ingredient_id) === String(picks[g.ingredient_id])) || choicesOf(g)[0];
+  // Writing on a line: notes in grey under it; a change shows the recipe's words crossed out and yours in green.
+  const marks = r.step_notes || {};
+  const lineText = g => [amount(g.amount, g.unit), sentence(g.label || g.name) + (g.prep ? `, ${g.prep}` : "")].filter(Boolean).join(" ");
+  const ingRow = (g, i) => {
+    const was = g.original ? parseIngredient(g.original) : null;
+    const nowQ = amount(g.amount, g.unit), wasQ = was ? amount(was.amount, was.unit) : nowQ;
+    const qty = wasQ !== nowQ ? `<span class="now">${esc(nowQ || "—")}</span><s class="was">${esc(wasQ || "—")}</s>` : esc(nowQ);
+    const words = sentence(g.label || g.name) + (g.prep ? `, ${g.prep}` : ""), wasWords = was ? sentence(was.name) + (was.prep ? `, ${was.prep}` : "") : words;
+    const cur = g.alts?.length ? pickOf(g) : g;
+    const name = g.alts?.length
+      ? `<button class="or-pick" data-or="${i}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(sentence(cur.name))}, or ${esc(choicesOf(g).filter(a => a !== cur).map(a => a.name).join(", "))}. Choose"><span>${esc(sentence(cur.name))}${g.prep ? `, ${esc(g.prep)}` : ""}</span>${icon("down", true)}</button>`
+      : wasWords !== words ? diffHtml(wasWords, words)
+      : g.ingredient_id ? `<a class="ing-link" href="#/ingredient/${encodeURIComponent(g.ingredient_id)}?from=recipe-${encodeURIComponent(r.id)}">${esc(sentence(g.label || g.name))}</a>${g.prep ? `, ${esc(g.prep)}` : ""}` : esc(words);
+    return `<div class="ing-row" data-line="${i}"${g.section ? ` data-in="i${r.ingredients.findIndex(x => x.section === g.section)}"` : ""}>
+              <span class="qty t-ing">${qty}</span>
+              <span class="name t-ing">${name}</span>
+              ${status({ ...cur, name: cur.name })}
+              ${g.note ? `<p class="line-note t-instr">${esc(g.note)}</p>` : ""}
+            </div>`;
+  };
+  const cookNotes = String(r.cook_notes || "").split("\n").map(x => x.trim()).filter(Boolean);
 
   app.innerHTML = `
     <article class="detail">
@@ -56,17 +86,18 @@ export async function detailView(id, app) {
         <aside class="detail-ings" aria-label="Ingredients">
           <div class="section-head"><span class="t-label">Ingredients</span>${r.servings ? `<span class="t-label grey">for ${esc(r.servings)}</span>` : ""}</div>
           ${r.ingredients.length ? r.ingredients.map((g, i) => `${g.section && g.section !== r.ingredients[i - 1]?.section ? secHead(g.section, "i" + i) : ""}
-            <div class="ing-row"${g.section ? ` data-in="i${r.ingredients.findIndex(x => x.section === g.section)}"` : ""}>
-              <span class="qty t-ing">${esc(amount(g.amount, g.unit))}</span>
-              <span class="name t-ing">${g.ingredient_id ? `<a class="ing-link" href="#/ingredient/${encodeURIComponent(g.ingredient_id)}?from=recipe-${encodeURIComponent(r.id)}">${esc(sentence(g.label || g.name))}</a>` : esc(sentence(g.label || g.name))}${g.prep ? `, ${esc(g.prep)}` : ""}</span>
-              ${status(g)}
-            </div>`).join("") : `<p class="t-ing grey">No ingredients yet.</p>`}
+            ${ingRow(g, i)}`).join("") : `<p class="t-ing grey">No ingredients yet.</p>`}
         </aside>
 
         <section class="detail-method">
           ${r.steps.length || r.notes ? `<div class="section-head"><span class="t-label">Method</span></div>` : ""}
           ${r.notes ? `<details class="notes-box"${pref.get("notes", "open") === "open" ? " open" : ""}><summary class="t-label grey">Description ${icon("down", true)}</summary><p class="notes t-instr">${esc(r.notes)}</p></details>` : ""}
-          ${r.steps.length ? `<ol class="steps">${stepList(r.steps, done)}</ol>` : ""}
+          ${r.steps.length ? `<ol class="steps">${stepList(r.steps, done, marks)}</ol>` : ""}
+          <div class="section-head cook-head"><span class="t-label">Notes</span></div>
+          <div class="cook-notes">
+            ${cookNotes.map((t, k) => `<button class="cook-note t-instr" data-cn="${k}">${esc(t)}</button>`).join("")}
+            <button class="cook-note t-instr grey" data-cn="new">Add a note for next time</button>
+          </div>
           <button class="btn-primary t-label done-cook" data-act="cooked" aria-pressed="false">${icon("check", true)} Done cooking</button>
           <div class="danger-zone"><button class="btn-text grey t-label" data-act="delete">Delete</button></div>
         </section>
@@ -87,7 +118,7 @@ export async function detailView(id, app) {
   const notes = $(".notes-box", app); if (notes) notes.addEventListener("toggle", () => pref.set("notes", notes.open ? "open" : "closed"));
   // Done cooking (under the method): marks it made today on the Meal Plan; then it reads "Cooked today" with a check.
   // Tapping again (or Undo) takes it back off. Counts toward Made.
-  const cookedBtn = $('[data-act="cooked"]', app), today = iso(new Date());
+  const cookedBtn = $('[data-act="cooked"]', app);
   const madeEl = $('[data-fact="made"] .t-item', app);
   let cooked = null;   // { id, added } for today's made meal
   const paintCooked = () => { cookedBtn.innerHTML = `${icon("check", true)} ${cooked ? "Cooked today" : "Done cooking"}`; cookedBtn.setAttribute("aria-pressed", !!cooked); cookedBtn.classList.toggle("is-done", !!cooked); };
@@ -115,6 +146,66 @@ export async function detailView(id, app) {
     const i = +b.dataset.step; done.has(i) ? done.delete(i) : done.add(i);
     window.dispatchEvent(new Event("kitchen:step"));   // the tour waits for this
     b.classList.toggle("done", done.has(i)); b.setAttribute("aria-pressed", done.has(i)); saveDone(r.id, done);
+    if (done.has(i)) maybeTip(r.id);   // cooking now: the first tick shows the "hold a line" tip
+  });
+  // ---- writing on the recipe ----
+  const save = async changes => { await data.saveRecipe({ ...r, ...changes }); await detailView(r.id, app); };
+  // a step: change its words, add a note
+  $$("[data-step]", app).forEach(b => holdable(b, () => {
+    const i = +b.dataset.step, text = r.steps[i], m = marks[text] || {};
+    writeCard(b, { line: text, note: m.note, original: m.original,
+      onSave: async ({ line, note }) => {
+        if (!line) throw new Error("Write the step, or Cancel.");
+        const original = m.original || text, steps = [...r.steps], step_notes = { ...marks };
+        steps[i] = line; delete step_notes[text];
+        if (note || original !== line) step_notes[line] = { note: note || null, original: original !== line ? original : null };
+        await save({ steps, step_notes });
+      },
+      onUndo: async () => { const steps = [...r.steps], step_notes = { ...marks }; steps[i] = m.original; delete step_notes[text]; if (m.note) step_notes[m.original] = { note: m.note, original: null }; await save({ steps, step_notes }); },
+    });
+  }));
+  // an ingredient: change the amount or the words, add a note
+  $$("[data-line]", app).forEach(row => holdable(row, () => {
+    const i = +row.dataset.line, g = r.ingredients[i], text = lineText(g);
+    writeCard(row, { line: text, note: g.note, original: g.original, lineClass: "t-ing",
+      onSave: async ({ line, note }) => {
+        const ings = [...r.ingredients], original = g.original || text;
+        if (line === text) ings[i] = { ...g, note };
+        else {
+          const p = parseIngredient(line); if (!p) throw new Error("Write the ingredient, or Cancel.");
+          const back = line === original ? null : original;
+          // same ingredient, new amount or prep: it stays linked to your pantry; new words: linked afresh
+          ings[i] = p.name.toLowerCase() === String(g.label || g.name).toLowerCase()
+            ? { ...g, amount: p.amount, unit: p.unit, prep: p.prep, note, original: back }
+            : { amount: p.amount, unit: p.unit, name: p.name, prep: p.prep, section: g.section, note, original: back };
+        }
+        await save({ ingredients: ings });
+      },
+      onUndo: async () => { const p = parseIngredient(g.original); const ings = [...r.ingredients];
+        ings[i] = p && p.name.toLowerCase() === String(g.label || g.name).toLowerCase() ? { ...g, amount: p.amount, unit: p.unit, prep: p.prep, original: null } : { ...p, section: g.section, note: g.note, original: null };
+        await save({ ingredients: ings }); },
+    });
+  }));
+  // Notes for next time: tap one to change it (empty it to remove it), or add one
+  $$("[data-cn]", app).forEach(b => {
+    const open = () => { const k = b.dataset.cn, nw = k === "new";
+      writeCard(b, { note: nw ? "" : cookNotes[+k], placeholder: "A note for next time",
+        onSave: async ({ note }) => { const list = [...cookNotes]; if (nw) { if (!note) return; list.push(note); } else if (note) list[+k] = note; else list.splice(+k, 1);
+          await save({ cook_notes: list.join("\n") || null }); } }); };
+    b.onclick = open; holdable(b, open);
+  });
+  // an "or" line: pick which one you're using (its stock shows beside each)
+  $$("[data-or]", app).forEach(b => b.onclick = async () => {
+    const g = r.ingredients[+b.dataset.or], all = choicesOf(g), cur = pickOf(g);
+    const v = await pickFrom(b, all.map(a => [String(a.ingredient_id), `${sentence(a.name)} · ${STATUS[a.stock_status]?.[0] || "Unknown"}`, ""]), String(cur.ingredient_id), "Choose one");
+    if (!v) return;
+    const main = String(g.ingredient_id), name = sentence(all.find(a => String(a.ingredient_id) === v).name);
+    try {
+      if (upcoming) await data.setMealChoice(upcoming.id, g.ingredient_id, v === main ? null : v);
+      else { if (v === main) delete picks[main]; else picks[main] = v; sessionStorage.setItem(orKey, JSON.stringify(picks)); }
+      await detailView(r.id, app);
+      toast(upcoming ? `${name} for ${dayLabel(fromIso(upcoming.date))}, on its shopping list too.` : `Using ${name}.`);
+    } catch (e) { console.error(e); toast("Couldn’t change it. Try again."); }
   });
   // tap a status → choose a new one in place
   $$(".stock", app).forEach(b => b.onclick = async () => {
@@ -145,12 +236,12 @@ export async function detailView(id, app) {
 function secHead(name, key) {
   return `<button class="sec-head t-label" data-sec="${key}" aria-expanded="true"><span class="fold">${icon("down", true)}</span>${esc(name)}</button>`;
 }
-function stepList(steps, done) {
+function stepList(steps, done, marks = {}) {
   // a step ending in ":" is a section heading (Sauce:); numbers count only real steps
   let n = 0, sec = null;
   return steps.map((s, i) => /:\s*$/.test(s) && s.length < 60
     ? `<li class="step-head">${secHead(s.replace(/:\s*$/, ""), sec = "m" + i)}</li>`
-    : `<li${sec ? ` data-in="${sec}"` : ""}><button class="step${done.has(i) ? " done" : ""}" data-step="${i}" aria-pressed="${done.has(i)}"><span class="n t-label">${String(++n).padStart(2, "0")}</span><span class="t-instr">${esc(s)}</span></button></li>`).join("");
+    : `<li${sec ? ` data-in="${sec}"` : ""}><button class="step${done.has(i) ? " done" : ""}" data-step="${i}" aria-pressed="${done.has(i)}"><span class="n t-label">${String(++n).padStart(2, "0")}</span><span class="t-instr">${marks[s]?.original ? diffHtml(marks[s].original, s) : esc(s)}</span>${marks[s]?.note ? `<span class="line-note t-instr">${esc(marks[s].note)}</span>` : ""}</button></li>`).join("");
 }
 // Checked-off steps per recipe, kept until the tab is closed.
 function doneSteps(id) { try { return new Set(JSON.parse(sessionStorage.getItem("kitchen-steps-" + id) || "[]")); } catch { return new Set(); } }

@@ -65,8 +65,9 @@ export function pickFrom(btn, options, current, label = "Choose") {
     document.querySelector(".status-menu")?.remove();
     const menu = document.createElement("div");
     menu.className = "status-menu"; menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", label);
-    menu.innerHTML = options.map(([k, l, c]) =>
-      `<button class="t-label ${c || ""}" role="menuitemradio" data-s="${esc(k)}" aria-checked="${k === current}">${esc(l)}${k === current ? icon("check", true) : ""}</button>`).join("");
+    // an option can have a grey line under it: [value, label, colour, sub]
+    menu.innerHTML = options.map(([k, l, c, sub]) =>
+      `<button class="t-label ${c || ""}${sub ? " has-sub" : ""}" role="menuitemradio" data-s="${esc(k)}" aria-checked="${k === current}">${sub ? `<span class="opt"><span>${esc(l)}</span><span class="sub t-instr grey">${esc(sub)}</span></span>` : esc(l)}${k === current ? icon("check", true) : ""}</button>`).join("");
     document.body.appendChild(menu);
     // under the button, right edges lined up; above it if there's no room below
     const r = btn.getBoundingClientRect(), h = menu.offsetHeight, w = menu.offsetWidth;
