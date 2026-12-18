@@ -76,14 +76,15 @@ export function writeCard(row, { line = null, note = "", original = null, lineCl
 }
 
 // ---- Tip: "Tap and hold any line…" ----
-// Shown the first time you tick a step in a recipe, at most in 3 recipes, never again after Got it or your first hold.
+// Shown when a recipe opens, in the first 3 recipes you open, for everyone (people who used the app before too).
+// Never again after Got it or your first hold.
 // The chef hat and its circle are both green, and only on screen while the tip is.
-const TIP = "kitchen-tip-hold";
+const TIP = "kitchen-tip-hold-2";   // -2: started over 12/18 so everyone sees it, not only people who tick a step
 const tipState = () => { try { return JSON.parse(localStorage.getItem(TIP) || "{}"); } catch { return {}; } };
 const saveTip = s => { try { localStorage.setItem(TIP, JSON.stringify(s)); } catch {} };
 export function maybeTip(recipeId) {
   const s = tipState(); s.seen ||= [];
-  if (s.done || s.seen.length >= 3 || s.seen.includes(recipeId) || document.querySelector(".tip")) return;
+  if (s.done || s.seen.length >= 3 || s.seen.includes(recipeId) || document.querySelector(".tip, .tour-coach")) return;
   s.seen.push(recipeId); saveTip(s);
   const words = matchMedia("(hover: hover) and (pointer: fine)").matches
     ? "Click and hold any line, or right-click it, to add a note or change it."
