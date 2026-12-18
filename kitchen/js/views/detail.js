@@ -146,8 +146,9 @@ export async function detailView(id, app) {
     const i = +b.dataset.step; done.has(i) ? done.delete(i) : done.add(i);
     window.dispatchEvent(new Event("kitchen:step"));   // the tour waits for this
     b.classList.toggle("done", done.has(i)); b.setAttribute("aria-pressed", done.has(i)); saveDone(r.id, done);
-    if (done.has(i)) maybeTip(r.id);   // cooking now: the first tick shows the "hold a line" tip
   });
+  // the "hold a line" tip, a moment after the recipe opens (first 3 recipes)
+  setTimeout(() => { if (document.body.contains(app.querySelector(".detail"))) maybeTip(r.id); }, 1200);
   // ---- writing on the recipe ----
   const save = async changes => { await data.saveRecipe({ ...r, ...changes }); await detailView(r.id, app); };
   // a step: change its words, add a note
