@@ -43,7 +43,7 @@ export function writeCard(row, { line = null, note = "", original = null, lineCl
   card.innerHTML = `
     ${line == null ? "" : `<textarea class="w-line ${lineClass}" rows="1" aria-label="The line (edit it to change the recipe)">${esc(line)}</textarea>
     <span class="w-hint t-instr grey">Tap to edit</span>`}
-    <textarea class="w-note t-instr" rows="1" placeholder="${esc(placeholder)}" aria-label="Note">${esc(note || "")}</textarea>
+    <textarea class="w-note t-note" rows="1" placeholder="${esc(placeholder)}" aria-label="Note">${esc(note || "")}</textarea>
     <div class="w-actions">
       ${original && onUndo ? `<button type="button" class="btn-text grey t-label" data-w="undo">Back to the original</button>` : ""}
       <span class="spacer"></span>
