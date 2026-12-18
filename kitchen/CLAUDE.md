@@ -13,6 +13,13 @@ Kitchen Figma file (8VfMzy6tlFdyvB9hzCPCJ7), page "04 Style Guide":
 
 Old screens and the older circular-button samples are on "99 Archive" — don't copy from there.
 
+## Keep it simple
+- The app is meant to be simple. Don't add screens, steps, options or hint text
+  that weren't asked for. Keep flows users already like.
+- Short, plain words in the app, in Figma and in notes to Grace. No extra
+  explanation, no AI-sounding phrasing.
+
 ## Where explorations go
-Put new Figma explorations (options, mockups to try out ideas) on page
-"03 Visual Directions", below what's already there. Don't make a new page for them.
+Put new Figma explorations on page "03 Visual Directions", inside a new
+section below the others, using the same section colour (#EFEEEA).
+Don't make a new page for them.
