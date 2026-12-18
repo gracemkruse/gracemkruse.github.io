@@ -35,17 +35,19 @@ export async function detailView(id, app) {
   const upcoming = (await data.listWeek(today, iso(addDays(new Date(), 13))).catch(() => [])).find(m => m.recipe.id === r.id && m.status === "planned");
   const orKey = "kitchen-or-" + r.id;
   const picks = upcoming ? { ...upcoming.choices } : (() => { try { return JSON.parse(sessionStorage.getItem(orKey) || "{}"); } catch { return {}; } })();
-  const choicesOf = g => [{ name: g.name, ingredient_id: g.ingredient_id, stock_status: g.stock_status }, ...(g.alts || [])];
+  // each choice with its amount: its own ("1 rosemary sprig") or the line's
+  const choicesOf = g => [{ name: g.name, ingredient_id: g.ingredient_id, stock_status: g.stock_status, amount: g.amount, unit: g.unit },
+    ...(g.alts || []).map(a => ({ ...a, amount: a.amount !== undefined ? a.amount : g.amount, unit: a.amount !== undefined ? a.unit : g.unit }))];
   const pickOf = g => choicesOf(g).find(a => String(a.ingredient_id) === String(picks[g.ingredient_id])) || choicesOf(g)[0];
   // Writing on a line: notes in grey under it; a change shows the recipe's words crossed out and yours in green.
   const marks = r.step_notes || {};
   const lineText = g => [amount(g.amount, g.unit), sentence(g.label || g.name) + (g.prep ? `, ${g.prep}` : "")].filter(Boolean).join(" ");
   const ingRow = (g, i) => {
     const was = g.original ? parseIngredient(g.original) : null;
-    const nowQ = amount(g.amount, g.unit), wasQ = was ? amount(was.amount, was.unit) : nowQ;
+    const cur = g.alts?.length ? pickOf(g) : g;
+    const nowQ = amount(cur.amount, cur.unit), wasQ = was ? amount(was.amount, was.unit) : nowQ;
     const qty = wasQ !== nowQ ? `<span class="now">${esc(nowQ || "—")}</span><s class="was">${esc(wasQ || "—")}</s>` : esc(nowQ);
     const words = sentence(g.label || g.name) + (g.prep ? `, ${g.prep}` : ""), wasWords = was ? sentence(was.name) + (was.prep ? `, ${was.prep}` : "") : words;
-    const cur = g.alts?.length ? pickOf(g) : g;
     const name = g.alts?.length
       ? `<button class="or-pick" data-or="${i}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(sentence(cur.name))}, or ${esc(choicesOf(g).filter(a => a !== cur).map(a => a.name).join(", "))}. Choose"><span>${esc(sentence(cur.name))}${g.prep ? `, ${esc(g.prep)}` : ""}</span>${icon("down", true)}</button>`
       : wasWords !== words ? diffHtml(wasWords, words)
@@ -198,7 +200,8 @@ export async function detailView(id, app) {
   // an "or" line: pick which one you're using (its stock shows beside each)
   $$("[data-or]", app).forEach(b => b.onclick = async () => {
     const g = r.ingredients[+b.dataset.or], all = choicesOf(g), cur = pickOf(g);
-    const v = await pickFrom(b, all.map(a => [String(a.ingredient_id), `${sentence(a.name)} · ${STATUS[a.stock_status]?.[0] || "Unknown"}`, ""]), String(cur.ingredient_id), "Choose one");
+    const own = new Set(all.map(a => amount(a.amount, a.unit))).size > 1;   // "6 sprigs Thyme" / "1 sprig Rosemary" when the amounts differ
+    const v = await pickFrom(b, all.map(a => [String(a.ingredient_id), `${own ? amount(a.amount, a.unit) + " " : ""}${sentence(a.name)} · ${STATUS[a.stock_status]?.[0] || "Unknown"}`, ""]), String(cur.ingredient_id), "Choose one");
     if (!v) return;
     const main = String(g.ingredient_id), name = sentence(all.find(a => String(a.ingredient_id) === v).name);
     try {

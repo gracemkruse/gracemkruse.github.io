@@ -177,7 +177,7 @@ export async function listView(app, tab = "list", mode = "full") {
     it.lines.forEach((l, k) => { if (!l.swap) return; const rest = it.lines.filter(x => x !== l);
       for (const o of l.swap.options) if (String(o.id) !== String(it.ingredient_id)) {
         const v = `${k}|${o.id}`; moves[v] = { l, o };
-        opts.push([v, [rest.length ? says(rest, it.name) : "", says([l], o.name)].filter(Boolean).join(" + "), "", `The ${one(o.name, 1)} is for ${niceTitle(l.recipe || "")}${l.date ? `, ${dayLabel(fromIso(l.date))}` : ""}`]); } });
+        opts.push([v, [rest.length ? says(rest, it.name) : "", says([{ ...l, amount: o.amount ?? l.amount, unit: o.amount !== undefined ? o.unit : l.unit }], o.name)].filter(Boolean).join(" + "), "", `The ${one(o.name, 1)} is for ${niceTitle(l.recipe || "")}${l.date ? `, ${dayLabel(fromIso(l.date))}` : ""}`]); } });
     const v = await pickFrom(b, opts, "keep", `${it.name}: choices`); if (!v || !moves[v]) return;
     const { l, o } = moves[v];
     run(() => data.setMealChoice(l.swap.meal, l.swap.main, String(o.id) === String(l.swap.main) ? null : o.id));
