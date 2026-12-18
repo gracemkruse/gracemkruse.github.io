@@ -54,7 +54,7 @@ export async function detailView(id, app) {
               <span class="qty t-ing">${qty}</span>
               <span class="name t-ing">${name}</span>
               ${status({ ...cur, name: cur.name })}
-              ${g.note ? `<p class="line-note t-instr">${esc(g.note)}</p>` : ""}
+              ${g.note ? `<p class="line-note t-note">${esc(g.note)}</p>` : ""}
             </div>`;
   };
   const cookNotes = String(r.cook_notes || "").split("\n").map(x => x.trim()).filter(Boolean);
@@ -95,7 +95,7 @@ export async function detailView(id, app) {
           ${r.steps.length ? `<ol class="steps">${stepList(r.steps, done, marks)}</ol>` : ""}
           <div class="section-head cook-head"><span class="t-label">Notes</span></div>
           <div class="cook-notes">
-            ${cookNotes.map((t, k) => `<button class="cook-note t-instr" data-cn="${k}">${esc(t)}</button>`).join("")}
+            ${cookNotes.map((t, k) => `<button class="cook-note t-note" data-cn="${k}">${esc(t)}</button>`).join("")}
             <button class="cook-note t-instr grey" data-cn="new">Add a note for next time</button>
           </div>
           <button class="btn-primary t-label done-cook" data-act="cooked" aria-pressed="false">${icon("check", true)} Done cooking</button>
@@ -242,7 +242,7 @@ function stepList(steps, done, marks = {}) {
   let n = 0, sec = null;
   return steps.map((s, i) => /:\s*$/.test(s) && s.length < 60
     ? `<li class="step-head">${secHead(s.replace(/:\s*$/, ""), sec = "m" + i)}</li>`
-    : `<li${sec ? ` data-in="${sec}"` : ""}><button class="step${done.has(i) ? " done" : ""}" data-step="${i}" aria-pressed="${done.has(i)}"><span class="n t-label">${String(++n).padStart(2, "0")}</span><span class="t-instr">${marks[s]?.original ? diffHtml(marks[s].original, s) : esc(s)}</span>${marks[s]?.note ? `<span class="line-note t-instr">${esc(marks[s].note)}</span>` : ""}</button></li>`).join("");
+    : `<li${sec ? ` data-in="${sec}"` : ""}><button class="step${done.has(i) ? " done" : ""}" data-step="${i}" aria-pressed="${done.has(i)}"><span class="n t-label">${String(++n).padStart(2, "0")}</span><span class="t-instr">${marks[s]?.original ? diffHtml(marks[s].original, s) : esc(s)}</span>${marks[s]?.note ? `<span class="line-note t-note">${esc(marks[s].note)}</span>` : ""}</button></li>`).join("");
 }
 // Checked-off steps per recipe, kept until the tab is closed.
 function doneSteps(id) { try { return new Set(JSON.parse(sessionStorage.getItem("kitchen-steps-" + id) || "[]")); } catch { return new Set(); } }
