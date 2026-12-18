@@ -38,7 +38,8 @@ export async function editView(id, app, draft = null) {
       <textarea class="t-page title-input" name="title" rows="1" required placeholder="Recipe name" aria-label="Recipe name">${esc(niceTitle(r.title))}</textarea>
 
       ${id ? "" : `<div class="scan">
-        <button type="button" class="btn-outline t-label scan-btn" data-act="scan">${icon("camera", false)} Scan a recipe</button>
+        <div class="btn-outline t-label scan-btn" role="button" tabindex="0" data-act="scan" title="Click to choose photos, or drag or paste them here">${icon("camera", false)} Scan a recipe
+          <div class="paste-catch" contenteditable="true" inputmode="none" aria-label="Paste photos of a recipe here" tabindex="-1"></div></div>
         <input type="file" accept="image/*" multiple data-scan hidden>
         ${draft?._scanned ? `<button type="button" class="btn-text grey t-label" data-act="add-page">Add another page</button>` : ""}
       </div>`}
@@ -163,7 +164,6 @@ export async function editView(id, app, draft = null) {
   // On a phone the box holds an editable layer with no keyboard, so holding it brings up Paste.
   box.onclick = () => { catcher.blur(); fileInput.click(); };
   box.onkeydown = e => { if (e.target === box && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fileInput.click(); } };
-  catcher.addEventListener("input", () => { catcher.textContent = ""; });   // only photos go in here
 
   // ---- scan a recipe: 1 to 3 photos of a recipe are read and fill in the form; "Add another page" reads one more ----
   const scanInput = $("[data-scan]", app);
@@ -179,33 +179,48 @@ export async function editView(id, app, draft = null) {
     } catch (err) { await done(); console.error(err); say(fillStatus, err.message || "Couldn’t read that photo."); }
   };
   if (scanInput) {
-    $('[data-act="scan"]', app).onclick = () => { adding = false; scanInput.click(); };
     const more = $('[data-act="add-page"]', app);
     if (more) more.onclick = () => { adding = true; scanInput.click(); };
     scanInput.onchange = e => { const files = [...e.target.files]; e.target.value = ""; if (files.length) scan(files); };
   }
-  // drag a photo from the desktop or another window onto the box
-  let depth = 0;
-  box.addEventListener("dragenter", e => { e.preventDefault(); depth++; box.classList.add("dragging"); });
-  box.addEventListener("dragover", e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
-  box.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; box.classList.remove("dragging"); } });
-  box.addEventListener("drop", async e => {
-    e.preventDefault(); depth = 0; box.classList.remove("dragging");
-    const files = [...(e.dataTransfer?.files || [])];
-    if (files.length) return useFiles(files);
-    const url = e.dataTransfer?.getData("text/uri-list") || e.dataTransfer?.getData("text/plain");   // a photo dragged from a web page
-    if (url && /^https?:/i.test(url)) { status("Getting the photo…"); try { const blob = await data.photoFromLink(url.trim()); await usePhoto(new File([blob], "dropped.jpg", { type: blob.type })); } catch (ex) { console.error(ex); status("Couldn’t get that photo. Save it, then drop the file.", true); } }
-  });
+  // Scan and the dish photo take photos the same ways: tap or click, drag one on, hold and Paste (phone), ⌘V (computer)
+  const scanBtn = $('[data-act="scan"]', app);
+  const targets = [{ el: box, take: useFiles, say: m => status(m, true) }];
+  if (scanBtn) targets.push({ el: scanBtn, take: files => { adding = false; return scan(files); }, say: m => say(fillStatus, m) });
+  let last = box;   // ⌘V goes to the one last pointed at or used; the dish photo if neither
+  for (const t of targets) {
+    const c = $(".paste-catch", t.el);
+    c.addEventListener("input", () => { c.textContent = ""; });
+    t.el.addEventListener("pointerenter", () => { last = t.el; });
+    t.el.addEventListener("focusin", () => { last = t.el; });
+    // drag a photo from the desktop or another window onto it
+    let depth = 0;
+    t.el.addEventListener("dragenter", e => { e.preventDefault(); depth++; t.el.classList.add("dragging"); });
+    t.el.addEventListener("dragover", e => { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; });
+    t.el.addEventListener("dragleave", () => { if (--depth <= 0) { depth = 0; t.el.classList.remove("dragging"); } });
+    t.el.addEventListener("drop", async e => {
+      e.preventDefault(); depth = 0; t.el.classList.remove("dragging"); last = t.el;
+      const files = [...(e.dataTransfer?.files || [])];
+      if (files.length) return t.take(files);
+      const url = e.dataTransfer?.getData("text/uri-list") || e.dataTransfer?.getData("text/plain");   // a photo dragged from a web page
+      if (url && /^https?:/i.test(url)) { try { const blob = await data.photoFromLink(url.trim()); await t.take([new File([blob], "dropped.jpg", { type: blob.type })]); } catch (ex) { console.error(ex); t.say("Couldn’t get that photo. Save it, then drop the file."); } }
+    });
+  }
+  if (scanBtn) {
+    scanBtn.onclick = () => { $(".paste-catch", scanBtn).blur(); adding = false; scanInput.click(); };
+    scanBtn.onkeydown = e => { if (e.target === scanBtn && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); adding = false; scanInput.click(); } };
+  }
   // a photo dropped anywhere else shouldn't open in the browser
-  const stopDrop = e => { if (!document.body.contains(form)) { window.removeEventListener("dragover", stopDrop); window.removeEventListener("drop", stopDrop); return; } if (!box.contains(e.target)) e.preventDefault(); };
+  const stopDrop = e => { if (!document.body.contains(form)) { window.removeEventListener("dragover", stopDrop); window.removeEventListener("drop", stopDrop); return; } if (!targets.some(t => t.el.contains(e.target))) e.preventDefault(); };
   window.addEventListener("dragover", stopDrop); window.addEventListener("drop", stopDrop);
-  // paste: ⌘V / Ctrl+V anywhere on the page, or Paste from the hold menu on a phone
+  // paste: ⌘V / Ctrl+V, or Paste from the hold menu on a phone
   const onPaste = e => {
     if (!document.body.contains(form)) { document.removeEventListener("paste", onPaste); return; }
+    const t = targets.find(t => t.el.contains(e.target)) || targets.find(t => t.el === last) || targets[0];
     const items = [...(e.clipboardData?.items || [])].filter(i => i.kind === "file" && i.type.startsWith("image/")).map(i => i.getAsFile()).filter(Boolean);
     const all = items.length ? items : [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
-    if (all.length) { e.preventDefault(); catcher.textContent = ""; useFiles(all); }
-    else if (e.target === catcher) { e.preventDefault(); status("No photo copied. Copy a photo, then hold here and tap Paste.", true); }
+    if (all.length) { e.preventDefault(); $(".paste-catch", t.el).textContent = ""; t.take(all); }
+    else if (e.target.classList?.contains("paste-catch")) { e.preventDefault(); t.say("No photo copied. Copy a photo, then hold here and tap Paste."); }
   };
   document.addEventListener("paste", onPaste);
 
