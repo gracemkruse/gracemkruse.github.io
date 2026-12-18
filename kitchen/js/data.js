@@ -3,7 +3,7 @@
 //   • Demo (sample recipes in localStorage) otherwise
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 import { pantryFor } from "./ingredients.js";
-import { parseIngredient } from "./parse.js";
+import { parseIngredient, UNITS } from "./parse.js";
 
 export const isDemo = !(SUPABASE_URL && SUPABASE_ANON_KEY);
 let sb = null;
@@ -224,12 +224,12 @@ export async function getRecipe(id) {
     const db = demo(), r = db.recipes.find(x => x.id === id); if (!r) return null;
     const out = structuredClone(r), p = demoPantry(db); out.steps = realSteps(out.steps);
     for (const g of out.ingredients) { g.ingredient_id = norm(g.name); g.stock_status = p[norm(g.name)]?.stock_status || g.stock_status;
-      g.alts = (g.alts || []).map(n => ({ name: p[norm(n)]?.name || n, ingredient_id: norm(n), stock_status: p[norm(n)]?.stock_status || "out" })); }
+      g.alts = (g.alts || []).map(a => { const n = altName(a); return { ...ownAmount(a), name: p[norm(n)]?.name || n, ingredient_id: norm(n), stock_status: p[norm(n)]?.stock_status || "out" }; }); }
     out.step_notes ||= {}; out.cook_notes ||= null;
     return out;
   }
   const { data, error } = await sb.from("recipes")
-    .select("*, recipe_tags(tags(name)), recipe_ingredients(amount,unit,prep,label,section,position,note,original,alt_ingredient_ids, ingredients(id,name,stock_status))")
+    .select("*, recipe_tags(tags(name)), recipe_ingredients(amount,unit,prep,label,section,position,note,original,alt_ingredient_ids,alt_amounts, ingredients(id,name,stock_status))")
     .eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data) return null;
@@ -243,7 +243,7 @@ export async function getRecipe(id) {
     tags: (data.recipe_tags || []).map(x => x.tags?.name).filter(Boolean),
     ingredients: (data.recipe_ingredients || []).sort((a, b) => a.position - b.position)
       .map(x => ({ amount: x.amount, unit: x.unit, prep: x.prep, name: x.ingredients?.name || "", label: x.label || null, section: x.section || null, ingredient_id: x.ingredients?.id, stock_status: x.ingredients?.stock_status || "not_tracked",
-        note: x.note || null, original: x.original || null, alts: (x.alt_ingredient_ids || []).map(id => alt[id]).filter(Boolean).map(a => ({ name: a.name, ingredient_id: a.id, stock_status: a.stock_status || "not_tracked" })) })),
+        note: x.note || null, original: x.original || null, alts: (x.alt_ingredient_ids || []).map((id, k) => alt[id] && { ...ownAmount(x.alt_amounts?.[k]), name: alt[id].name, ingredient_id: id, stock_status: alt[id].stock_status || "not_tracked" }).filter(Boolean) })),
   };
 }
 
@@ -282,12 +282,12 @@ export async function saveRecipe(input) {
   await sb.from("recipe_ingredients").delete().eq("recipe_id", id);
   if (r.ingredients.length) {
     linkLines(r.ingredients, await fetchAll(() => sb.from("ingredients").select("name,aliases").order("id")));
-    const names = [...new Map(r.ingredients.flatMap(g => [g.name, ...(g.alts || [])]).map(n => [norm(n), n])).values()];
+    const names = [...new Map(r.ingredients.flatMap(g => [g.name, ...(g.alts || []).map(altName)]).map(n => [norm(n), n])).values()];
     const { data: ings, error } = await sb.from("ingredients").upsert(names.map(name => ({ name })), { onConflict: "owner_id,name_norm", ignoreDuplicates: false }).select("id,name_norm");
     if (error) throw error;
     const idByNorm = Object.fromEntries(ings.map(x => [x.name_norm, x.id]));
     const lines = r.ingredients.map((g, i) => ({ recipe_id: id, ingredient_id: idByNorm[norm(g.name)], amount: g.amount, unit: g.unit, prep: g.prep, label: g.label, section: g.section || null, position: i,
-      note: g.note || null, original: g.original || null, alt_ingredient_ids: (g.alts || []).map(n => idByNorm[norm(n)]).filter(Boolean) }));
+      note: g.note || null, original: g.original || null, ...altColumns(g.alts, a => idByNorm[norm(altName(a))]) }));
     const { error: e3 } = await sb.from("recipe_ingredients").insert(lines); if (e3) throw e3;
   }
   return id;
@@ -575,9 +575,10 @@ export async function shoppingData(start, end) {
   if (isDemo) {
     const db = demo(), p = demoPantry(db), byId = Object.fromEntries(db.recipes.map(r => [r.id, r]));
     const week = collect(meals.flatMap(m => (byId[m.recipe.id]?.ingredients || []).map(g => {
-      const main = norm(g.name), options = [main, ...(g.alts || []).map(norm)], key = chosen(m, main, options);
-      return { key, name: p[key]?.name || g.name, amount: g.amount, unit: g.unit, recipe: m.recipe.title, date: m.date, ...pick(p[key]),
-        swap: options.length > 1 ? { meal: m.id, main, options: options.map(k => ({ id: k, name: p[k]?.name || k })) } : null }; })));
+      const main = norm(g.name), alts = g.alts || [], options = [main, ...alts.map(a => norm(altName(a)))], key = chosen(m, main, options);
+      const qty = k => { const a = alts[options.indexOf(k) - 1]; return a && ownAmount(a).amount !== undefined ? ownAmount(a) : { amount: g.amount, unit: g.unit }; };
+      return { key, name: p[key]?.name || g.name, ...qty(key), recipe: m.recipe.title, date: m.date, ...pick(p[key]),
+        swap: options.length > 1 ? { meal: m.id, main, options: options.map(k => ({ id: k, name: p[k]?.name || k, ...qty(k) })) } : null }; })));
     const pantry = Object.entries(p).map(([key, v]) => ({ ingredient_id: key, ...v })).sort((a, b) => a.name.localeCompare(b.name));
     return { categories: CATEGORIES.map(c => ({ ...c, id: c.name })), week, extras: (db.extras || []).map(x => ({ ...x, ingredient_id: p[x.ingredient_id] ? x.ingredient_id : null, stock_status: p[x.ingredient_id]?.stock_status })), pantry };
   }
@@ -587,7 +588,7 @@ export async function shoppingData(start, end) {
   const ids = [...new Set(meals.map(m => m.recipe.id))];
   let lines = [];
   if (ids.length) {
-    const { data, error } = await sb.from("recipe_ingredients").select("recipe_id,amount,unit,alt_ingredient_ids,ingredients(id,name,stock_status,skip_until,category_id,in_cart)").in("recipe_id", ids);
+    const { data, error } = await sb.from("recipe_ingredients").select("recipe_id,amount,unit,alt_ingredient_ids,alt_amounts,ingredients(id,name,stock_status,skip_until,category_id,in_cart)").in("recipe_id", ids);
     if (error) throw error; lines = data;
   }
   const ingAll = await fetchAll(() => sb.from("ingredients").select("id,name,stock_status,skip_until,category_id,in_cart,notes,aliases").order("name").order("id"));
@@ -599,9 +600,10 @@ export async function shoppingData(start, end) {
   // one row per planned meal, so a recipe planned twice counts twice and each line knows its day
   const rows = lines.flatMap(l => { const first = ingById[l.ingredients?.id]; if (!first) return [];
     const options = [first.id, ...(l.alt_ingredient_ids || []).filter(id => ingById[id])];
+    const qty = id => { const k = (l.alt_ingredient_ids || []).indexOf(id), own = k < 0 ? {} : ownAmount(l.alt_amounts?.[k]); return own.amount !== undefined ? own : { amount: l.amount, unit: l.unit }; };
     return meals.filter(m => m.recipe.id === l.recipe_id).map(m => { const i = ingById[chosen(m, first.id, options)];
-      return { key: i.id, name: i.name, amount: l.amount, unit: l.unit, recipe: titleById[l.recipe_id], date: m.date, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, category: catName[i.category_id] || "Pantry",
-        swap: options.length > 1 ? { meal: m.id, main: first.id, options: options.map(id => ({ id, name: ingById[id].name })) } : null }; }); });
+      return { key: i.id, name: i.name, ...qty(i.id), recipe: titleById[l.recipe_id], date: m.date, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, category: catName[i.category_id] || "Pantry",
+        swap: options.length > 1 ? { meal: m.id, main: first.id, options: options.map(id => ({ id, name: ingById[id].name, ...qty(id) })) } : null }; }); });
   const { data: extras, error: e3 } = await sb.from("shopping_extras").select("id,name,category_id,in_cart,amount,ingredient_id").order("created_at"); if (e3) throw e3;
   return {
     categories,
@@ -799,7 +801,7 @@ export async function deleteIngredient(id) {
 // Demo: one pantry entry per unique ingredient name, built from the recipes.
 function demoPantry(db) {
   db.pantry ||= {};
-  for (const r of db.recipes) for (const g of r.ingredients) for (const n of [g.name, ...(g.alts || [])]) { const k = norm(n); db.pantry[k] ||= { name: n, stock_status: n === g.name ? g.stock_status || "out" : "out", category: guessCategory(n), in_cart: false }; }
+  for (const r of db.recipes) for (const g of r.ingredients) for (const n of [g.name, ...(g.alts || []).map(altName)]) { const k = norm(n); db.pantry[k] ||= { name: n, stock_status: n === g.name ? g.stock_status || "out" : "out", category: guessCategory(n), in_cart: false }; }
   return db.pantry;
 }
 
@@ -827,13 +829,26 @@ function linkLines(lines, pantry) {
     const written = g.label || g.name;
     // B-33: a newly written "Pecorino or Parmesan" is one line with choices: the first one, plus the others
     const ors = g.fresh ? orChoices(written) : null;
-    const item = ors ? find(ors[0]) : g.label ? g.name : g.item || find(written);
+    // a choice can bring its own amount: "6 thyme sprigs or 1 rosemary sprig"
+    const first = ors ? unitAtEnd({ amount: g.amount, unit: g.unit, name: ors[0] }) : null;
+    if (first) g.unit = first.unit;
+    const item = ors ? find(first.name) : g.label ? g.name : g.item || find(written);
     if (!names.some(n => norm(n) === norm(item))) names.push(item);
-    if (ors) g.alts = ors.slice(1).map(find).filter(n => norm(n) !== norm(item));
-    g.name = item; g.label = norm(written) === norm(item) ? null : written; delete g.item; delete g.fresh;
+    if (ors) g.alts = ors.slice(1).map(o => { const q = /^[\d½¼¾⅓⅔]/.test(o) ? unitAtEnd(parseIngredient(o) || { name: o }) : { name: o };
+      return { name: find(q.name), ...(q.amount != null ? { amount: q.amount, unit: q.unit || null } : {}) }; }).filter(a => norm(a.name) !== norm(item));
+    const words = first && first.name !== ors[0] ? written.replace(ors[0], first.name) : written;   // "Thyme sprigs or …" → "Thyme or …" (sprigs is the unit now)
+    g.name = item; g.label = norm(words) === norm(item) ? null : words; delete g.item; delete g.fresh;
   }
 }
 // "Pecorino or Parmesan" → ["Pecorino", "Parmesan"]; "lemon or lime juice" → ["Lemon juice", "Lime juice"]. null when there's no "or".
+// "Rosemary sprig" with no unit → unit sprig, name Rosemary
+function unitAtEnd(q) { const m = String(q.name || "").match(/^(.+?)\s+([A-Za-z]+)$/); const u = m && !q.unit && q.amount != null && UNITS[m[2].toLowerCase()];
+  return u ? { ...q, unit: u, name: m[1][0].toUpperCase() + m[1].slice(1) } : q; }
+// an "or" choice: a name, or { name, amount, unit } when it has its own amount
+const altName = a => (typeof a === "string" ? a : a?.name || "");
+const ownAmount = a => (a && typeof a === "object" && (a.amount != null || a.unit) ? { amount: a.amount == null ? null : Number(a.amount), unit: a.unit || null } : {});
+const altColumns = (alts, idOf) => { alts = (alts || []).map(a => ({ id: idOf(a), own: ownAmount(a) })).filter(a => a.id);
+  return { alt_ingredient_ids: alts.map(a => a.id), alt_amounts: alts.some(a => a.own.amount !== undefined) ? alts.map(a => (a.own.amount !== undefined ? a.own : null)) : null }; };
 function orChoices(name) {
   const parts = String(name || "").split(/\s+or\s+/i).map(x => x.trim()).filter(Boolean);
   if (parts.length < 2 || parts.some(x => x.split(/\s+/).length > 4)) return null;
@@ -880,7 +895,7 @@ function clean(r) {
     tags: firstByNorm((r.tags || []).map(t => String(t).trim()).filter(Boolean)),
     ingredients: (r.ingredients || []).filter(g => String(g.name || "").trim())
       .map(g => ({ amount: num(g.amount), unit: str(g.unit), name: String(g.name).trim(), label: str(g.label), section: str(g.section), item: str(g.item), prep: str(g.prep), stock_status: g.stock_status || "out",
-        note: str(g.note), original: str(g.original), alts: (g.alts || []).map(a => str(typeof a === "string" ? a : a?.name)).filter(Boolean), fresh: !g.ingredient_id && !g.label })),
+        note: str(g.note), original: str(g.original), alts: (g.alts || []).map(a => ({ name: str(altName(a)), ...ownAmount(a) })).filter(a => a.name), fresh: !g.ingredient_id && !g.label })),
   };
 }
 function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }

@@ -1,6 +1,6 @@
 // "1 ½ cups all-purpose flour, sifted" → { amount: 1.5, unit: "cup", name: "All-purpose flour", prep: "sifted" }
 // Same rules as tools/notion_to_kitchen.py, so imported and linked recipes read alike.
-const UNITS = {
+export const UNITS = {
   tablespoons: "tbsp", tablespoon: "tbsp", tbsp: "tbsp", tbs: "tbsp", tbsps: "tbsp",
   teaspoons: "tsp", teaspoon: "tsp", tsp: "tsp", tsps: "tsp",
   cups: "cup", cup: "cup", c: "cup", pounds: "lb", pound: "lb", lbs: "lb", lb: "lb",
@@ -50,6 +50,10 @@ export function parseIngredient(line) {
   const sizeWord = () => { const sm = rest.match(/^(large|medium|small|big|heaping|generous|scant|medium-sized|large-sized|small-sized)\s+/i);
     if (sm) { size = sm[1].toLowerCase(); rest = rest.slice(sm[0].length); } };
   if (amount != null) sizeWord();
+  // "1 large or 2 small onions" / "1 or 2 celery ribs": the first amount stays, the other goes in brackets
+  const alt = amount != null && rest.match(/^or\s+([\d½¼¾⅓⅔]+)(?:\s+(large|medium|small))?\s+/i);
+  if (alt) { const other = `or ${alt[1]}${alt[2] ? " " + alt[2].toLowerCase() : ""}`; rest = rest.slice(alt[0].length);
+    if (size) size = `${size} (${other})`; else front.push(`(${other})`); }
   let paren = null;                                                                       // "1 (15-oz) can beans"
   if (amount != null && rest.startsWith("(")) { const pm0 = rest.match(/^\(([^)]*)\)\s*/); paren = pm0[1].trim(); rest = rest.slice(pm0[0].length); }
   const pf = rest.match(/^(packed|heaping|level|loosely packed|tightly packed)\s+(?=[A-Za-z]+\.?\s)/i);   // "½ packed cup dill"

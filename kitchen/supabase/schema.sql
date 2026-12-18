@@ -92,6 +92,7 @@ create table if not exists recipe_ingredients (
   note           text,             -- a note written under this line on the recipe page (015)
   original       text,             -- the line as the recipe had it, when it's been changed (015)
   alt_ingredient_ids uuid[] not null default '{}',   -- the other choices on an "or" line: Pecorino or Parmesan (015)
+  alt_amounts    jsonb,            -- each choice's own amount, same order: [{"amount":1,"unit":"sprig"}] (016)
   position       int not null default 0
 );
 
