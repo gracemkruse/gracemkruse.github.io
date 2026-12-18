@@ -63,6 +63,8 @@ create table if not exists recipes (
   total_minutes  int  check (total_minutes is null or total_minutes > 0),
   steps          text[] not null default '{}',
   notes          text,
+  step_notes     jsonb not null default '{}'::jsonb,   -- notes and changes on steps: { step text: { note, original } } (015)
+  cook_notes     text,             -- Notes for next time, one per line (015)
   source_url     text,
   source_notes   text,
   created_at     timestamptz not null default now(),
@@ -87,6 +89,9 @@ create table if not exists recipe_ingredients (
   prep           text,
   label          text,             -- the recipe's own wording when it differs from the pantry name (B-144)
   section        text,             -- the section it sits under ("Meat", "Sauce"), when the recipe has sections (014)
+  note           text,             -- a note written under this line on the recipe page (015)
+  original       text,             -- the line as the recipe had it, when it's been changed (015)
+  alt_ingredient_ids uuid[] not null default '{}',   -- the other choices on an "or" line: Pecorino or Parmesan (015)
   position       int not null default 0
 );
 
@@ -98,6 +103,7 @@ create table if not exists meal_plan (
   plan_date   date not null,
   recipe_id   uuid not null references recipes on delete restrict,
   status      text not null default 'planned' check (status in ('planned','made','skipped')),
+  choices     jsonb not null default '{}'::jsonb,   -- "or" lines: { first choice id: the choice this meal uses } (015)
   created_at  timestamptz not null default now()
 );
 

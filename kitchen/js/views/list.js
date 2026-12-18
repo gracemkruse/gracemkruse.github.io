@@ -33,6 +33,8 @@ export async function listView(app, tab = "list", mode = "full") {
     return `<button class="status t-label ${cls}" data-status="${esc(i.ingredient_id)}" data-now="${now}"${withSkip ? " data-skip" : ""} aria-haspopup="menu" aria-expanded="false" aria-label="${esc(i.name)}: ${label}. Change">${label}${icon("down", true)}</button>`; };
   const from = tab === "pantry" ? "?from=pantry" : mode === "shop" ? "?from=shop" : "";
   const nameLink = (id, name, extra = "") => `<a class="name t-item" href="#/ingredient/${encodeURIComponent(id)}${from}"${extra}>${esc(name)}</a>`;
+  // B-33: an ingredient where a meal could use something else (lemon or lime) gets an arrow; tap it to switch
+  const orBtn = i => i.lines?.some(l => l.swap) ? `<button class="or-arrow grey" data-or="${esc(i.ingredient_id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(i.name)}: choices">${icon("down", true)}</button>` : "";
   const box = (on, attr) => `<button class="box${on ? " on" : ""}" ${attr} aria-pressed="${on}" aria-label="${on ? "In the cart — tap to undo" : "Got it"}">${on ? icon("check", true) : ""}</button>`;
 
   // Rows grouped under vertical category labels, in store order. Tap a label to fold that section (B-99); remembered per tab.
@@ -67,7 +69,7 @@ export async function listView(app, tab = "list", mode = "full") {
     const rowIng = i => `<div class="srow${i.in_cart ? " done" : ""}">
         ${box(i.in_cart, `data-cart="${esc(i.ingredient_id)}"`)}
         ${icon(ingredientIcon(i.name, i.category), false, "ing")}
-        ${nameLink(i.ingredient_id, i.name)}
+        ${nameLink(i.ingredient_id, i.name)}${orBtn(i)}
         ${qtyBtn(i)}<span class="spacer"></span>${statusBtn(i, false)}
       </div>`;
     const all = [...toBuy.map(i => ({ ...i, row: rowIng })), ...d.extras.map(x => ({ ...x, row: rowExtra }))];
@@ -80,7 +82,7 @@ export async function listView(app, tab = "list", mode = "full") {
   } else if (tab === "list") {
     const rowWeek = i => `<div class="srow${skipped(i) ? " skipped" : ""}">
         ${icon(ingredientIcon(i.name, i.category), false, "ing")}
-        ${nameLink(i.ingredient_id, i.name, ` title="${esc(i.recipes.join(", "))}"`)}
+        ${nameLink(i.ingredient_id, i.name, ` title="${esc(i.recipes.join(", "))}"`)}${orBtn(i)}
         ${qtyBtn(i)}<span class="spacer"></span>${statusBtn(i, true)}
       </div>`;
     const items = [...d.week.map(i => ({ ...i, row: rowWeek })), ...d.extras.map(x => ({ ...x, row: rowExtra }))];
@@ -163,6 +165,22 @@ export async function listView(app, tab = "list", mode = "full") {
           <span class="meta t-label grey">${l.date ? esc(dayLabel(fromIso(l.date))) : ""}</span>
           <span class="t-item">${esc(amount(l.amount, l.unit) || "—")}</span></div>`).join("")}</div>
       <div class="qty-total"><span class="t-label">Total</span><span class="t-item">${esc(qty(it) || "—")}</span></div>`, `${it.name}: amounts by recipe`);
+  });
+  // "or" choices: keep it as it is, or switch one meal's share ("3 lemons + 1 lime", for Fish tacos)
+  const one = (n, a) => (a === 1 && /[^s]s$/i.test(n) ? n.replace(/s$/i, "") : n).replace(/^./, c => c.toLowerCase());
+  const total = lines => { const by = []; for (const l of lines) { const u = (l.unit || "").toLowerCase(), x = by.find(b => b.u === u); if (x) x.a = x.a == null || l.amount == null ? null : x.a + l.amount; else by.push({ u, a: l.amount ?? null, unit: l.unit }); }
+    return by.map(b => amount(b.a, b.unit)).filter(Boolean).join(" + "); };
+  const says = (lines, name) => { const q = total(lines), n = lines.length === 1 && !lines[0].unit ? one(name, lines[0].amount) : one(name, 2); return [q, n].filter(Boolean).join(" "); };
+  $$("[data-or]", app).forEach(b => b.onclick = async () => {
+    const it = d.week.find(i => String(i.ingredient_id) === b.dataset.or); if (!it) return;
+    const opts = [["keep", says(it.lines, it.name), ""]], moves = {};
+    it.lines.forEach((l, k) => { if (!l.swap) return; const rest = it.lines.filter(x => x !== l);
+      for (const o of l.swap.options) if (String(o.id) !== String(it.ingredient_id)) {
+        const v = `${k}|${o.id}`; moves[v] = { l, o };
+        opts.push([v, [rest.length ? says(rest, it.name) : "", says([l], o.name)].filter(Boolean).join(" + "), "", `The ${one(o.name, 1)} is for ${niceTitle(l.recipe || "")}${l.date ? `, ${dayLabel(fromIso(l.date))}` : ""}`]); } });
+    const v = await pickFrom(b, opts, "keep", `${it.name}: choices`); if (!v || !moves[v]) return;
+    const { l, o } = moves[v];
+    run(() => data.setMealChoice(l.swap.meal, l.swap.main, String(o.id) === String(l.swap.main) ? null : o.id));
   });
   const finish = $("[data-finish]", app);
   if (finish) finish.onclick = () => { if (!toBuy.some(i => i.in_cart) && !d.extras.some(x => x.in_cart)) { toast("Nothing in the cart yet. Tick things as they go in."); return; } run(async () => {

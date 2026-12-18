@@ -713,3 +713,48 @@ button.qty { text-decoration: none; }
 .sec-head[aria-expanded="false"] .fold { transform: rotate(-90deg); }
 .steps li.step-head .sec-head { padding-top: 0; }
 @media (prefers-reduced-motion: reduce) { .sec-head .fold { transition: none; } }
+
+/* ---------- Writing on a recipe (Figma 12, W1–W4) ---------- */
+/* hold a line: it can't be selected or open the phone's link menu while you hold it */
+.ing-row, .step, .cook-note { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+/* a change: the recipe's words grey and crossed out, yours in green; a new amount on top of the old one */
+.was { color: var(--grey); text-decoration: line-through; }
+.now { color: var(--chartreuse); }
+.ing-row .qty .now, .ing-row .qty .was { display: block; }
+/* a note: grey, in the Method font, under its line; the line's rule sits under the note */
+.line-note { color: var(--grey); margin: 0; }
+.ing-row .line-note { grid-column: 2 / -1; margin: calc(-1 * var(--s12)) 0 var(--s8); }
+.step .line-note { grid-column: 2; margin-top: var(--s4); }
+/* the card that opens in place of the held line; the page dims behind it */
+.write-dim { position: fixed; inset: 0; background: rgba(27, 26, 23, 0.24); z-index: 40; }
+.lifted { position: relative; z-index: 41; }
+.write-card { position: relative; z-index: 41; background: var(--white); padding: var(--s16); margin: 0 calc(-1 * var(--s16)); display: flex; flex-direction: column; }
+.write-card textarea { border: 0; padding: 0; margin: 0; resize: none; background: none; outline: 0; width: 100%; overflow: hidden; border-radius: 0; }
+.write-card textarea::placeholder { color: var(--grey); }
+.w-hint { padding: var(--s4) 0 var(--s8); margin-bottom: var(--s12); border-bottom: 1px solid var(--line); }
+.w-actions { display: flex; align-items: center; gap: var(--s24); margin-top: var(--s16); }
+.w-actions .spacer, .w-error { flex: 1; }
+.w-error { margin: var(--s8) 0 0; }
+/* Notes for next time */
+.cook-notes { display: flex; flex-direction: column; }
+.cook-note { text-align: left; padding: var(--s8) 0; }
+/* an "or" line: the choice in use, with an arrow */
+.or-pick { display: inline-flex; align-items: center; gap: var(--s4); text-align: left; }
+.or-pick .icon, .or-arrow .icon { color: var(--grey); }
+.or-arrow { display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; margin-left: calc(-1 * var(--s4)); }
+.status-menu button.has-sub { padding-top: var(--s8); padding-bottom: var(--s8); white-space: normal; max-width: 300px; }
+.status-menu .opt { display: flex; flex-direction: column; gap: 2px; }
+.status-menu .sub { text-transform: none; letter-spacing: 0; }
+
+/* Tip: the chef hat in a green circle says it. Only here while there's a tip. */
+.tip { position: fixed; right: var(--margin); bottom: calc(var(--tabbar) + var(--s16)); z-index: 30; display: flex; align-items: flex-end; gap: var(--s16); transition: opacity 0.4s; }
+.tip.out { opacity: 0; }
+.tip-bubble { position: relative; background: var(--white); border: 1px solid var(--line); padding: var(--s12) var(--s16); max-width: 260px; margin-bottom: var(--s16); }
+.tip-bubble p { margin: 0 0 var(--s8); }
+.tip-bubble::after { content: ""; position: absolute; right: -6px; bottom: 12px; width: 10px; height: 10px; background: var(--white); border-top: 1px solid var(--line); border-right: 1px solid var(--line); transform: rotate(45deg); }
+.tip-badge { width: 56px; height: 56px; border-radius: 50%; border: 1px solid var(--chartreuse); color: var(--chartreuse); background: var(--white); display: grid; place-items: center; flex: none; }
+.tip-badge .icon { width: 32px; height: 32px; }
+@media (min-width: 900px) { .tip { bottom: var(--s32); } }
+@media (pointer: coarse) { .write-card textarea { font-size: 16px; line-height: 24px; } }   /* typing boxes stay 16 on phones (iPhone zoom) */
+.list .srow .name:has(+ .or-arrow) { flex: 0 1 auto; }   /* an "or" arrow sits right after the name */
+.list .srow .or-arrow { margin-right: auto; }

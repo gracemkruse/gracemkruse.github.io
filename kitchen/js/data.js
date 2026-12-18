@@ -223,20 +223,27 @@ export async function getRecipe(id) {
   if (isDemo) {
     const db = demo(), r = db.recipes.find(x => x.id === id); if (!r) return null;
     const out = structuredClone(r), p = demoPantry(db); out.steps = realSteps(out.steps);
-    for (const g of out.ingredients) { g.ingredient_id = norm(g.name); g.stock_status = p[norm(g.name)]?.stock_status || g.stock_status; }
+    for (const g of out.ingredients) { g.ingredient_id = norm(g.name); g.stock_status = p[norm(g.name)]?.stock_status || g.stock_status;
+      g.alts = (g.alts || []).map(n => ({ name: p[norm(n)]?.name || n, ingredient_id: norm(n), stock_status: p[norm(n)]?.stock_status || "out" })); }
+    out.step_notes ||= {}; out.cook_notes ||= null;
     return out;
   }
   const { data, error } = await sb.from("recipes")
-    .select("*, recipe_tags(tags(name)), recipe_ingredients(amount,unit,prep,label,section,position, ingredients(id,name,stock_status))")
+    .select("*, recipe_tags(tags(name)), recipe_ingredients(amount,unit,prep,label,section,position,note,original,alt_ingredient_ids, ingredients(id,name,stock_status))")
     .eq("id", id).maybeSingle();
   if (error) throw error;
   if (!data) return null;
+  // the other choices on an "or" line (Pecorino or Parmesan), with their stock
+  const altIds = [...new Set((data.recipe_ingredients || []).flatMap(x => x.alt_ingredient_ids || []))];
+  const alt = {}; if (altIds.length) { const { data: a, error: ea } = await sb.from("ingredients").select("id,name,stock_status").in("id", altIds); if (ea) throw ea; for (const x of a) alt[x.id] = x; }
   return {
     ...data,
+    step_notes: data.step_notes || {}, cook_notes: data.cook_notes || null,
     steps: realSteps(data.steps),
     tags: (data.recipe_tags || []).map(x => x.tags?.name).filter(Boolean),
     ingredients: (data.recipe_ingredients || []).sort((a, b) => a.position - b.position)
-      .map(x => ({ amount: x.amount, unit: x.unit, prep: x.prep, name: x.ingredients?.name || "", label: x.label || null, section: x.section || null, ingredient_id: x.ingredients?.id, stock_status: x.ingredients?.stock_status || "not_tracked" })),
+      .map(x => ({ amount: x.amount, unit: x.unit, prep: x.prep, name: x.ingredients?.name || "", label: x.label || null, section: x.section || null, ingredient_id: x.ingredients?.id, stock_status: x.ingredients?.stock_status || "not_tracked",
+        note: x.note || null, original: x.original || null, alts: (x.alt_ingredient_ids || []).map(id => alt[id]).filter(Boolean).map(a => ({ name: a.name, ingredient_id: a.id, stock_status: a.stock_status || "not_tracked" })) })),
   };
 }
 
@@ -256,6 +263,8 @@ export async function saveRecipe(input) {
   // a photo on another website gets copied into your own photo storage (sites move or block photos)
   if (r.image_url && !ownPhoto(r.image_url)) { try { r.image_url = await uploadPhoto(await photoFromLink(r.image_url)); } catch (e) { console.warn("Kept the outside photo link", e); } }
   const row = { title: r.title, image_url: r.image_url, servings: r.servings, total_minutes: r.total_minutes, steps: r.steps, notes: r.notes, source_url: r.source_url, source_notes: r.source_notes };
+  if (r.step_notes !== undefined) row.step_notes = r.step_notes;     // notes and changes written on steps (left alone when the form saves)
+  if (r.cook_notes !== undefined) row.cook_notes = r.cook_notes;
   if (!r.image_url) row.image_thumb = null; else if (thumbs.has(r.image_url)) row.image_thumb = thumbs.get(r.image_url);   // unchanged photo keeps its preview
   let id = r.id;
   if (id) { const { error } = await sb.from("recipes").update(row).eq("id", id); if (error) throw error; }
@@ -273,11 +282,12 @@ export async function saveRecipe(input) {
   await sb.from("recipe_ingredients").delete().eq("recipe_id", id);
   if (r.ingredients.length) {
     linkLines(r.ingredients, await fetchAll(() => sb.from("ingredients").select("name,aliases").order("id")));
-    const names = [...new Map(r.ingredients.map(g => [norm(g.name), g.name])).values()];
+    const names = [...new Map(r.ingredients.flatMap(g => [g.name, ...(g.alts || [])]).map(n => [norm(n), n])).values()];
     const { data: ings, error } = await sb.from("ingredients").upsert(names.map(name => ({ name })), { onConflict: "owner_id,name_norm", ignoreDuplicates: false }).select("id,name_norm");
     if (error) throw error;
     const idByNorm = Object.fromEntries(ings.map(x => [x.name_norm, x.id]));
-    const lines = r.ingredients.map((g, i) => ({ recipe_id: id, ingredient_id: idByNorm[norm(g.name)], amount: g.amount, unit: g.unit, prep: g.prep, label: g.label, section: g.section || null, position: i }));
+    const lines = r.ingredients.map((g, i) => ({ recipe_id: id, ingredient_id: idByNorm[norm(g.name)], amount: g.amount, unit: g.unit, prep: g.prep, label: g.label, section: g.section || null, position: i,
+      note: g.note || null, original: g.original || null, alt_ingredient_ids: (g.alts || []).map(n => idByNorm[norm(n)]).filter(Boolean) }));
     const { error: e3 } = await sb.from("recipe_ingredients").insert(lines); if (e3) throw e3;
   }
   return id;
@@ -308,13 +318,13 @@ export async function listWeek(start, end) {
     const db = demo(), byId = Object.fromEntries(db.recipes.map(r => [r.id, r]));
     return (db.meal_plan || []).filter(m => m.date >= start && m.date <= end && byId[m.recipe_id])
       .sort((a, b) => a.date.localeCompare(b.date) || a.created_at.localeCompare(b.created_at))
-      .map(m => ({ id: m.id, date: m.date, status: m.status, recipe: summary(byId[m.recipe_id]) }));
+      .map(m => ({ id: m.id, date: m.date, status: m.status, choices: m.choices || {}, recipe: summary(byId[m.recipe_id]) }));
   }
   const { data, error } = await sb.from("meal_plan")
-    .select("id,plan_date,status,created_at,recipes(id,title,total_minutes,recipe_tags(tags(name)))")
+    .select("id,plan_date,status,choices,created_at,recipes(id,title,total_minutes,recipe_tags(tags(name)))")
     .gte("plan_date", start).lte("plan_date", end).order("plan_date").order("created_at");
   if (error) throw error;
-  return data.filter(m => m.recipes).map(m => ({ id: m.id, date: m.plan_date, status: m.status,
+  return data.filter(m => m.recipes).map(m => ({ id: m.id, date: m.plan_date, status: m.status, choices: m.choices || {},
     recipe: { id: m.recipes.id, title: m.recipes.title, total_minutes: m.recipes.total_minutes, tags: (m.recipes.recipe_tags || []).map(x => x.tags?.name).filter(Boolean) } }));
 }
 
@@ -326,6 +336,14 @@ export async function addToWeek(recipeId, date) {
 export async function setMealStatus(id, status) {
   if (isDemo) { const db = demo(); const m = (db.meal_plan || []).find(x => x.id === id); if (m) m.status = status; saveDemo(db); return; }
   const { error } = await sb.from("meal_plan").update({ status }).eq("id", id); if (error) throw error;
+}
+
+// An "or" line on a planned meal: which choice this meal uses (Parmesan instead of Pecorino). null = the recipe's first choice.
+export async function setMealChoice(mealId, mainId, chosenId) {
+  const apply = c => { c = { ...(c || {}) }; if (chosenId && String(chosenId) !== String(mainId)) c[mainId] = chosenId; else delete c[mainId]; return c; };
+  if (isDemo) { const db = demo(); const m = (db.meal_plan || []).find(x => x.id === mealId); if (m) m.choices = apply(m.choices); saveDemo(db); return; }
+  const { data: m, error } = await sb.from("meal_plan").select("choices").eq("id", mealId).single(); if (error) throw error;
+  const { error: e2 } = await sb.from("meal_plan").update({ choices: apply(m.choices) }).eq("id", mealId); if (e2) throw e2;
 }
 
 export async function moveMeal(id, date) {
@@ -556,7 +574,10 @@ export async function shoppingData(start, end) {
   const meals = (await listWeek(start, end)).filter(m => m.status !== "made");
   if (isDemo) {
     const db = demo(), p = demoPantry(db), byId = Object.fromEntries(db.recipes.map(r => [r.id, r]));
-    const week = collect(meals.flatMap(m => (byId[m.recipe.id]?.ingredients || []).map(g => ({ key: norm(g.name), name: p[norm(g.name)]?.name || g.name, amount: g.amount, unit: g.unit, recipe: m.recipe.title, date: m.date, ...pick(p[norm(g.name)]) }))));
+    const week = collect(meals.flatMap(m => (byId[m.recipe.id]?.ingredients || []).map(g => {
+      const main = norm(g.name), options = [main, ...(g.alts || []).map(norm)], key = chosen(m, main, options);
+      return { key, name: p[key]?.name || g.name, amount: g.amount, unit: g.unit, recipe: m.recipe.title, date: m.date, ...pick(p[key]),
+        swap: options.length > 1 ? { meal: m.id, main, options: options.map(k => ({ id: k, name: p[k]?.name || k })) } : null }; })));
     const pantry = Object.entries(p).map(([key, v]) => ({ ingredient_id: key, ...v })).sort((a, b) => a.name.localeCompare(b.name));
     return { categories: CATEGORIES.map(c => ({ ...c, id: c.name })), week, extras: (db.extras || []).map(x => ({ ...x, ingredient_id: p[x.ingredient_id] ? x.ingredient_id : null, stock_status: p[x.ingredient_id]?.stock_status })), pantry };
   }
@@ -566,7 +587,7 @@ export async function shoppingData(start, end) {
   const ids = [...new Set(meals.map(m => m.recipe.id))];
   let lines = [];
   if (ids.length) {
-    const { data, error } = await sb.from("recipe_ingredients").select("recipe_id,amount,unit,ingredients(id,name,stock_status,skip_until,category_id,in_cart)").in("recipe_id", ids);
+    const { data, error } = await sb.from("recipe_ingredients").select("recipe_id,amount,unit,alt_ingredient_ids,ingredients(id,name,stock_status,skip_until,category_id,in_cart)").in("recipe_id", ids);
     if (error) throw error; lines = data;
   }
   const ingAll = await fetchAll(() => sb.from("ingredients").select("id,name,stock_status,skip_until,category_id,in_cart,notes,aliases").order("name").order("id"));
@@ -576,7 +597,11 @@ export async function shoppingData(start, end) {
   const ingById = Object.fromEntries(ingAll.map(i => [i.id, i]));
   const titleById = Object.fromEntries(meals.map(m => [m.recipe.id, m.recipe.title]));
   // one row per planned meal, so a recipe planned twice counts twice and each line knows its day
-  const rows = lines.flatMap(l => { const i = ingById[l.ingredients?.id]; if (!i) return []; return meals.filter(m => m.recipe.id === l.recipe_id).map(m => ({ key: i.id, name: i.name, amount: l.amount, unit: l.unit, recipe: titleById[l.recipe_id], date: m.date, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, category: catName[i.category_id] || "Pantry" })); });
+  const rows = lines.flatMap(l => { const first = ingById[l.ingredients?.id]; if (!first) return [];
+    const options = [first.id, ...(l.alt_ingredient_ids || []).filter(id => ingById[id])];
+    return meals.filter(m => m.recipe.id === l.recipe_id).map(m => { const i = ingById[chosen(m, first.id, options)];
+      return { key: i.id, name: i.name, amount: l.amount, unit: l.unit, recipe: titleById[l.recipe_id], date: m.date, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, category: catName[i.category_id] || "Pantry",
+        swap: options.length > 1 ? { meal: m.id, main: first.id, options: options.map(id => ({ id, name: ingById[id].name })) } : null }; }); });
   const { data: extras, error: e3 } = await sb.from("shopping_extras").select("id,name,category_id,in_cart,amount,ingredient_id").order("created_at"); if (e3) throw e3;
   return {
     categories,
@@ -590,7 +615,7 @@ function collect(rows) {
   const by = new Map();
   for (const r of rows) {
     const it = by.get(r.key) || { ingredient_id: r.key, name: r.name, category: r.category, stock_status: r.stock_status, skip_until: r.skip_until || null, in_cart: !!r.in_cart, amounts: [], recipes: [], lines: [] };
-    it.lines.push({ recipe: r.recipe, date: r.date, amount: r.amount ?? null, unit: r.unit || null });   // for the per-recipe breakdown
+    it.lines.push({ recipe: r.recipe, date: r.date, amount: r.amount ?? null, unit: r.unit || null, swap: r.swap || null });   // for the per-recipe breakdown (swap: an "or" line you can switch)
     const u = (r.unit || "").trim().toLowerCase(); const a = it.amounts.find(x => (x.unit || "").toLowerCase() === u);
     if (a) a.amount = a.amount == null || r.amount == null ? null : a.amount + r.amount; else it.amounts.push({ amount: r.amount ?? null, unit: r.unit || null });
     if (r.recipe && !it.recipes.includes(r.recipe)) it.recipes.push(r.recipe);
@@ -598,6 +623,8 @@ function collect(rows) {
   }
   return [...by.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+// the choice a planned meal made on an "or" line, or the recipe's first choice
+const chosen = (meal, main, options) => { const c = meal.choices?.[main]; return c && options.some(o => String(o) === String(c)) ? c : main; };
 const pick = v => (v ? { stock_status: v.stock_status, skip_until: v.skip_until || null, in_cart: v.in_cart, category: v.category } : { stock_status: "out", in_cart: false, category: "Pantry" });
 
 async function ensureCategories() {
@@ -772,7 +799,7 @@ export async function deleteIngredient(id) {
 // Demo: one pantry entry per unique ingredient name, built from the recipes.
 function demoPantry(db) {
   db.pantry ||= {};
-  for (const r of db.recipes) for (const g of r.ingredients) { const k = norm(g.name); db.pantry[k] ||= { name: g.name, stock_status: g.stock_status || "out", category: guessCategory(g.name), in_cart: false }; }
+  for (const r of db.recipes) for (const g of r.ingredients) for (const n of [g.name, ...(g.alts || [])]) { const k = norm(n); db.pantry[k] ||= { name: n, stock_status: n === g.name ? g.stock_status || "out" : "out", category: guessCategory(n), in_cart: false }; }
   return db.pantry;
 }
 
@@ -795,12 +822,25 @@ const summary = r => ({ id: r.id, title: r.title, image_url: r.image_url, servin
 // as { name: pantry name, label: wording } (a saved recipe passed back in).
 function linkLines(lines, pantry) {
   const names = pantry.map(p => p.name), aliases = aliasMap(pantry);
+  const find = w => { const it = pantryFor(w, names, aliases); if (!names.some(n => norm(n) === norm(it))) names.push(it); return it; };
   for (const g of lines) {
     const written = g.label || g.name;
-    const item = g.label ? g.name : g.item || pantryFor(written, names, aliases);
+    // B-33: a newly written "Pecorino or Parmesan" is one line with choices: the first one, plus the others
+    const ors = g.fresh ? orChoices(written) : null;
+    const item = ors ? find(ors[0]) : g.label ? g.name : g.item || find(written);
     if (!names.some(n => norm(n) === norm(item))) names.push(item);
-    g.name = item; g.label = norm(written) === norm(item) ? null : written; delete g.item;
+    if (ors) g.alts = ors.slice(1).map(find).filter(n => norm(n) !== norm(item));
+    g.name = item; g.label = norm(written) === norm(item) ? null : written; delete g.item; delete g.fresh;
   }
+}
+// "Pecorino or Parmesan" → ["Pecorino", "Parmesan"]; "lemon or lime juice" → ["Lemon juice", "Lime juice"]. null when there's no "or".
+function orChoices(name) {
+  const parts = String(name || "").split(/\s+or\s+/i).map(x => x.trim()).filter(Boolean);
+  if (parts.length < 2 || parts.some(x => x.split(/\s+/).length > 4)) return null;
+  const last = parts[parts.length - 1].split(/\s+/);
+  // single words share the last choice's ending: "lemon or lime juice", "chicken or vegetable stock"
+  const out = parts.map((x, i) => i < parts.length - 1 && !/\s/.test(x) && last.length > 1 ? `${x} ${last.slice(1).join(" ")}` : x);
+  return out.map(x => x[0].toUpperCase() + x.slice(1));
 }
 // Names an ingredient used to have (merged or renamed away), so they find it again (B-143).
 const aliasMap = pantry => { const m = new Map(); for (const p of pantry) for (const a of p.aliases || []) m.set(norm(a), p.name); return m; };
@@ -834,9 +874,13 @@ function clean(r) {
     total_minutes: num(r.total_minutes) ? Math.round(num(r.total_minutes)) : null,
     steps: (r.steps || []).map(s => String(s).trim()).filter(Boolean),
     notes: str(r.notes), source_url: str(r.source_url), source_notes: str(r.source_notes),
+    // written on the recipe page: notes and changes on steps (by the step's text), and notes for next time. Left out when not given.
+    ...(r.step_notes !== undefined ? { step_notes: Object.fromEntries(Object.entries(r.step_notes || {}).filter(([k, v]) => (r.steps || []).some(s => String(s).trim() === k) && (str(v?.note) || str(v?.original))).map(([k, v]) => [k, { note: str(v.note), original: str(v.original) }])) } : {}),
+    ...(r.cook_notes !== undefined ? { cook_notes: str(r.cook_notes) } : {}),
     tags: firstByNorm((r.tags || []).map(t => String(t).trim()).filter(Boolean)),
     ingredients: (r.ingredients || []).filter(g => String(g.name || "").trim())
-      .map(g => ({ amount: num(g.amount), unit: str(g.unit), name: String(g.name).trim(), label: str(g.label), section: str(g.section), item: str(g.item), prep: str(g.prep), stock_status: g.stock_status || "out" })),
+      .map(g => ({ amount: num(g.amount), unit: str(g.unit), name: String(g.name).trim(), label: str(g.label), section: str(g.section), item: str(g.item), prep: str(g.prep), stock_status: g.stock_status || "out",
+        note: str(g.note), original: str(g.original), alts: (g.alts || []).map(a => str(typeof a === "string" ? a : a?.name)).filter(Boolean), fresh: !g.ingredient_id && !g.label })),
   };
 }
 function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
@@ -859,7 +903,7 @@ function seedWeek() {
   const now = new Date(), mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
   const day = n => { const d = new Date(mon); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
   const at = new Date().toISOString();
-  return [["lemon-chicken", 0, "made"], ["pasta-e-fagioli", 1, "planned"], ["miso-soup", 1, "planned"], ["shakshuka", 3, "planned"], ["focaccia", 5, "planned"], ["tomato-pie", 6, "planned"],
+  return [["lemon-chicken", 0, "made"], ["pasta-e-fagioli", 1, "planned"], ["miso-soup", 1, "planned"], ["shakshuka", 3, "planned"], ["fish-tacos", 8, "planned"], ["lemon-chicken", 9, "planned"], ["focaccia", 5, "planned"], ["tomato-pie", 6, "planned"],
           ["cacio-e-pepe", -7, "made"], ["minestrone", -6, "made"], ["lemon-chicken", -4, "planned"]]
     .map(([recipe_id, n, status], i) => ({ id: "seed-" + i, recipe_id, date: day(n), status, created_at: at }));
 }
@@ -887,7 +931,10 @@ const SEED = [
   { id: "tomato-pie", title: "Tomato Pie", servings: 6, total_minutes: 60, tags: ["Baking"],
     ingredients: [ing(2, "lb", "Tomatoes", "sliced"), ing(1, null, "Pie crust", "blind-baked"), ing(1, "cup", "Cheddar", "grated")],
     steps: ["Salt and drain the tomatoes.", "Layer into the crust with cheese.", "Bake at 375°F for 35 minutes."] },
+  { id: "fish-tacos", title: "Fish Tacos", servings: 4, total_minutes: 30, tags: ["Weeknight"],
+    ingredients: [ing(1, "lb", "White fish"), ing(8, null, "Corn tortillas"), { ...ing(1, null, "Lemons", "cut in wedges"), label: "Lemon or lime", alts: ["Limes"] }, ing(2, "cups", "Cabbage", "shredded")],
+    steps: ["Season the fish and sear 3 minutes a side.", "Warm the tortillas.", "Fill with fish and cabbage; squeeze the lemon over."] },
   { id: "cacio-e-pepe", title: "Cacio e Pepe", servings: 2, total_minutes: 20, tags: ["Pasta", "Weeknight"],
-    ingredients: [ing(8, "oz", "Spaghetti"), ing(1, "cup", "Pecorino", "finely grated"), ing(2, "tsp", "Black pepper", "coarsely ground", "in_stock")],
+    ingredients: [ing(8, "oz", "Spaghetti"), { ...ing(1, "cup", "Pecorino", "finely grated"), label: "Pecorino or Parmesan", alts: ["Parmesan"] }, ing(2, "tsp", "Black pepper", "coarsely ground", "in_stock")],
     steps: ["Cook pasta in less water than usual; save a cup.", "Toast the pepper, add a splash of pasta water.", "Toss pasta with cheese and water off the heat until glossy."] },
 ];
