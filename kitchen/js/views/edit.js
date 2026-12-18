@@ -37,24 +37,28 @@ export async function editView(id, app, draft = null) {
       <div class="topline"><a class="btn-text grey t-label" href="${back}">${icon("back", true)} ${id ? "Recipe" : "Recipes"}</a></div>
       <textarea class="t-page title-input" name="title" rows="1" required placeholder="Recipe name" aria-label="Recipe name">${esc(niceTitle(r.title))}</textarea>
 
+      ${id ? "" : `<div class="scan">
+        <button type="button" class="btn-outline t-label scan-btn" data-act="scan">${icon("camera", false)} Scan a recipe</button>
+        <input type="file" accept="image/*" multiple data-scan hidden>
+        ${draft?._scanned ? `<button type="button" class="btn-text grey t-label" data-act="add-page">Add another page</button>` : ""}
+      </div>`}
+
+      <label class="field">${id ? `<span class="t-label">Link</span>` : ""}<input class="t-item" type="url" name="source_url" inputmode="url" autocomplete="off" placeholder="Paste a link to a recipe" aria-label="Link" value="${esc(r.source_url ?? "")}"></label>
+      <p class="t-label clay" data-fill-status hidden></p>
+      ${id ? `<label class="field"><span class="t-label">Recipe by</span><input class="t-item" name="source_notes" value="${esc(r.source_notes ?? "")}" placeholder="Optional"></label>` : ""}
+
       <div class="field">
-        <span class="t-label">Photo</span>
-        <div class="photo-box${r.image_url ? "" : " empty"}" style="${r.image_url ? photoStyle({ ...r, id: id || "new" }) : ""}" role="button" tabindex="0" aria-label="Photo: choose one, or drop or paste one here">
-          <span class="photo-hint t-item"><span class="touch-only">Tap to add a photo, or hold to paste</span><span class="mouse-only">Drag a photo here, click to choose one, or paste it</span></span>
-          <span class="photo-hint-2 t-item">A photo of the dish, or a photo of a recipe to read in</span>
-          <textarea class="paste-catch" aria-label="Paste a photo here" tabindex="-1"></textarea>
+        <span class="t-label">Dish photo</span>
+        <div class="photo-box${r.image_url ? "" : " empty"}" style="${r.image_url ? photoStyle({ ...r, id: id || "new" }) : ""}" role="button" tabindex="0" aria-label="Dish photo: choose one, or drop or paste one here">
+          <span class="photo-hint t-item"><span class="touch-only">Tap to take or choose a photo<br>or hold to paste one</span><span class="mouse-only">Click to choose a photo<br>or drag or paste one here</span></span>
+          <div class="paste-catch" contenteditable="true" inputmode="none" aria-label="Paste a photo here" tabindex="-1"></div>
         </div>
-        <input type="file" accept="image/*" multiple data-file hidden>
+        <input type="file" accept="image/*" data-file hidden>
         <div class="photo-actions">
-          <button type="button" class="btn-text t-label" data-act="read-photo" hidden>Read the recipe from this photo</button>
           <button type="button" class="btn-text grey t-label" data-act="rm-photo" ${r.image_url ? "" : "hidden"}>Remove photo</button>
           <span class="hint t-label" data-photo-status></span>
         </div>
       </div>
-
-      <label class="field"><span class="t-label">Link</span><input class="t-item" type="url" name="source_url" inputmode="url" autocomplete="off" placeholder="Paste a link to a recipe" value="${esc(r.source_url ?? "")}"></label>
-      <p class="t-label clay" data-fill-status hidden></p>
-      ${id ? `<label class="field"><span class="t-label">Recipe by</span><input class="t-item" name="source_notes" value="${esc(r.source_notes ?? "")}" placeholder="Optional"></label>` : `<p class="t-label own-head">Or type or paste in a recipe</p>`}
 
       <div class="two">
         <label class="field"><span class="t-label">Serves</span><input class="t-item" name="servings" inputmode="numeric" value="${esc(r.servings ?? "")}" placeholder="4"></label>
@@ -134,46 +138,52 @@ export async function editView(id, app, draft = null) {
     F.newtag.value = ""; keep();
   });
 
-  // ---- photo: one box for the dish photo or a photo of a recipe (B-142) ----
-  // Tap or click the box to choose, drag one onto it, hold and paste (phone) or ⌘V anywhere (computer).
-  // One photo becomes the dish photo, with "Read the recipe from this photo" under it.
-  // Two or three at once are pages of a recipe: they're read right away.
-  let photo = r.image_url || "", uploading = false, lastFile = null;
-  const box = $(".photo-box", app), photoStatus = $("[data-photo-status]", app), rm = $('[data-act="rm-photo"]', app), readBtn = $('[data-act="read-photo"]', app);
+  // ---- dish photo (B-142): tap or click to take or choose one, drag one on, hold and Paste (phone) or ⌘V (computer) ----
+  let photo = r.image_url || "", uploading = false;
+  const box = $(".photo-box", app), photoStatus = $("[data-photo-status]", app), rm = $('[data-act="rm-photo"]', app);
   const fileInput = $("[data-file]", app), catcher = $(".paste-catch", app);
   const status = (msg, bad) => { photoStatus.textContent = msg; photoStatus.classList.toggle("clay", !!bad); };
   const showPhoto = () => {
     box.classList.toggle("empty", !photo);
     box.style.backgroundImage = photo ? `url("${photo.replace(/["\\]/g, encodeURIComponent)}")` : "";
-    rm.hidden = !photo; readBtn.hidden = !(photo && lastFile);
+    rm.hidden = !photo;
   };
   const isPhoto = f => f && (f.type.startsWith("image/") || /\.(heic|heif|jpe?g|png|webp|gif)$/i.test(f.name || ""));
   const usePhoto = async file => {
     if (!isPhoto(file)) return status("That isn’t a photo.", true);
     uploading = true; status("Uploading…");
-    try { photo = await data.uploadPhoto(file); lastFile = file; status(""); showPhoto(); keep(); }
+    try { photo = await data.uploadPhoto(file); status(""); showPhoto(); keep(); }
     catch (ex) { console.error(ex); status(ex.message || "Couldn’t upload. Try again.", true); }
     uploading = false;
   };
-  const readPhotos = async files => {
-    say(fillStatus, "");
-    const done = busy(`Reading ${files.length > 1 ? `${files.length} pages` : "the recipe"}… about half a minute`);
-    try { const { draft: d } = await data.recipeFromPhotos(files); await done(); await refill(d); }
-    catch (err) { await done(); console.error(err); say(fillStatus, err.message || "Couldn’t read that photo."); }
-  };
-  const useFiles = files => {
-    files = files.filter(isPhoto).slice(0, 3);
-    if (!files.length) return status("That isn’t a photo.", true);
-    if (files.length > 1) return readPhotos(files);
-    return usePhoto(files[0]);
-  };
+  const useFiles = files => { const f = files.find(isPhoto); return f ? usePhoto(f) : status("That isn’t a photo.", true); };
   fileInput.onchange = e => { const files = [...e.target.files]; e.target.value = ""; if (files.length) useFiles(files); };
-  readBtn.onclick = () => { const f = lastFile; photo = ""; lastFile = null; showPhoto(); keep(); readPhotos([f]); };   // a recipe page isn't the dish photo
-  rm.onclick = () => { photo = ""; lastFile = null; showPhoto(); keep(); };
-  box.onclick = e => { if (e.target !== catcher) fileInput.click(); };
-  box.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } };
-  // hold on a phone: a hidden paste target sits under the finger, so the phone's menu offers Paste
-  box.addEventListener("contextmenu", () => catcher.focus());
+  rm.onclick = () => { photo = ""; showPhoto(); keep(); };
+  // a tap opens the phone's own menu (Photo Library / Take Photo / Choose File).
+  // On a phone the box holds an editable layer with no keyboard, so holding it brings up Paste.
+  box.onclick = () => { catcher.blur(); fileInput.click(); };
+  box.onkeydown = e => { if (e.target === box && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); fileInput.click(); } };
+  catcher.addEventListener("input", () => { catcher.textContent = ""; });   // only photos go in here
+
+  // ---- scan a recipe: 1 to 3 photos of a recipe are read and fill in the form; "Add another page" reads one more ----
+  const scanInput = $("[data-scan]", app);
+  let adding = false;
+  const scan = async files => {
+    files = files.filter(isPhoto).slice(0, 3);
+    if (!files.length) return say(fillStatus, "That isn’t a photo.");
+    say(fillStatus, "");
+    const done = busy("Reading the recipe…");
+    try {
+      const { draft: d } = await data.recipeFromPhotos(files); await done();
+      await refill({ ...(adding ? addPage(current(), d) : d), _scanned: true });
+    } catch (err) { await done(); console.error(err); say(fillStatus, err.message || "Couldn’t read that photo."); }
+  };
+  if (scanInput) {
+    $('[data-act="scan"]', app).onclick = () => { adding = false; scanInput.click(); };
+    const more = $('[data-act="add-page"]', app);
+    if (more) more.onclick = () => { adding = true; scanInput.click(); };
+    scanInput.onchange = e => { const files = [...e.target.files]; e.target.value = ""; if (files.length) scan(files); };
+  }
   // drag a photo from the desktop or another window onto the box
   let depth = 0;
   box.addEventListener("dragenter", e => { e.preventDefault(); depth++; box.classList.add("dragging"); });
@@ -194,7 +204,7 @@ export async function editView(id, app, draft = null) {
     if (!document.body.contains(form)) { document.removeEventListener("paste", onPaste); return; }
     const items = [...(e.clipboardData?.items || [])].filter(i => i.kind === "file" && i.type.startsWith("image/")).map(i => i.getAsFile()).filter(Boolean);
     const all = items.length ? items : [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
-    if (all.length) { e.preventDefault(); catcher.value = ""; useFiles(all); }
+    if (all.length) { e.preventDefault(); catcher.textContent = ""; useFiles(all); }
     else if (e.target === catcher) { e.preventDefault(); status("No photo copied. Copy a photo, then hold here and tap Paste.", true); }
   };
   document.addEventListener("paste", onPaste);
@@ -262,6 +272,23 @@ export async function editView(id, app, draft = null) {
     try { const newId = await data.saveRecipe(current()); clearTimeout(timer); if (!id) clearDraft(); toast("Saved."); location.hash = `#/recipe/${encodeURIComponent(newId)}`; }
     catch (ex) { console.error(ex); err.textContent = "Couldn’t save. " + (ex.message || "Try again."); btn.disabled = false; }
   });
+}
+
+// Another page of the same recipe: keep what's there, add what's new, fill what's empty.
+function addPage(cur, d) {
+  const key = s => String(s || "").trim().toLowerCase();
+  const ings = cur.ingredients.filter(g => g && g.name);
+  const have = new Set(ings.map(g => key(g.name)));
+  const steps = cur.steps.filter(s => s.trim()), seen = new Set(steps.map(key));
+  return {
+    ...cur,
+    title: cur.title.trim() ? cur.title : d.title,
+    servings: cur.servings || d.servings, total_minutes: cur.total_minutes || d.total_minutes,
+    notes: cur.notes.trim() ? cur.notes : d.notes, source_notes: cur.source_notes || d.source_notes,
+    tags: [...new Set([...(cur.tags || []), ...(d.tags || [])])],
+    ingredients: [...ings, ...(d.ingredients || []).filter(g => g && g.name && !have.has(key(g.name)))],
+    steps: [...steps, ...(d.steps || []).filter(s => s && !seen.has(key(s)))],
+  };
 }
 
 // Dims the screen with a stirring whisk until done() is called (B-42).
