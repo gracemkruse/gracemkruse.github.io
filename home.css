@@ -478,6 +478,11 @@ p {
     position: absolute;
     top: 0; left: 0; bottom: 0; right: 0;
   }
+  /* App-icon tiles (MDCalc) sit smaller than photo tiles; hover still fills the tile */
+  .project-image.project-icon {
+    width: 50%;
+    height: 50%;
+  }
   .overlay {
     position: absolute;
     top: 0;
