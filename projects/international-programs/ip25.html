@@ -1,11 +1,12 @@
-<html lang="en"><head><script type="text/javascript" src="/___vscode_livepreview_injected_script"></script>
+<!DOCTYPE html>
+<html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Internation Programs Marketing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Besley:ital,wght@0,400..900;1,400..900&amp;family=Roboto+Flex:opsz,wght@8..144,100..1000&amp;family=Roboto+Serif:ital,opsz,wght@0,8..144,100..900;1,8..144,100..900&amp;family=Roboto:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;600;700&display=swap" rel="stylesheet">
   <link href="../shared-styles.css" rel="stylesheet">
   <style>
     /* Gallery slideshow styles */
@@ -113,7 +114,7 @@
   </div>
   <footer>
     <img src="img/bluelogo.png" alt="Small Logo">
-    Grace Kruse 2025
+    Grace Kruse 2026
   </footer>
 
   <!-- Image Modal -->
@@ -151,4 +152,16 @@
     showSlide(0);
   </script>
 
+  <script>
+    // Keep content clear of the fixed title block
+    function updateTitleBlockHeight() {
+      const titleBlock = document.querySelector('.title-block');
+      if (titleBlock && window.innerWidth > 768) {
+        document.documentElement.style.setProperty('--title-block-height', titleBlock.offsetHeight + 'px');
+      }
+    }
+    updateTitleBlockHeight();
+    window.addEventListener('resize', updateTitleBlockHeight);
+    window.addEventListener('load', updateTitleBlockHeight);
+  </script>
 </body></html>

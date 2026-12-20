@@ -98,8 +98,15 @@ html::-webkit-scrollbar {
   background: #021f7a;
 }
 
+/* Site-wide type: Besley for titles and headings, Plus Jakarta Sans
+   Light (300) for all body text. Every project page loads the font. */
+:root {
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--sans);
+  font-weight: 300;
   color: #0232A1;
   cursor: default;
   overflow-x: hidden;
@@ -479,9 +486,9 @@ header a:hover {
 }
 
 .title-right p {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--sans);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 300;
   color: #0232A1;
   line-height: 1.8;
   margin: 0;
@@ -556,9 +563,10 @@ h1 {
 }
 
 .role-tag {
-  font-family: 'Neue Haas Grotesk Text Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--sans);
   font-size: 9px;
   font-weight: 500;
+  letter-spacing: 0.04em;
   color: #0232A1;
   background-color: transparent;
   border: 1px solid #0232A1;
@@ -710,11 +718,11 @@ h1 {
 }
 
 .image-caption {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--sans);
   font-size: 10px;
   color: #0232A1;
   margin-top: 8px;
-  font-weight: 400;
+  font-weight: 300;
   line-height: 1.4;
 }
 
@@ -768,9 +776,9 @@ h1 {
 }
 
 .text-section p {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--sans);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 300;
   color: #0232A1;
   line-height: 1.8;
   margin-bottom: 16px;

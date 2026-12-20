@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,17 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Besley:ital,wght@0,400..900;1,400..900&family=Roboto+Flex:opsz,wght@8..144,100..1000&family=Roboto+Serif:ital,opsz,wght@0,8..144,100..900;1,8..144,100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" sizes="16x16" href="../../projects/ladyg/img/bsqladyg.png">
   <link rel="icon" type="image/png" sizes="32x32" href="../../projects/ladyg/img/bsqladyg.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../../projects/ladyg/img/bsqladyg.png">
   <link href="../shared-styles.css" rel="stylesheet">
   <style>
-    /* Override role-tag to be uppercase and smaller */
-    .role-tag {
-      text-transform: uppercase;
-      font-size: 9px;
-    }
 
     /* Fun animations */
     @keyframes shiftUp {
@@ -51,8 +47,8 @@
     .accordion-container {
       width: 75%;
       margin: 0 auto;
-      margin-top: max(230px, calc(var(--title-block-height, 200px) + 54px));
-      margin-bottom: 40px;
+      margin-top: calc(var(--title-block-height, 200px) + 30px);
+      margin-bottom: 0;
     }
 
     .accordion-section {
@@ -60,8 +56,9 @@
       position: relative;
     }
 
-    .accordion-section:first-child {
-      border-top: 1px solid #0232A1;
+    /* The title-block and footer rules already draw the outer lines */
+    .accordion-section:last-child {
+      border-bottom: none;
     }
 
     .accordion-header {
@@ -101,7 +98,7 @@
     }
 
     .accordion-icon {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 20px;
       color: #0232A1;
       font-weight: 300;
@@ -172,11 +169,11 @@
     }
 
     .accordion-image-caption {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 10px;
       color: #0232A1;
       margin-top: 8px;
-      font-weight: 400;
+      font-weight: 300;
       line-height: 1.4;
     }
 
@@ -186,9 +183,9 @@
     }
 
     .accordion-text p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.8;
       margin: 0 0 16px 0;
@@ -278,9 +275,9 @@
     }
 
     .card-type-text p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.8;
       margin: 0;
@@ -303,9 +300,9 @@
     }
 
     .bloopers-text-columns p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.8;
       margin: 0;
@@ -356,9 +353,9 @@
     }
 
     .branding-text p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.8;
       margin: 0;
@@ -406,9 +403,9 @@
     }
 
     .dont-item-expanded p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 11px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.6;
       margin: 0;
@@ -443,9 +440,9 @@
     }
 
     .dont-item p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 11px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.6;
       margin: 0;
@@ -901,7 +898,7 @@
 
   <footer>
     <img src="img/bluelogo.png" alt="Small Logo">
-    Grace Kruse 2025
+    Grace Kruse 2026
   </footer>
 
   <!-- Image Modal -->
@@ -909,7 +906,6 @@
     <img src="" alt="Expanded view">
   </div>
 
-  <script src="../../pagejs.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function() {
       // Update title block height for proper content spacing
@@ -943,7 +939,7 @@
               // Get the title block height to account for fixed header
               const titleBlock = document.querySelector('.title-block');
               const titleBlockHeight = titleBlock ? titleBlock.offsetHeight : 200;
-              const headerOffset = titleBlockHeight + 54; // Title block height + buffer
+              const headerOffset = titleBlockHeight + 30; // Title block height + fixed header
 
               const sectionTop = section.getBoundingClientRect().top;
               const offsetPosition = sectionTop + window.pageYOffset - headerOffset;
