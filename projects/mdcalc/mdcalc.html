@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MDCalc | Grace Kruse</title>
+  <meta name="description" content="A product design exercise: redesigning MDCalc's mobile flow from a suspected diagnosis to an actionable score.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Besley:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../projects/ladyg/img/bsqladyg.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../projects/ladyg/img/bsqladyg.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../../projects/ladyg/img/bsqladyg.png">
+  <link href="../shared-styles.css" rel="stylesheet">
+  <style>
+    /* MDCalc case study. Same frame as Helix (shared-styles.css), with
+       Plus Jakarta Sans in place of Inter for sans-serif text. */
+    :root {
+      --blue: #0232A1;
+      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body { font-family: var(--sans); }
+
+    .title-right p { font-family: var(--sans); }
+    .role-tag { font-family: var(--sans); font-weight: 500; letter-spacing: 0.04em; }
+
+    /* Hero: four redesigned screens, full content width, no column line */
+    .hero {
+      width: 75%;
+      margin: calc(var(--title-block-height, 250px) + 30px) auto 0;
+      padding: 64px 24px 72px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+      border-bottom: 1px solid var(--blue);
+    }
+
+    .phone {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 12% / 5.5%;
+      box-shadow: 0 10px 30px rgba(2, 50, 161, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .phone:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 36px rgba(2, 50, 161, 0.16), 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Sections: images 2/3, text 1/3, one continuous vertical line */
+    .two-column-layout {
+      margin-top: 0;
+      flex-direction: column;
+      gap: 0;
+      position: relative;
+    }
+
+    .two-column-layout::after {
+      content: '';
+      position: absolute;
+      left: 66.67%;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background-color: var(--blue);
+      z-index: 1;
+      animation: none;
+    }
+
+    .content-section {
+      display: flex;
+      width: 100%;
+      border-bottom: 1px solid var(--blue);
+      position: relative;
+    }
+
+    /* footer::before already draws the full-width line */
+    .content-section:last-child { border-bottom: none; }
+
+    .section-images {
+      width: 66.67%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .section-text {
+      width: 33.33%;
+      padding: 40px 32px;
+    }
+
+    .section-text h2 {
+      font-family: 'Besley', serif;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--blue);
+      margin: 0 0 16px;
+    }
+
+    .section-text p {
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.8;
+      color: var(--blue);
+      margin: 0 0 16px;
+    }
+
+    .section-text p:last-child { margin-bottom: 0; }
+
+    .section-text .lead {
+      display: block;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    .section-text .note {
+      font-size: 10px;
+      opacity: 0.75;
+      line-height: 1.7;
+    }
+
+    /* A cell inside the image column: small label, then content */
+    .cell {
+      padding: 20px 20px 32px;
+    }
+
+    .cell + .cell { border-top: 1px solid var(--blue); }
+
+    .cell-label {
+      font-family: var(--sans);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--blue);
+      margin: 0 0 24px;
+    }
+
+    .cell img.flat {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: pointer;
+    }
+
+    /* The current app: three old screens */
+    .screens {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 32px;
+      padding: 0 40px;
+    }
+
+    /* Design principles and KPIs: ruled grids */
+    .rules {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-bottom: 1px solid var(--blue);
+    }
+
+    .rules.kpis {
+      grid-template-columns: repeat(2, 1fr);
+      border-bottom: none;
+      height: 100%;
+    }
+
+    .rule-item {
+      padding: 28px 24px 32px;
+    }
+
+    .rules .rule-item + .rule-item { border-left: 1px solid var(--blue); }
+
+    .rules.kpis .rule-item { border-left: none; }
+    .rules.kpis .rule-item:nth-child(even) { border-left: 1px solid var(--blue); }
+    .rules.kpis .rule-item:nth-child(n+3) { border-top: 1px solid var(--blue); }
+
+    .rule-num {
+      font-family: var(--sans);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 14px;
+    }
+
+    .rule-text {
+      font-family: var(--sans);
+      font-size: 12px;
+      line-height: 1.8;
+      color: var(--blue);
+    }
+
+    /* Before / after sliders */
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      padding: 0 16px;
+    }
+
+    .compare-wrap { text-align: center; }
+
+    .compare {
+      --pos: 50%;
+      position: relative;
+      overflow: hidden;
+      border-radius: 12% / 5.5%;
+      aspect-ratio: 720 / 1561;
+      box-shadow: 0 10px 30px rgba(2, 50, 161, 0.12), 0 2px 6px rgba(0, 0, 0, 0.08);
+      touch-action: pan-y;
+      user-select: none;
+      cursor: ew-resize;
+    }
+
+    .compare img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      pointer-events: none;
+    }
+
+    .compare .before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+
+    .compare .divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: var(--pos);
+      width: 2px;
+      margin-left: -1px;
+      background: #fff;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.25);
+      pointer-events: none;
+    }
+
+    .compare .handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 30px;
+      height: 30px;
+      margin: -15px 0 0 -15px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 600 12px/1 var(--sans);
+      color: #222;
+    }
+
+    .compare .chip {
+      position: absolute;
+      bottom: 6%;
+      padding: 4px 9px;
+      border-radius: 20px;
+      font: 600 9px/1 var(--sans);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      pointer-events: none;
+    }
+
+    .compare .chip.b { left: 6%; background: rgba(0, 0, 0, 0.62); color: #fff; }
+    .compare .chip.a { right: 6%; background: #fff; color: #222; }
+
+    .compare input[type="range"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: ew-resize;
+    }
+
+    .compare input[type="range"]:focus-visible + .divider .handle {
+      outline: 2px solid var(--blue);
+      outline-offset: 2px;
+    }
+
+    .compare-label {
+      margin-top: 18px;
+      font: 600 9px/1 var(--sans);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--blue);
+    }
+
+    /* Tablet: match shared-styles widths */
+    @media (max-width: 1024px) and (min-width: 769px) {
+      .hero { width: 85%; }
+    }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      .hero {
+        width: 100%;
+        margin-top: 0;
+        padding: 32px 20px;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 20px;
+      }
+
+      .two-column-layout { width: 100%; }
+      .two-column-layout::after { display: none; }
+
+      .content-section { flex-direction: column-reverse; }
+
+      .section-images,
+      .section-text { width: 100%; }
+
+      .section-text { padding: 32px 20px 8px; }
+      .section-text p { font-size: 13px; }
+      .section-text h2 { font-size: 16px; }
+
+      .cell { padding: 20px 20px 28px; }
+      .screens { padding: 0; gap: 14px; }
+      .sliders { grid-template-columns: 1fr; max-width: 240px; margin: 0 auto; padding: 0; gap: 32px; }
+
+      .rules { grid-template-columns: 1fr; }
+      .rules .rule-item + .rule-item { border-left: none; border-top: 1px solid var(--blue); }
+      .rules.kpis { grid-template-columns: 1fr; }
+      .rules.kpis .rule-item:nth-child(even) { border-left: none; }
+      .rules.kpis .rule-item + .rule-item { border-top: 1px solid var(--blue); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .phone, .phone:hover { transition: none; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <div><a href="../../index.html">← back to overview</a></div>
+      <div><a href="https://www.linkedin.com/in/gracekruse" target="_blank" rel="noopener noreferrer">Contact</a></div>
+    </div>
+  </header>
+
+  <div class="title-block">
+    <div class="title-content">
+      <div class="title-left">
+        <h1>MDCalc</h1>
+        <div class="subtitle">Product Design Exercise | Aug 2026</div>
+        <div class="subtitle2 roles">
+          <span class="role-tag">Product Design</span>
+          <span class="role-tag">UX Strategy</span>
+          <span class="role-tag">Mobile (iOS + Android)</span>
+        </div>
+      </div>
+      <div class="title-right">
+        <p>MDCalc is used by hundreds of thousands of clinicians a month, often at the point of care. With 850+ tools, trust isn’t the hard part. Finding the right tool and getting to a result fast is. In this design exercise, I redesigned the mobile flow from a suspected diagnosis to an actionable score.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hero: the redesign -->
+  <div class="hero">
+    <img class="phone zoom" src="img/new-search.jpg" alt="Redesigned search: typing 'Pul' suggests pulmonary embolism and related conditions">
+    <img class="phone zoom" src="img/new-results.jpg" alt="Redesigned results: calculators for pulmonary embolism ranked by relevance">
+    <img class="phone zoom" src="img/new-filled.jpg" alt="Redesigned Wells' Score calculator with one-tap inputs and a live score pinned to the bottom">
+    <img class="phone zoom" src="img/new-extra.jpg" alt="Redesigned calculator with the evidence panel expanded: why, when, and pros and cons">
+  </div>
+
+  <div class="two-column-layout">
+
+    <!-- 01 The Scenario -->
+    <section class="content-section">
+      <div class="section-images">
+        <div class="cell">
+          <p class="cell-label">User journey</p>
+          <img class="flat zoom" src="img/journey.png" alt="User journey for a first-time clinician across Discovery, Usage and Next Steps, with an experience curve, barriers and opportunities">
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>The Scenario</h2>
+        <p>Margaret is an internist and suspects her patient has a pulmonary embolism. Before ordering a CT, she needs to know how likely it really is.</p>
+        <p>She understands the condition, but not the exact name of the calculator.</p>
+        <p class="note">Constraints: One design for iOS and Android · MDCalc’s existing brand colors and type</p>
+      </div>
+    </section>
+
+    <!-- 02 The Problem -->
+    <section class="content-section">
+      <div class="section-images">
+        <div class="cell">
+          <p class="cell-label">The current app</p>
+          <div class="screens">
+            <img class="phone zoom" src="img/old-home.jpg" alt="Current MDCalc home screen with Popular, New, Favorites and A–Z tabs">
+            <img class="phone zoom" src="img/old-explore.jpg" alt="Current MDCalc Explore screen">
+            <img class="phone zoom" src="img/old-nextsteps.jpg" alt="Current MDCalc next steps shown as long paragraphs">
+          </div>
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>The Problem</h2>
+        <p><span class="lead">Too many ways in</span>Popular, New, Favorites, A–Z, Explore, or search? Every option assumes you already know the calculator’s name.</p>
+        <p><span class="lead">Paragraphs, not steps</span>Instructions and next steps arrive as long text, pushing the answer further away.</p>
+        <p><span class="lead">Shifting hierarchy</span>Lists, cards, and tabs change from screen to screen, so even repeat users need to re-read.</p>
+      </div>
+    </section>
+
+    <!-- 03 Design Principles -->
+    <section class="content-section">
+      <div class="section-images">
+        <div class="rules">
+          <div class="rule-item">
+            <div class="rule-num">01</div>
+            <div class="rule-text">Reduce information on screens while maintaining trust</div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-num">02</div>
+            <div class="rule-text">Make on-screen information concise and glanceable</div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-num">03</div>
+            <div class="rule-text">Keep design consistency and hierarchy throughout the app</div>
+          </div>
+        </div>
+        <div class="cell">
+          <p class="cell-label">Components — one system across every screen</p>
+          <img class="flat zoom" src="img/components.png" alt="Redesign components: bottom navigation states, search fields, headers, answer chips and list rows">
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>Design Principles</h2>
+        <p>Clinicians don’t want less information. They want the right information first.</p>
+        <p>With no user data, I set three rules for every screen, along with one guardrail: don’t change the mental model clinicians already have.</p>
+      </div>
+    </section>
+
+    <!-- 04 The Redesign -->
+    <section class="content-section">
+      <div class="section-images">
+        <div class="cell">
+          <p class="cell-label">Before / after — drag to compare</p>
+          <div class="sliders">
+            <div class="compare-wrap">
+              <div class="compare">
+                <img src="img/new-results.jpg" alt="After: ranked results for pulmonary embolism">
+                <img class="before" src="img/old-search.jpg" alt="Before: current search results for pulmonary embolism">
+                <input type="range" min="0" max="100" value="50" aria-label="Compare before and after: Find">
+                <div class="divider"><span class="handle" aria-hidden="true">‹ ›</span></div>
+                <span class="chip b">Before</span><span class="chip a">After</span>
+              </div>
+              <div class="compare-label">Find</div>
+            </div>
+            <div class="compare-wrap">
+              <div class="compare">
+                <img src="img/new-filled.jpg" alt="After: Wells' Score with one-tap inputs and a pinned live score">
+                <img class="before" src="img/old-calc.jpg" alt="Before: current Wells' Score calculator">
+                <input type="range" min="0" max="100" value="50" aria-label="Compare before and after: Calculate">
+                <div class="divider"><span class="handle" aria-hidden="true">‹ ›</span></div>
+                <span class="chip b">Before</span><span class="chip a">After</span>
+              </div>
+              <div class="compare-label">Calculate</div>
+            </div>
+            <div class="compare-wrap">
+              <div class="compare">
+                <img src="img/new-extra.jpg" alt="After: evidence in an expandable panel">
+                <img class="before" src="img/old-whentouse.jpg" alt="Before: 'When to Use' text above the calculator inputs">
+                <input type="range" min="0" max="100" value="50" aria-label="Compare before and after: Evidence">
+                <div class="divider"><span class="handle" aria-hidden="true">‹ ›</span></div>
+                <span class="chip b">Before</span><span class="chip a">After</span>
+              </div>
+              <div class="compare-label">Evidence</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>The Redesign</h2>
+        <p><span class="lead">Find by condition</span>Search matches symptoms and conditions, then ranks every relevant tool with a one-line summary.</p>
+        <p><span class="lead">Glance, then tap</span>Large one-tap inputs and a live score pinned to the bottom. No scrolling back, no submit step.</p>
+        <p><span class="lead">Evidence on demand</span>Context sits in an expandable panel instead of above the inputs: one extra tap for those who want it, a faster screen for everyone else.</p>
+      </div>
+    </section>
+
+    <!-- 05 Measuring Success -->
+    <section class="content-section">
+      <div class="section-images">
+        <div class="rules kpis">
+          <div class="rule-item">
+            <div class="rule-num">01</div>
+            <div class="rule-text">Decrease time to calculator</div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-num">02</div>
+            <div class="rule-text">Decrease time on the home screen without a tap</div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-num">03</div>
+            <div class="rule-text">Reduce taps and back-to-start actions</div>
+          </div>
+          <div class="rule-item">
+            <div class="rule-num">04</div>
+            <div class="rule-text">Increase app traffic</div>
+          </div>
+        </div>
+      </div>
+      <div class="section-text">
+        <h2>Measuring Success</h2>
+        <p>Four KPIs would show whether clinicians get to a result faster. I’d validate the design with timed usability tests on the PE scenario, comparing the old flow to the new one.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>
+    <img src="../helix/img/bluelogo.png" alt="Small Logo">
+    Grace Kruse 2026
+  </footer>
+
+  <div class="image-modal" id="imageModal">
+    <img src="" alt="Expanded view">
+  </div>
+
+  <script>
+    // Keep content clear of the fixed title block
+    function updateTitleBlockHeight() {
+      const titleBlock = document.querySelector('.title-block');
+      if (titleBlock && window.innerWidth > 768) {
+        document.documentElement.style.setProperty('--title-block-height', titleBlock.offsetHeight + 'px');
+      }
+    }
+    updateTitleBlockHeight();
+    window.addEventListener('resize', updateTitleBlockHeight);
+    window.addEventListener('load', updateTitleBlockHeight);
+
+    // Before / after sliders
+    document.querySelectorAll('.compare').forEach((el) => {
+      const range = el.querySelector('input[type="range"]');
+      const set = (v) => el.style.setProperty('--pos', v + '%');
+      range.addEventListener('input', () => set(range.value));
+      set(range.value);
+    });
+
+    // Image modal with arrow-key navigation
+    const modal = document.getElementById('imageModal');
+    const modalImg = modal.querySelector('img');
+    const images = Array.from(document.querySelectorAll('img.zoom'));
+    let current = -1;
+
+    function showImage(i) {
+      if (i < 0 || i >= images.length) return;
+      current = i;
+      modalImg.src = images[i].src;
+      modalImg.alt = images[i].alt;
+      modal.classList.add('active');
+    }
+
+    function closeModal() {
+      modal.classList.remove('active');
+      current = -1;
+    }
+
+    images.forEach((img, i) => img.addEventListener('click', () => showImage(i)));
+    modal.addEventListener('click', closeModal);
+
+    document.addEventListener('keydown', (e) => {
+      if (!modal.classList.contains('active')) return;
+      if (e.key === 'Escape') closeModal();
+      else if (e.key === 'ArrowRight') { e.preventDefault(); showImage((current + 1) % images.length); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); showImage((current - 1 + images.length) % images.length); }
+    });
+  </script>
+</body>
+</html>
