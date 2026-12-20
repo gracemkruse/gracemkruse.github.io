@@ -199,42 +199,6 @@
     <img src="" alt="Expanded view">
   </div>
 
-  <script>
-    // Image modal functionality
-    const modal = document.getElementById('imageModal');
-    const modalImg = modal.querySelector('img');
-    const images = document.querySelectorAll('.photo-grid img');
-
-    images.forEach(img => {
-      img.addEventListener('click', function() {
-        modal.classList.add('active');
-        modalImg.src = this.src;
-        modalImg.alt = this.alt;
-      });
-    });
-
-    modal.addEventListener('click', function() {
-      modal.classList.remove('active');
-    });
-
-    // Close modal on escape key
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') {
-        modal.classList.remove('active');
-      }
-    });
-  </script>
-  <script>
-    // Keep content clear of the fixed title block
-    function updateTitleBlockHeight() {
-      const titleBlock = document.querySelector('.title-block');
-      if (titleBlock && window.innerWidth > 768) {
-        document.documentElement.style.setProperty('--title-block-height', titleBlock.offsetHeight + 'px');
-      }
-    }
-    updateTitleBlockHeight();
-    window.addEventListener('resize', updateTitleBlockHeight);
-    window.addEventListener('load', updateTitleBlockHeight);
-  </script>
+  <script src="/projects/shared.js"></script>
 </body>
 </html>

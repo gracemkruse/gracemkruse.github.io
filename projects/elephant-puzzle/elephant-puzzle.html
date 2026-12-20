@@ -192,7 +192,7 @@
     .section-text h2 {
       font-family: 'Besley', serif;
       font-size: 14px;
-      font-weight: 200;
+      font-weight: 400;
       color: #0232A1;
       margin-bottom: 12px;
       margin-top: 0;
@@ -400,46 +400,5 @@
     <img src="" alt="Expanded view">
   </div>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      // Update title block height for proper content spacing
-      function updateTitleBlockHeight() {
-        const titleBlock = document.querySelector('.title-block');
-        if (titleBlock && window.innerWidth > 768) {
-          const height = titleBlock.offsetHeight;
-          document.documentElement.style.setProperty('--title-block-height', height + 'px');
-        }
-      }
-
-      // Run on load and resize
-      updateTitleBlockHeight();
-      window.addEventListener('resize', updateTitleBlockHeight);
-
-      // Image modal functionality
-      const modal = document.getElementById('imageModal');
-      const modalImg = modal.querySelector('img');
-      const images = document.querySelectorAll('.image-item img');
-
-      images.forEach((img, index) => {
-        img.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          modal.classList.add('active');
-          modalImg.src = this.src;
-          modalImg.alt = this.alt;
-        });
-      });
-
-      modal.addEventListener('click', function() {
-        modal.classList.remove('active');
-      });
-
-      // Close modal on escape key
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          modal.classList.remove('active');
-        }
-      });
-    });
-  </script>
+  <script src="/projects/shared.js"></script>
 </body></html>

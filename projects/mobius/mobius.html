@@ -86,8 +86,8 @@
 
     .accordion-header h2 {
       font-family: 'Besley', serif;
-      font-size: 16px;
-      font-weight: 200;
+      font-size: 14px;
+      font-weight: 400;
       color: #0232A1;
       margin: 0;
       transition: color 0.3s ease;
@@ -191,16 +191,16 @@
       margin: 0 0 16px 0;
     }
 
-    .accordion-text h4 {
+    .accordion-text h3 {
       font-family: 'Besley', serif;
       font-size: 14px;
-      font-weight: 200;
+      font-weight: 400;
       color: #0232A1;
       margin-bottom: 12px;
       margin-top: 24px;
     }
 
-    .accordion-text h4:first-child {
+    .accordion-text h3:first-child {
       margin-top: 0;
     }
 
@@ -257,10 +257,10 @@
       flex-direction: column;
     }
 
-    .room-text h4 {
+    .room-text h3 {
       font-family: 'Besley', serif;
       font-size: 14px;
-      font-weight: 200;
+      font-weight: 400;
       color: #0232A1;
       margin: 0 0 12px 0;
     }
@@ -292,7 +292,7 @@
       }
 
       .accordion-header h2 {
-        font-size: 15px;
+        font-size: 16px;
       }
 
       .accordion-inner {
@@ -320,7 +320,7 @@
         flex: 1 1 100%;
       }
 
-      .room-text h4 {
+      .room-text h3 {
         font-size: 15px;
         margin-top: 12px;
       }
@@ -336,7 +336,7 @@
       }
 
       .accordion-header h2 {
-        font-size: 14px;
+        font-size: 16px;
       }
 
       .accordion-inner {
@@ -389,7 +389,7 @@
               <div class="accordion-image-caption">Ambiguity room - fluid intelligence test</div>
             </div>
             <div class="room-text">
-              <h4>Ambiguity</h4>
+              <h3>Ambiguity</h3>
               <p>The first puzzle is a fluid intelligence test. These were initially designed to level the playing field between international students and natives. There are no directions explaining the puzzle. The visitor must complete the puzzle to continue. Throughout the Ambiguity room, there will be no hint of whether the answer is right or wrong, starting off the experience with the stress of not knowing looming over their head.</p>
             </div>
           </div>
@@ -401,7 +401,7 @@
               <div class="accordion-image-caption">Opinions room - keeping everybody happy</div>
             </div>
             <div class="room-text">
-              <h4>Opinions</h4>
+              <h3>Opinions</h3>
               <p>The second puzzle is about trying to keep everybody happy, and the realization that its just not possible. When going through the Opinions, the guest will go through the experience of trying to order a meal for a family of eleven. Every person has some specific need and they must balance all of them. While they are in the room, they will receive periodic phone calls from actual people to make them feel like their decision is more than just a puzzle room. Once they have come to conclusion, they must place the order and rank who is most and least satisfied in the family.</p>
             </div>
           </div>
@@ -413,7 +413,7 @@
               <div class="accordion-image-caption">Options room - making choices</div>
             </div>
             <div class="room-text">
-              <h4>Options</h4>
+              <h3>Options</h3>
               <p>The third puzzle deals with having to choose. In Options, there are three different doors you can choose from, each with a different puzzles and riddles. All of them lead to the same place, but after one gets to be challenging, it is tempting to switch from one door to the next, which ends up wasting time.</p>
             </div>
           </div>
@@ -425,7 +425,7 @@
               <div class="accordion-image-caption">Standards room - confronting expectations</div>
             </div>
             <div class="room-text">
-              <h4>Standards</h4>
+              <h3>Standards</h3>
               <p>The final room of the escape room portion of the theme park causes the user to confront their own expectation as well as, those perceived to be set by others. In Standards, the guest must create a design out of triangles, and submit it once it meets their own expectations. They are told that they can only continue once a committee has reviewed their work and accept it as satisfactory.</p>
             </div>
           </div>
@@ -437,7 +437,7 @@
               <div class="accordion-image-caption">Relief room - letting go of control</div>
             </div>
             <div class="room-text">
-              <h4>Relief</h4>
+              <h3>Relief</h3>
               <p>Once the escape room is complete, the guest will enter an elevator and crack a code to reveal a quote saying, "Incredible change happens when you stop craving control." After completing the four anxiety filled rooms, they will realize that all the effort and stress put into completing the rooms may not have been necessary. The same is true of life. Although it is helpful to think and prepare, there is a certain kind of relief knowing that it is not always the best way to do something.</p>
             </div>
           </div>
@@ -449,7 +449,7 @@
               <div class="accordion-image-caption">Freedom room - the final reward</div>
             </div>
             <div class="room-text">
-              <h4>Freedom</h4>
+              <h3>Freedom</h3>
               <p>The final room of the experience is the reward. After going through five rooms working and controlling situations, the final room forces you to completely give up control. The final room is a roller coaster powered by air. It is designed to simulate the ocean with sounds, scents, and effects. Augmented reality jellyfish will be seen in the room, and the beauty and fluidity in their movement will be a calming visual for the guest. Although there will be things in the room creating a restful environment, they will not be able to enjoy it unless they let go, and enjoy the experience.</p>
             </div>
           </div>
@@ -553,158 +553,5 @@
     <img src="" alt="Expanded view">
   </div>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      // Update title block height for proper content spacing
-      function updateTitleBlockHeight() {
-        const titleBlock = document.querySelector('.title-block');
-        if (titleBlock && window.innerWidth > 768) {
-          const height = titleBlock.offsetHeight;
-          document.documentElement.style.setProperty('--title-block-height', height + 'px');
-        }
-      }
-
-      // Run on load and resize
-      updateTitleBlockHeight();
-      window.addEventListener('resize', updateTitleBlockHeight);
-
-      // Accordion functionality
-      const accordionHeaders = document.querySelectorAll('.accordion-header');
-
-    accordionHeaders.forEach(header => {
-      header.addEventListener('click', function() {
-        const section = this.parentElement;
-        const wasActive = section.classList.contains('active');
-
-        // Toggle current section
-        section.classList.toggle('active');
-
-        // Scroll to top of opened section
-        if (!wasActive) {
-          // Wait for animation to start, then scroll
-          setTimeout(() => {
-            // Get the title block height to account for fixed header
-            const titleBlock = document.querySelector('.title-block');
-            const titleBlockHeight = titleBlock ? titleBlock.offsetHeight : 200;
-            const headerOffset = titleBlockHeight + 30; // Title block height + fixed header
-
-            const sectionTop = section.getBoundingClientRect().top;
-            const offsetPosition = sectionTop + window.pageYOffset - headerOffset;
-
-            window.scrollTo({
-              top: offsetPosition,
-              behavior: 'smooth'
-            });
-          }, 100);
-        }
-
-        // Optional: Close other sections (comment out if you want multiple sections open)
-        // accordionHeaders.forEach(otherHeader => {
-        //   if (otherHeader !== header) {
-        //     otherHeader.parentElement.classList.remove('active');
-        //   }
-        // });
-      });
-    });
-
-    // Image modal functionality
-    const modal = document.getElementById('imageModal');
-    const modalImg = modal.querySelector('img');
-    const images = document.querySelectorAll('.accordion-image-item img, .room-image img');
-    let currentImageIndex = -1;
-
-    function showImage(index) {
-      if (index >= 0 && index < images.length) {
-        currentImageIndex = index;
-        modal.classList.add('active');
-        modalImg.src = images[index].src;
-        modalImg.alt = images[index].alt;
-      }
-    }
-
-    images.forEach((img, index) => {
-      img.addEventListener('click', function(e) {
-        e.stopPropagation(); // Prevent accordion toggle when clicking image
-        showImage(index);
-      });
-    });
-
-    modal.addEventListener('click', function() {
-      modal.classList.remove('active');
-      currentImageIndex = -1;
-    });
-
-    // Arrow key navigation and escape key
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') {
-        modal.classList.remove('active');
-        currentImageIndex = -1;
-      } else if (modal.classList.contains('active')) {
-        if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          const nextIndex = (currentImageIndex + 1) % images.length;
-          showImage(nextIndex);
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          const prevIndex = (currentImageIndex - 1 + images.length) % images.length;
-          showImage(prevIndex);
-        }
-      }
-    });
-
-    // Subtle parallax effect on images (desktop only)
-    if (window.innerWidth > 768) {
-      let ticking = false;
-
-      function updateParallax() {
-        const imageItems = document.querySelectorAll('.accordion-section.active .accordion-image-item');
-
-        imageItems.forEach((item, index) => {
-          const img = item.querySelector('img');
-          const rect = item.getBoundingClientRect();
-          const windowHeight = window.innerHeight;
-
-          // Only apply parallax if image is in viewport
-          if (rect.top < windowHeight && rect.bottom > 0) {
-            // Calculate how far through the viewport the image is (0 to 1)
-            const scrollProgress = (windowHeight - rect.top) / (windowHeight + rect.height);
-
-            // Subtle movement - max 20px, different speed for each image
-            const parallaxSpeed = 0.15 + (index * 0.05); // Varying speeds create depth
-            const translateY = (scrollProgress - 0.5) * 40 * parallaxSpeed;
-
-            // Apply transform (only if not hovering - hover has its own transform)
-            if (!img.matches(':hover')) {
-              img.style.transform = `translateY(${translateY}px)`;
-            }
-
-            item.classList.add('parallax-active');
-          }
-        });
-
-        ticking = false;
-      }
-
-      function requestParallaxUpdate() {
-        if (!ticking) {
-          window.requestAnimationFrame(updateParallax);
-          ticking = true;
-        }
-      }
-
-      // Update parallax on scroll
-      window.addEventListener('scroll', requestParallaxUpdate);
-
-      // Update parallax when accordion opens
-      accordionHeaders.forEach(header => {
-        header.addEventListener('click', function() {
-          setTimeout(updateParallax, 450); // After accordion animation
-        });
-      });
-
-      // Initial parallax update
-      updateParallax();
-    }
-    }); // End DOMContentLoaded
-  </script>
+  <script src="/projects/shared.js"></script>
 </body></html>
