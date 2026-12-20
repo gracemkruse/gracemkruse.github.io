@@ -7,7 +7,7 @@
   <meta name="description" content="A product design exercise: redesigning MDCalc's mobile flow from a suspected diagnosis to an actionable score.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Besley:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Besley:wght@400;500&family=Plus+Jakarta+Sans:wght@300;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" sizes="16x16" href="/projects/ladyg/img/bsqladyg.png">
   <link rel="icon" type="image/png" sizes="32x32" href="/projects/ladyg/img/bsqladyg.png">
   <link rel="apple-touch-icon" sizes="180x180" href="/projects/ladyg/img/bsqladyg.png">
@@ -20,9 +20,10 @@
       --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
 
-    body { font-family: var(--sans); }
+    /* Light (300) is the default sans weight on this page */
+    body { font-family: var(--sans); font-weight: 300; }
 
-    .title-right p { font-family: var(--sans); }
+    .title-right p { font-family: var(--sans); font-weight: 300; }
     .role-tag { font-family: var(--sans); font-weight: 500; letter-spacing: 0.04em; }
 
     /* Hero: four redesigned screens, full content width, no column line */
@@ -102,6 +103,7 @@
 
     .section-text p {
       font-family: var(--sans);
+      font-weight: 300;
       font-size: 12px;
       line-height: 1.8;
       color: var(--blue);
@@ -188,6 +190,7 @@
 
     .rule-text {
       font-family: var(--sans);
+      font-weight: 300;
       font-size: 12px;
       line-height: 1.8;
       color: var(--blue);
