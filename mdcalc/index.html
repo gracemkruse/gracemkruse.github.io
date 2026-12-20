@@ -13,18 +13,11 @@
   <link rel="apple-touch-icon" sizes="180x180" href="/projects/ladyg/img/bsqladyg.png">
   <link href="/projects/shared-styles.css" rel="stylesheet">
   <style>
-    /* MDCalc case study. Same frame as Helix (shared-styles.css), with
-       Plus Jakarta Sans in place of Inter for sans-serif text. */
+    /* MDCalc case study. Header, fonts (--sans) and body weight come
+       from shared-styles.css, the same as every project page. */
     :root {
       --blue: #0232A1;
-      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     }
-
-    /* Light (300) is the default sans weight on this page */
-    body { font-family: var(--sans); font-weight: 300; }
-
-    .title-right p { font-family: var(--sans); font-weight: 300; }
-    .role-tag { font-family: var(--sans); font-weight: 500; letter-spacing: 0.04em; }
 
     /* Hero: four redesigned screens, full content width, no column line */
     .hero {
@@ -533,18 +526,8 @@
     <img src="" alt="Expanded view">
   </div>
 
+  <script src="/projects/shared.js"></script>
   <script>
-    // Keep content clear of the fixed title block
-    function updateTitleBlockHeight() {
-      const titleBlock = document.querySelector('.title-block');
-      if (titleBlock && window.innerWidth > 768) {
-        document.documentElement.style.setProperty('--title-block-height', titleBlock.offsetHeight + 'px');
-      }
-    }
-    updateTitleBlockHeight();
-    window.addEventListener('resize', updateTitleBlockHeight);
-    window.addEventListener('load', updateTitleBlockHeight);
-
     // Before / after sliders
     document.querySelectorAll('.compare').forEach((el) => {
       const range = el.querySelector('input[type="range"]');
@@ -556,35 +539,6 @@
       };
       range.addEventListener('input', () => set(range.value));
       set(range.value);
-    });
-
-    // Image modal with arrow-key navigation
-    const modal = document.getElementById('imageModal');
-    const modalImg = modal.querySelector('img');
-    const images = Array.from(document.querySelectorAll('img.zoom'));
-    let current = -1;
-
-    function showImage(i) {
-      if (i < 0 || i >= images.length) return;
-      current = i;
-      modalImg.src = images[i].src;
-      modalImg.alt = images[i].alt;
-      modal.classList.add('active');
-    }
-
-    function closeModal() {
-      modal.classList.remove('active');
-      current = -1;
-    }
-
-    images.forEach((img, i) => img.addEventListener('click', () => showImage(i)));
-    modal.addEventListener('click', closeModal);
-
-    document.addEventListener('keydown', (e) => {
-      if (!modal.classList.contains('active')) return;
-      if (e.key === 'Escape') closeModal();
-      else if (e.key === 'ArrowRight') { e.preventDefault(); showImage((current + 1) % images.length); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); showImage((current - 1 + images.length) % images.length); }
     });
   </script>
 </body>

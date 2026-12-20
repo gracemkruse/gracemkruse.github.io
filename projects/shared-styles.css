@@ -7,7 +7,7 @@
  *
  * <header>
  *   <div class="header-content">
- *     <div><a href="../../index25.html">← back to overview</a></div>
+ *     <div><a href="/">← back to overview</a></div>
  *     <div><a href="[contact-link]">Contact</a></div>
  *   </div>
  * </header>
@@ -45,13 +45,25 @@
  *
  * <footer>
  *   <img src="img/logo.png" alt="Logo">
- *   Grace Kruse 2025
+ *   Grace Kruse 2026
  * </footer>
  *
  * <!-- Image Modal (required for clickable images) -->
  * <div class="image-modal" id="imageModal">
  *   <img src="" alt="Expanded view">
  * </div>
+ *
+ * <script src="/projects/shared.js"></script>
+ *
+ * CONVENTIONS:
+ * - <title>: "Project Name | Grace Kruse"
+ * - Fonts: load Besley and Plus Jakarta Sans (300;500;600;700).
+ *   Body text is Plus Jakarta Sans Light (300) via var(--sans).
+ * - Headings: h2 = section (Besley 14px, 16px mobile);
+ *   h3/h4 = subsection (Besley 14px, 15px mobile)
+ * - Content starts flush under the title block:
+ *   margin-top: calc(var(--title-block-height, 200px) + 30px)
+ * - Sections are padded 32px top/bottom and 24px at the sides
  *
  * FEATURES:
  * - Fixed header with navigation
@@ -98,8 +110,15 @@ html::-webkit-scrollbar {
   background: #021f7a;
 }
 
+/* Site-wide type: Besley for titles and headings, Plus Jakarta Sans
+   Light (300) for all body text. Every project page loads the font. */
+:root {
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 body {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--sans);
+  font-weight: 300;
   color: #0232A1;
   cursor: default;
   overflow-x: hidden;
@@ -479,9 +498,9 @@ header a:hover {
 }
 
 .title-right p {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--sans);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 300;
   color: #0232A1;
   line-height: 1.8;
   margin: 0;
@@ -556,9 +575,10 @@ h1 {
 }
 
 .role-tag {
-  font-family: 'Neue Haas Grotesk Text Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--sans);
   font-size: 9px;
   font-weight: 500;
+  letter-spacing: 0.04em;
   color: #0232A1;
   background-color: transparent;
   border: 1px solid #0232A1;
@@ -710,11 +730,11 @@ h1 {
 }
 
 .image-caption {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--sans);
   font-size: 10px;
   color: #0232A1;
   margin-top: 8px;
-  font-weight: 400;
+  font-weight: 300;
   line-height: 1.4;
 }
 
@@ -762,15 +782,15 @@ h1 {
 .text-section h2 {
   font-family: 'Besley', serif;
   font-size: 14px;
-  font-weight: 200;
+  font-weight: 400;
   color: #0232A1;
   margin-bottom: 12px;
 }
 
 .text-section p {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--sans);
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 300;
   color: #0232A1;
   line-height: 1.8;
   margin-bottom: 16px;
@@ -1004,6 +1024,14 @@ footer img:hover {
     order: 6;
   }
 
+  /* Section-based pages: the section already pads and rules each block,
+     so images inside it stack without their own padding or lines */
+  .section-images .image-item {
+    padding: 0;
+    border-bottom: none;
+    order: 0;
+  }
+
   .text-column-container {
     width: 100%;
     border-right: none;
@@ -1112,7 +1140,7 @@ footer img:hover {
   }
 
   .text-section h2 {
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .text-section p {

@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,17 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Besley:ital,wght@0,400..900;1,400..900&family=Roboto+Flex:opsz,wght@8..144,100..1000&family=Roboto+Serif:ital,opsz,wght@0,8..144,100..900;1,8..144,100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" sizes="16x16" href="../../projects/ladyg/img/bsqladyg.png">
   <link rel="icon" type="image/png" sizes="32x32" href="../../projects/ladyg/img/bsqladyg.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../../projects/ladyg/img/bsqladyg.png">
   <link href="../shared-styles.css" rel="stylesheet">
   <style>
-    /* Override role-tag to be uppercase and smaller */
-    .role-tag {
-      text-transform: uppercase;
-      font-size: 9px;
-    }
 
     /* Fun animations */
     @keyframes shiftUp {
@@ -51,8 +47,8 @@
     .accordion-container {
       width: 75%;
       margin: 0 auto;
-      margin-top: max(230px, calc(var(--title-block-height, 200px) + 54px));
-      margin-bottom: 40px;
+      margin-top: calc(var(--title-block-height, 200px) + 30px);
+      margin-bottom: 0;
     }
 
     .accordion-section {
@@ -60,8 +56,9 @@
       position: relative;
     }
 
-    .accordion-section:first-child {
-      border-top: 1px solid #0232A1;
+    /* The title-block and footer rules already draw the outer lines */
+    .accordion-section:last-child {
+      border-bottom: none;
     }
 
     .accordion-header {
@@ -89,8 +86,8 @@
 
     .accordion-header h2 {
       font-family: 'Besley', serif;
-      font-size: 16px;
-      font-weight: 200;
+      font-size: 14px;
+      font-weight: 400;
       color: #0232A1;
       margin: 0;
       transition: color 0.3s ease;
@@ -101,7 +98,7 @@
     }
 
     .accordion-icon {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 20px;
       color: #0232A1;
       font-weight: 300;
@@ -172,11 +169,11 @@
     }
 
     .accordion-image-caption {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 10px;
       color: #0232A1;
       margin-top: 8px;
-      font-weight: 400;
+      font-weight: 300;
       line-height: 1.4;
     }
 
@@ -186,9 +183,9 @@
     }
 
     .accordion-text p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.8;
       margin: 0 0 16px 0;
@@ -196,8 +193,8 @@
 
     .accordion-text h3 {
       font-family: 'Besley', serif;
-      font-size: 15px;
-      font-weight: 200;
+      font-size: 14px;
+      font-weight: 400;
       color: #0232A1;
       margin-bottom: 12px;
       margin-top: 24px;
@@ -210,7 +207,7 @@
     .accordion-text h4 {
       font-family: 'Besley', serif;
       font-size: 14px;
-      font-weight: 200;
+      font-weight: 400;
       color: #0232A1;
       margin-bottom: 12px;
       margin-top: 24px;
@@ -272,15 +269,15 @@
     .card-type-text h3 {
       font-family: 'Besley', serif;
       font-size: 14px;
-      font-weight: 200;
+      font-weight: 400;
       color: #0232A1;
       margin: 0 0 12px 0;
     }
 
     .card-type-text p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.8;
       margin: 0;
@@ -297,15 +294,15 @@
     .bloopers-text-columns h3 {
       font-family: 'Besley', serif;
       font-size: 14px;
-      font-weight: 200;
+      font-weight: 400;
       color: #0232A1;
       margin: 0 0 12px 0;
     }
 
     .bloopers-text-columns p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.8;
       margin: 0;
@@ -342,7 +339,7 @@
     .branding-text h3 {
       font-family: 'Besley', serif;
       font-size: 14px;
-      font-weight: 200;
+      font-weight: 400;
       color: #0232A1;
       margin: 0 0 12px 0;
     }
@@ -350,15 +347,15 @@
     .branding-text h4 {
       font-family: 'Besley', serif;
       font-size: 14px;
-      font-weight: 200;
+      font-weight: 400;
       color: #0232A1;
       margin: 0 0 12px 0;
     }
 
     .branding-text p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.8;
       margin: 0;
@@ -371,8 +368,8 @@
 
     .branding-full-width h3 {
       font-family: 'Besley', serif;
-      font-size: 15px;
-      font-weight: 200;
+      font-size: 14px;
+      font-weight: 400;
       color: #0232A1;
       margin: 0 0 16px 0;
     }
@@ -406,9 +403,9 @@
     }
 
     .dont-item-expanded p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 11px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.6;
       margin: 0;
@@ -443,9 +440,9 @@
     }
 
     .dont-item p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 11px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.6;
       margin: 0;
@@ -474,7 +471,7 @@
       }
 
       .accordion-header h2 {
-        font-size: 15px;
+        font-size: 16px;
       }
 
       .accordion-inner {
@@ -557,7 +554,7 @@
       }
 
       .accordion-header h2 {
-        font-size: 14px;
+        font-size: 16px;
       }
 
       .accordion-inner {
@@ -901,7 +898,7 @@
 
   <footer>
     <img src="img/bluelogo.png" alt="Small Logo">
-    Grace Kruse 2025
+    Grace Kruse 2026
   </footer>
 
   <!-- Image Modal -->
@@ -909,154 +906,5 @@
     <img src="" alt="Expanded view">
   </div>
 
-  <script src="../../pagejs.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      // Update title block height for proper content spacing
-      function updateTitleBlockHeight() {
-        const titleBlock = document.querySelector('.title-block');
-        if (titleBlock && window.innerWidth > 768) {
-          const height = titleBlock.offsetHeight;
-          document.documentElement.style.setProperty('--title-block-height', height + 'px');
-        }
-      }
-
-      // Run on load and resize
-      updateTitleBlockHeight();
-      window.addEventListener('resize', updateTitleBlockHeight);
-
-      // Accordion functionality
-      const accordionHeaders = document.querySelectorAll('.accordion-header');
-
-      accordionHeaders.forEach(header => {
-        header.addEventListener('click', function() {
-          const section = this.parentElement;
-          const wasActive = section.classList.contains('active');
-
-          // Toggle current section
-          section.classList.toggle('active');
-
-          // Scroll to top of opened section
-          if (!wasActive) {
-            // Wait for animation to start, then scroll
-            setTimeout(() => {
-              // Get the title block height to account for fixed header
-              const titleBlock = document.querySelector('.title-block');
-              const titleBlockHeight = titleBlock ? titleBlock.offsetHeight : 200;
-              const headerOffset = titleBlockHeight + 54; // Title block height + buffer
-
-              const sectionTop = section.getBoundingClientRect().top;
-              const offsetPosition = sectionTop + window.pageYOffset - headerOffset;
-
-              window.scrollTo({
-                top: offsetPosition,
-                behavior: 'smooth'
-              });
-            }, 100);
-          }
-        });
-      });
-
-      // Image modal functionality
-      const modal = document.getElementById('imageModal');
-      const modalImg = modal.querySelector('img');
-      const images = document.querySelectorAll('.accordion-image-item img, .dont-item img, .dont-item-expanded img');
-      let currentImageIndex = -1;
-
-      function showImage(index) {
-        if (index >= 0 && index < images.length) {
-          currentImageIndex = index;
-          modal.classList.add('active');
-          modalImg.src = images[index].src;
-          modalImg.alt = images[index].alt;
-        }
-      }
-
-      images.forEach((img, index) => {
-        img.addEventListener('click', function(e) {
-          e.stopPropagation(); // Prevent accordion toggle when clicking image
-          showImage(index);
-        });
-      });
-
-      modal.addEventListener('click', function() {
-        modal.classList.remove('active');
-        currentImageIndex = -1;
-      });
-
-      // Arrow key navigation and escape key
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          modal.classList.remove('active');
-          currentImageIndex = -1;
-        } else if (modal.classList.contains('active')) {
-          if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            const nextIndex = (currentImageIndex + 1) % images.length;
-            showImage(nextIndex);
-          } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
-            const prevIndex = (currentImageIndex - 1 + images.length) % images.length;
-            showImage(prevIndex);
-          }
-        }
-      });
-
-      // Subtle parallax effect on images (desktop only)
-      if (window.innerWidth > 768) {
-        let ticking = false;
-
-        function updateParallax() {
-          const imageItems = document.querySelectorAll('.accordion-section.active .accordion-image-item');
-
-          imageItems.forEach((item, index) => {
-            const img = item.querySelector('img');
-            if (!img) return;
-
-            const rect = item.getBoundingClientRect();
-            const windowHeight = window.innerHeight;
-
-            // Only apply parallax if image is in viewport
-            if (rect.top < windowHeight && rect.bottom > 0) {
-              // Calculate how far through the viewport the image is (0 to 1)
-              const scrollProgress = (windowHeight - rect.top) / (windowHeight + rect.height);
-
-              // Subtle movement - max 20px, different speed for each image
-              const parallaxSpeed = 0.15 + (index * 0.05); // Varying speeds create depth
-              const translateY = (scrollProgress - 0.5) * 40 * parallaxSpeed;
-
-              // Apply transform (only if not hovering - hover has its own transform)
-              if (!img.matches(':hover')) {
-                img.style.transform = `translateY(${translateY}px)`;
-              }
-
-              item.classList.add('parallax-active');
-            }
-          });
-
-          ticking = false;
-        }
-
-        function requestParallaxUpdate() {
-          if (!ticking) {
-            window.requestAnimationFrame(updateParallax);
-            ticking = true;
-          }
-        }
-
-        // Update parallax on scroll
-        window.addEventListener('scroll', requestParallaxUpdate);
-
-        // Update parallax when accordion opens
-        accordionHeaders.forEach(header => {
-          header.addEventListener('click', function() {
-            setTimeout(updateParallax, 450); // After accordion animation
-          });
-        });
-
-        // Initial parallax update
-        updateParallax();
-      }
-    }); // End DOMContentLoaded
-  </script>
+  <script src="/projects/shared.js"></script>
 </body></html>

@@ -1,11 +1,12 @@
+<!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Currents Magazine: Worship</title>
+  <title>Currents Magazine: Worship | Grace Kruse</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Besley:ital,wght@0,400..900;1,400..900&amp;family=Roboto+Flex:opsz,wght@8..144,100..1000&amp;family=Roboto+Serif:ital,opsz,wght@0,8..144,100..900;1,8..144,100..900&amp;family=Roboto:ital,wght@0,100..900;1,100..900&amp;display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" sizes="16x16" href="../../projects/ladyg/img/bsqladyg.png">
   <link rel="icon" type="image/png" sizes="32x32" href="../../projects/ladyg/img/bsqladyg.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../../projects/ladyg/img/bsqladyg.png">
@@ -15,9 +16,9 @@
       width: 75%;
       margin-left: auto;
       margin-right: auto;
-      padding: 24px;
-      margin-top: max(230px, calc(var(--title-block-height, 200px) + 30px));
-      margin-bottom: 60px;
+      padding: 32px 24px;
+      margin-top: calc(var(--title-block-height, 200px) + 30px);
+      margin-bottom: 0;
     }
 
     .photo-grid {
@@ -164,7 +165,7 @@
 
   <footer>
     <img src="img/bluelogo.png" alt="Small Logo">
-    Grace Kruse 2025
+    Grace Kruse 2026
   </footer>
 
   <!-- Image Modal -->
@@ -172,78 +173,5 @@
     <img src="" alt="Expanded view">
   </div>
 
-  <script src="pagejs.js"></script>
-  <script>
-    // Image modal functionality
-    const modal = document.getElementById('imageModal');
-    const modalImg = modal.querySelector('img');
-    const images = document.querySelectorAll('.photo-grid img');
-    let currentImageIndex = -1;
-
-    function showImage(index) {
-      if (index >= 0 && index < images.length) {
-        currentImageIndex = index;
-        modal.classList.add('active');
-        modalImg.src = images[index].src;
-        modalImg.alt = images[index].alt;
-      }
-    }
-
-    images.forEach((img, index) => {
-      img.addEventListener('click', function() {
-        showImage(index);
-      });
-    });
-
-    modal.addEventListener('click', function(e) {
-      if (e.target === modal) {
-        modal.classList.remove('active');
-        currentImageIndex = -1;
-      }
-    });
-
-    // Arrow key navigation and escape key
-    document.addEventListener('keydown', function(e) {
-      if (e.key === 'Escape') {
-        modal.classList.remove('active');
-        currentImageIndex = -1;
-      } else if (modal.classList.contains('active')) {
-        if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          const nextIndex = (currentImageIndex + 1) % images.length;
-          showImage(nextIndex);
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          const prevIndex = (currentImageIndex - 1 + images.length) % images.length;
-          showImage(prevIndex);
-        }
-      }
-    });
-
-    // Scroll animations for grid items
-    const observerOptions = {
-      threshold: 0.1,
-      rootMargin: '0px'
-    };
-
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry, index) => {
-        if (entry.isIntersecting) {
-          setTimeout(() => {
-            entry.target.classList.add('visible');
-          }, index * 50);
-        }
-      });
-    }, observerOptions);
-
-    // Observe grid items
-    document.querySelectorAll('.grid-item').forEach((item) => {
-      observer.observe(item);
-    });
-
-    // Add stagger delay to grid items
-    document.querySelectorAll('.grid-item').forEach((item, index) => {
-      item.style.transitionDelay = `${index * 0.05}s`;
-    });
-  </script>
+  <script src="/projects/shared.js"></script>
 </body></html>

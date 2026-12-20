@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="en"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
   <link href="https://fonts.googleapis.com/css2?family=Besley:ital,wght@0,400..900;1,400..900&family=Roboto+Flex:opsz,wght@8..144,100..1000&family=Roboto+Serif:ital,opsz,wght@0,8..144,100..900;1,8..144,100..900&family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" sizes="16x16" href="../../projects/ladyg/img/bsqladyg.png">
   <link rel="icon" type="image/png" sizes="32x32" href="../../projects/ladyg/img/bsqladyg.png">
   <link rel="apple-touch-icon" sizes="180x180" href="../../projects/ladyg/img/bsqladyg.png">
@@ -26,7 +27,7 @@
     }
 
     .two-column-layout {
-      margin-top: calc(var(--title-block-height, 250px) + 30px);
+      margin-top: calc(var(--title-block-height, 200px) + 30px);
       flex-direction: column;
       gap: 0;
       position: relative;
@@ -191,16 +192,16 @@
     .section-text h2 {
       font-family: 'Besley', serif;
       font-size: 14px;
-      font-weight: 200;
+      font-weight: 400;
       color: #0232A1;
       margin-bottom: 12px;
       margin-top: 0;
     }
 
     .section-text p {
-      font-family: 'Inter', sans-serif;
+      font-family: var(--sans);
       font-size: 12px;
-      font-weight: 400;
+      font-weight: 300;
       color: #0232A1;
       line-height: 1.8;
       margin-bottom: 16px;
@@ -391,7 +392,7 @@
 
   <footer>
     <img src="img/bluelogo.png" alt="Small Logo">
-    Grace Kruse 2025
+    Grace Kruse 2026
   </footer>
 
   <!-- Image Modal -->
@@ -399,46 +400,5 @@
     <img src="" alt="Expanded view">
   </div>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      // Update title block height for proper content spacing
-      function updateTitleBlockHeight() {
-        const titleBlock = document.querySelector('.title-block');
-        if (titleBlock && window.innerWidth > 768) {
-          const height = titleBlock.offsetHeight;
-          document.documentElement.style.setProperty('--title-block-height', height + 'px');
-        }
-      }
-
-      // Run on load and resize
-      updateTitleBlockHeight();
-      window.addEventListener('resize', updateTitleBlockHeight);
-
-      // Image modal functionality
-      const modal = document.getElementById('imageModal');
-      const modalImg = modal.querySelector('img');
-      const images = document.querySelectorAll('.image-item img');
-
-      images.forEach((img, index) => {
-        img.addEventListener('click', function(e) {
-          e.preventDefault();
-          e.stopPropagation();
-          modal.classList.add('active');
-          modalImg.src = this.src;
-          modalImg.alt = this.alt;
-        });
-      });
-
-      modal.addEventListener('click', function() {
-        modal.classList.remove('active');
-      });
-
-      // Close modal on escape key
-      document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') {
-          modal.classList.remove('active');
-        }
-      });
-    });
-  </script>
+  <script src="/projects/shared.js"></script>
 </body></html>
