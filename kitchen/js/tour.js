@@ -14,19 +14,22 @@ const N = 10;
 //   then: where to go once it's done, so the next step's screen opens by itself.
 const STEPS = [
   { welcome: true },
-  { route: /^#\/recipes/, target: ".fab", text: "Tap Add recipe to save your own.", advance: { route: /^#\/add$/ } },
-  { route: /^#\/add$/, target: [".scan-btn", 'input[name="source_url"]'], text: "Scan a cookbook page, paste a link, or type it in below. Try it later. Tap Next.", advance: "next", then: "#/recipes" },
-  { route: /^#\/recipes/, target: ".cards .card, .cards .tile", text: "Tap a recipe to open it.", advance: { route: /^#\/recipe\/[^/]+$/ } },
-  { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', text: "Tap + This week, then pick a day.", advance: "kitchen:planned" },
-  { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", text: "Tap a step to check it off. Hold a line to add a note or change it.", advance: "kitchen:wrote", next: true, then: "#/week" },
-  { route: /^#\/week/, target: ".meal-swipe", text: "Here’s your week. Tap a meal to open it. Swipe left to move or remove it.", advance: "next", then: "#/list" },
-  { route: /^#\/list$/, target: ".srow [data-status]", text: "Everything your meals need is here. Tap a status to say what you have.", advance: "kitchen:status" },
-  { route: /^#\/list/, target: ".switch", text: "Tap Start shopping to see what to buy.", advance: { route: /^#\/list\?mode=shop$/ } },
-  { route: /^#\/list\?mode=shop$/, target: ".srow .box", text: "Tap an item as it goes in your cart.", advance: "kitchen:cart" },
-  { route: /^#\/list\?mode=shop$/, target: ".done-bar [data-finish]", text: "Tap Done shopping when you’re finished. What you bought is marked in stock.", advance: "kitchen:finished" },
+  { route: /^#\/recipes/, target: ".fab", home: "#/recipes", text: "Tap Add recipe to save your own.", advance: { route: /^#\/add$/ } },
+  { route: /^#\/add$/, target: [".scan-btn", 'input[name="source_url"]'], home: "#/add", text: "Scan a cookbook page, paste a link, or type it in below. Try it later. Tap Next.", advance: "next", then: "#/recipes" },
+  { route: /^#\/recipes/, target: ".cards .card, .cards .tile", home: "#/recipes", text: "Tap a recipe to open it.", advance: { route: /^#\/recipe\/[^/]+$/ } },
+  { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', home: "recipe", text: "Tap + This week, then pick a day.", advance: "kitchen:planned" },
+  { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Tap a step to check it off. Hold a line to add a note or change it.", advance: "kitchen:wrote", next: true, then: "#/week" },
+  { route: /^#\/week/, target: ".meal-swipe", home: "#/week", text: "Here’s your week. Tap a meal to open it. Swipe left to move or remove it.", advance: "next", then: "#/list" },
+  { route: /^#\/list$/, target: ".srow [data-status]", home: "#/list", text: "Everything your meals need is here. Tap a status to say what you have.", advance: "kitchen:status" },
+  { route: /^#\/list/, target: ".switch", home: "#/list", text: "Tap Start shopping to see what to buy.", advance: { route: /^#\/list\?mode=shop$/ } },
+  { route: /^#\/list\?mode=shop$/, target: ".srow .box", home: "#/list?mode=shop", text: "Tap an item as it goes in your cart.", advance: "kitchen:cart" },
+  { route: /^#\/list\?mode=shop$/, target: ".done-bar [data-finish]", home: "#/list?mode=shop", text: "Tap Done shopping when you’re finished. What you bought is marked in stock.", advance: "kitchen:finished" },
 ];
 
 let i = -1, el = null, ring = null, onEvt = null, checked = false;
+// After you do a step, the tour waits a moment so you can see what it did before the next card shows.
+const PAUSE_EVENT = 1400, PAUSE_PAGE = 700;
+let pauseUntil = 0, pauseTimer = 0, navPending = false, lastRecipe = "";
 const get = () => { try { return Number(localStorage.getItem(KEY) ?? -1); } catch { return -1; } };
 const set = v => { try { v < 0 ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, String(v)); } catch {} };
 const stepNo = k => STEPS.slice(1, k + 1).length;   // 1…8
@@ -55,6 +58,8 @@ function card(inner, center) {
 
 function show() {
   hide();
+  const wait = pauseUntil - performance.now();
+  if (wait > 0) { clearTimeout(pauseTimer); pauseTimer = setTimeout(() => { i = get(); show(); }, wait); return; }
   if (i >= STEPS.length) return finish(true);
   const s = STEPS[i];
   if (s.welcome) {
@@ -66,12 +71,24 @@ function show() {
       <button class="btn-text grey t-label tour-skip" type="button" data-skip>Skip</button>`, true);
     return;
   }
-  if (!s.route.test(location.hash || "#/recipes")) return;   // wait for the right page
+  if (!s.route.test(location.hash || "#/recipes")) {
+    // you opened something else mid-step (a meal on Meal Plan, say): a card offers the way back
+    if (navPending) return;   // the tour is opening the next page itself
+    dimAll();
+    card(`<div class="tour-top"><span class="t-label grey">${stepNo(i)} of ${N}</span><button class="btn-text grey t-label" type="button" data-skip>Skip</button></div>
+      <p class="t-recipe">Tap Next to keep going with the tour.</p>
+      <button class="btn-primary t-label" type="button" data-back>Next</button>`, true);
+    el.querySelector("[data-back]").onclick = () => {
+      if (s.advance === "next" && s.then) return next();   // nothing left to do on this step: carry on
+      const home = s.home === "recipe" ? lastRecipe : s.home; hide(); location.hash = home || "#/recipes";
+    };
+    return;
+  }
   card(`<div class="tour-top"><span class="t-label grey">${stepNo(i)} of ${N}</span><button class="btn-text grey t-label" type="button" data-skip>Skip</button></div>
     <p class="t-recipe">${esc(s.text)}</p>
     ${s.advance === "next" || s.next ? `<button class="btn-primary t-label" type="button" data-next>Next</button>` : ""}`);
   follow(s.target);
-  if (typeof s.advance === "string" && s.advance !== "next") { onEvt = () => next(); window.addEventListener(s.advance, onEvt, { once: true }); }
+  if (typeof s.advance === "string" && s.advance !== "next") { onEvt = () => { hide(); pauseUntil = performance.now() + PAUSE_EVENT; next(); }; window.addEventListener(s.advance, onEvt, { once: true }); }
 }
 
 // a dim layer with no hole (welcome and done)
@@ -125,12 +142,17 @@ function hide() {
 function next() {
   const then = STEPS[i]?.then;
   set(++i);
-  if (then && location.hash !== then) location.hash = then;   // the app shows the next step once that page draws
-  else show();
+  if (then && location.hash !== then) {
+    // after an action, stay on this page for the pause, then open the next step's page
+    const wait = pauseUntil - performance.now();
+    navPending = true;
+    if (wait > 0) { pauseTimer = setTimeout(() => { location.hash = then; }, wait); pauseUntil = 0; }
+    else location.hash = then;   // the app shows the next step once that page draws
+  } else show();
 }
 
 async function finish(done) {
-  hide(); set(-1);
+  hide(); set(-1); clearTimeout(pauseTimer); pauseUntil = 0;
   try { await data.updateProfile({ onboarded_at: new Date().toISOString() }); } catch (e) { console.error(e); }
   if (!done) return;
   // still writing on a line: say "all set" once that card closes
@@ -149,6 +171,8 @@ function allSet() {
 
 // Routes that wait for a page move on when that page opens.
 window.addEventListener("hashchange", () => {
+  navPending = false;
+  if (/^#\/recipe\/[^/]+$/.test(location.hash)) lastRecipe = location.hash;
   const s = STEPS[get()]; if (!s) return;
-  if (s.advance && s.advance.route && s.advance.route.test(location.hash)) { set(get() + 1); }
+  if (s.advance && s.advance.route && s.advance.route.test(location.hash)) { set(get() + 1); pauseUntil = performance.now() + PAUSE_PAGE; }
 });

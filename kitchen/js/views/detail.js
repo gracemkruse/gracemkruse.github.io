@@ -152,7 +152,9 @@ export async function detailView(id, app) {
   // the "hold a line" tip, a moment after the recipe opens (first 3 recipes)
   setTimeout(() => { if (document.body.contains(app.querySelector(".detail"))) maybeTip(r.id); }, 1200);
   // ---- writing on the recipe ----
-  const save = async changes => { await data.saveRecipe({ ...r, ...changes }); await detailView(r.id, app); };
+  // after saving, redraw only if you're still on this recipe (the tour, or you, may have moved on meanwhile)
+  const here = () => location.hash === `#/recipe/${encodeURIComponent(r.id)}`;
+  const save = async changes => { await data.saveRecipe({ ...r, ...changes }); if (here()) await detailView(r.id, app); };
   // a step: change its words, add a note
   $$("[data-step]", app).forEach(b => holdable(b, () => {
     const i = +b.dataset.step, text = r.steps[i], m = marks[text] || {};

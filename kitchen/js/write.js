@@ -51,7 +51,8 @@ export function writeCard(row, { line = null, note = "", original = null, lineCl
       <button type="button" class="btn-text t-label" data-w="save">Save</button>
     </div>`;
   const lift = row.closest(".detail-ings, .detail-method");
-  row.hidden = true; row.after(card); document.body.appendChild(dim); lift?.classList.add("lifted");
+  // the dim goes in the same layer as the page (on phones the page scrolls in its own box), so the card can sit above it
+  row.hidden = true; row.after(card); (row.closest(".app") || document.body).appendChild(dim); lift?.classList.add("lifted");
   const grow = t => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
   card.querySelectorAll("textarea").forEach(t => { grow(t); t.addEventListener("input", () => grow(t)); });
   const close = () => { card.remove(); dim.remove(); row.hidden = false; lift?.classList.remove("lifted"); document.removeEventListener("keydown", key); closeOpen = null; window.dispatchEvent(new Event("kitchen:wrote")); };
