@@ -80,7 +80,7 @@ async function settingUp() {
 let pinIO = null;
 function pinHeader(app) {
   pinIO?.disconnect(); pinIO = null;
-  if (app.querySelector(".pinned-title, .gallery-title")) return;
+  if (app.querySelector(".pinned-title")) return;
   const head = app.querySelector("h1.page-title, textarea.title-input, input.t-page"); if (!head || !("IntersectionObserver" in window)) return;
   const pin = document.createElement("div"); pin.className = "pinned-title"; pin.setAttribute("aria-hidden", "true");
   pin.innerHTML = `<span class="t-recipe recipe-name"></span>`; app.appendChild(pin);
@@ -88,6 +88,8 @@ function pinHeader(app) {
   pinIO = new IntersectionObserver(([e]) => {
     if (!document.body.contains(head)) { pinIO?.disconnect(); return; }
     name.textContent = (head.value ?? head.textContent).trim() || "New recipe";
+    // Recipes: the bar starts at the recipes column, so the tags and search stay uncovered
+    const main = head.closest(".gallery-main"); if (main) { const l = Math.round(main.getBoundingClientRect().left); pin.style.left = l + "px"; pin.style.paddingLeft = "16px"; }
     pin.classList.toggle("on", !e.isIntersecting && e.boundingClientRect.top < 0);
   }, { rootMargin: `-${window.matchMedia("(min-width: 900px)").matches ? 64 : 0}px 0px 0px 0px` });
   pinIO.observe(head);
