@@ -783,3 +783,11 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
   .gallery-title::before { display: none; }
   body:has(#demo-banner:not([hidden])) .gallery { top: 49px; }
 }
+
+/* Phones: an open recipe scrolls inside its own box too, so nothing shows behind Safari's clock */
+@media (max-width: 899px) {
+  .app:has(> .detail) { position: fixed; z-index: 1; top: 0; left: 0; right: 0; bottom: var(--tabbar); max-width: none; min-height: 0;
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: var(--s32); }
+  body:has(#demo-banner:not([hidden])) .app:has(> .detail) { top: 49px; }
+  body:has(#demo-banner:not([hidden])) .pinned-title { top: 49px; }
+}
