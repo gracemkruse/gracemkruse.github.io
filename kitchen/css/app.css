@@ -573,10 +573,10 @@ button.qty { text-decoration: none; }   /* no underlines on ingredients */
 /* selected tag: a green dot beside the word, centred along it (the label is turned, so "left" here is the baseline side on screen) */
 .tag-v.active::after { top: 50%; bottom: auto; left: -12px; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--chartreuse-bright); }
 /* floating Add recipe */
-/* sits on the page margin; the shadow and words make it read as its own button */
+/* sits a little inside the page margin; the shadow and words make it read as its own button */
 .fab { position: fixed; z-index: 15; height: 48px; padding: 0 var(--s20); display: inline-flex; align-items: center; gap: var(--s8); background: var(--ink); color: var(--white);
   box-shadow: 0 4px 16px rgba(0, 0, 0, .22);
-  right: max(var(--margin), calc((100vw - 1120px) / 2 + var(--margin))); bottom: calc(var(--tabbar) + var(--s16) + env(safe-area-inset-bottom)); }
+  right: max(calc(var(--margin) + var(--s12)), calc((100vw - 1120px) / 2 + var(--margin) + var(--s12))); bottom: calc(var(--tabbar) + var(--s24) + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) { .fab { bottom: var(--s24); } }
 /* + on photos: white everywhere */
 .tile-more { background: var(--white); color: var(--ink); }
