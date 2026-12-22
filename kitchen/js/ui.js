@@ -134,4 +134,18 @@ export function swipeToRemove(wrap, row, onRemove) {
   // the tap that ends a drag doesn't open the name or tick the box
   row.addEventListener("click", e => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
   row.addEventListener("dragstart", e => e.preventDefault());   // links and pictures don't get dragged away by the mouse
+  trackpadSwipe(row, { move: x => { dx = Math.max(-220, Math.min(0, x)); set(dx, false); }, end: () => { if (dx <= -LIMIT) { set(-wrap.offsetWidth, true); setTimeout(onRemove, 180); } else set(0, true); dx = 0; } });
+}
+
+// Two-finger swipe on a laptop trackpad does what a finger swipe does on a phone.
+// Sideways scrolling over the row moves it; when the fingers stop, end() decides.
+export function trackpadSwipe(row, { start = () => {}, move, end }) {
+  let acc = 0, active = false, timer = 0;
+  row.addEventListener("wheel", e => {
+    if (!active && (Math.abs(e.deltaX) < 4 || Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return;   // up/down scrolling is left alone
+    e.preventDefault();
+    if (!active) { active = true; acc = 0; start(); }
+    acc -= e.deltaX; move(acc);
+    clearTimeout(timer); timer = setTimeout(() => { active = false; end(acc); }, 140);
+  }, { passive: false });
 }

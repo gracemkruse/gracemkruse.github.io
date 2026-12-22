@@ -2,7 +2,7 @@ import * as data from "../data.js";
 import { accountButton, wireAccount } from "../account.js";
 import { icon, tagIcon } from "../icons.js";
 import { chooseDay, pickDay } from "../pickers.js";
-import { esc, $, $$, toast, sheet, minutes, iso, fromIso, addDays, weekStart, dayLabel, rangeLabel, niceTitle } from "../ui.js";
+import { esc, $, $$, toast, sheet, minutes, iso, fromIso, addDays, weekStart, dayLabel, rangeLabel, niceTitle, trackpadSwipe } from "../ui.js";
 
 // Meal Plan (Figma 05 "Meal Plan"). Optional ?w=YYYY-MM-DD (any Monday) to view another week.
 // Days are vertical labels; tick the box when a meal is made. Tap a meal for Open / Move / Remove.
@@ -132,6 +132,11 @@ export async function weekView(app, startIso) {
     };
     row.addEventListener("pointerup", end); row.addEventListener("pointercancel", end);
     row.addEventListener("dragstart", e => e.preventDefault());
+    trackpadSwipe(row, {
+      start: () => { base = wrap.classList.contains("open") ? -OPEN : 0; closeOthers(); },
+      move: x => { dx = Math.max(-OPEN - 24, Math.min(0, base + x)); set(dx, false); },
+      end: () => { if (dx <= -OPEN / 3) { set(-OPEN, true); wrap.classList.add("open"); $$(".under-opts button", wrap).forEach(b => b.removeAttribute("tabindex")); } else shut(wrap); },
+    });
     // after a drag, or on an open row, a tap closes it instead of opening the recipe
     row.addEventListener("click", e => {
       if (e.target.closest(".box")) return;
