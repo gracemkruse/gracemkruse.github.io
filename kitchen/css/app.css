@@ -297,7 +297,7 @@ div.set-row { cursor: default; }
 
 /* ---------- Shopping List ---------- */
 .list, .ingredient { max-width: 720px; margin: 0 auto; }
-@media (min-width: 760px) { .list, .ingredient { max-width: 1120px; } }   /* same margins as the recipe page */
+@media (min-width: 760px) { .list, .ingredient, .week { max-width: 1120px; } }   /* same margins as the recipe page */
 .list-tabs { display: flex; gap: var(--s24); margin: var(--s24) 0 var(--s8); border-bottom: 1px solid var(--ink); }
 /* one tab style everywhere on these pages: grey text; the chosen one is ink with a green underline */
 .list-tabs a { padding: var(--s4) 0 var(--s8); color: var(--grey); border-bottom: 2px solid transparent; margin-bottom: -1px; }
