@@ -27,7 +27,7 @@ const STEPS = [
   { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', home: "recipe", text: "Tap + This week, then pick a day.", advance: "kitchen:planned" },
   { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Tap a step to check it off as you cook.", advance: "kitchen:step", next: true },
   { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Hold a line to add a note or change it.", advance: "kitchen:wrote", next: true, then: "#/week" },
-  { route: /^#\/week/, target: ".meal-swipe", home: "#/week", text: "Here’s your week. Tap a meal to open it. Swipe left to move or remove it.", advance: "next", then: "#/list" },
+  { route: /^#\/week/, target: ".meal-swipe", home: "#/week", text: "Here’s your week. Swipe a meal left to move or remove it.", advance: "kitchen:swiped", then: "#/list" },
   { route: /^#\/list$/, target: ".srow [data-status]", home: "#/list", text: "Everything your meals need is here. Tap a status to say what you have.", advance: "kitchen:status" },
   { route: /^#\/list/, target: ".switch", home: "#/list", text: "Tap Start shopping to see what to buy.", advance: { route: /^#\/list\?mode=shop$/ } },
   { route: /^#\/list\?mode=shop$/, target: ".srow .box", home: "#/list?mode=shop", text: "Tap an item as it goes in your cart.", advance: "kitchen:cart" },
@@ -86,7 +86,7 @@ function show() {
     // you opened something else mid-step: the tour steps aside and picks up when you're back.
     // On a look-around step (Meal Plan), opening a meal counts as trying it: the next step waits on its own page.
     if (navPending) return;   // the tour is opening the next page itself
-    if (s.advance === "next" && s.then) { set(++i); }
+    if (s.then && /^#\/week/.test(String(s.home))) { set(++i); }
     hide();
     return;
   }
