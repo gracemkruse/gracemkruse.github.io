@@ -17,7 +17,7 @@ img { display: block; max-width: 100%; }
 
 /* ---------- Shell ---------- */
 .app { max-width: 1120px; margin: 0 auto; padding: var(--s24) var(--margin) calc(var(--tabbar) + var(--s32)); min-height: 100vh; }
-.demo-banner { position: relative; z-index: 6; background: var(--white); border-bottom: 1px solid var(--line); color: var(--grey); text-align: center; padding: var(--s8) var(--margin); }
+.demo-banner { position: relative; z-index: 31; background: var(--white); border-bottom: 1px solid var(--line); color: var(--grey); text-align: center; padding: var(--s8) var(--margin); }
 
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--tabbar); padding-bottom: env(safe-area-inset-bottom);
   display: grid; grid-template-columns: repeat(3, 1fr); background: var(--white); border-top: 1px solid var(--line); z-index: 10; }
@@ -573,10 +573,10 @@ button.qty { text-decoration: none; }   /* no underlines on ingredients */
 /* selected tag: a green dot beside the word, centred along it (the label is turned, so "left" here is the baseline side on screen) */
 .tag-v.active::after { top: 50%; bottom: auto; left: -12px; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--chartreuse-bright); }
 /* floating Add recipe */
-/* floats off the grid (closer to the screen edge, with a shadow) so it reads as its own button, not part of the page */
+/* sits on the page margin; the shadow and words make it read as its own button */
 .fab { position: fixed; z-index: 15; height: 48px; padding: 0 var(--s20); display: inline-flex; align-items: center; gap: var(--s8); background: var(--ink); color: var(--white);
   box-shadow: 0 4px 16px rgba(0, 0, 0, .22);
-  right: max(var(--s12), calc((100vw - 1120px) / 2 + var(--s12))); bottom: calc(var(--tabbar) + var(--s12) + env(safe-area-inset-bottom)); }
+  right: max(var(--margin), calc((100vw - 1120px) / 2 + var(--margin))); bottom: calc(var(--tabbar) + var(--s16) + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) { .fab { bottom: var(--s24); } }
 /* + on photos: white everywhere */
 .tile-more { background: var(--white); color: var(--ink); }
@@ -760,7 +760,9 @@ button.qty { text-decoration: none; }
 .list .srow .or-arrow { margin-right: auto; }
 
 /* the phone's status bar area stays white, so nothing scrolls up behind it */
-body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top: 0; height: env(safe-area-inset-top); background: var(--white); pointer-events: none; }
+/* Safari on iPhone shows the page behind the clock and battery, and colours that strip from a full-width bar pinned to the top.
+   This thin white bar gives it white, so photos don't show up there as you scroll. */
+body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top: 0; height: max(12px, env(safe-area-inset-top)); background: var(--white); pointer-events: none; }
 
 /* Add & edit: a dot before each ingredient, a number before each step (drawn by a see-through copy behind the box) */
 .lined { position: relative; display: block; }
