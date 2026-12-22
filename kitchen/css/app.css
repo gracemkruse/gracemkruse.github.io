@@ -811,3 +811,11 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 .fb-text { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: var(--s8) 0; resize: none; background: transparent; color: var(--ink); }
 .fb-text:focus { outline: none; border-bottom-color: var(--ink); }
 .fb-where { margin: 0; }
+/* the Feedback tab on the right edge (sideways label, like the gallery's tags) */
+.fb-tab { position: fixed; z-index: 20; right: 0; top: 50%; translate: 0 -50%; writing-mode: vertical-rl; transform: rotate(180deg);
+  background: var(--white); color: var(--grey); border: 1px solid var(--line); border-left: 0; padding: var(--s12) var(--s4); cursor: pointer; }
+.fb-tab:hover { color: var(--ink); }
+.fb-tab[hidden] { display: none; }
+/* out of the way while the tutorial runs, a sheet is open, or a recipe is being shared */
+body:has(.tour-card, .sheet-wrap, .share) .fb-tab { display: none; }
+@media print { .fb-tab { display: none; } }
