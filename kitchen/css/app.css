@@ -790,3 +790,6 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 /* under the pinned title: category labels stick below it */
 .group .cat { top: calc(53px + var(--s8)); }
 @media (min-width: 900px) { .group .cat { top: calc(64px + 53px + var(--s8)); } }
+
+/* B-117: every page uses the recipe page's margins (the page fills the app column) */
+.detail, .form, .week, .list, .ingredient, .import, .fill, .coming { max-width: none; margin-left: 0; margin-right: 0; }
