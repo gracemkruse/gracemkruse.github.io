@@ -5,7 +5,6 @@ import { $, $$ } from "./ui.js";
 import { whiskIcon } from "./icons.js";
 import { tourCheck } from "./tour.js";
 import { floatAccount } from "./account.js";
-import { floatFeedback } from "./feedback.js";
 import { loginView } from "./views/login.js";
 import { galleryView } from "./views/gallery.js";
 import { detailView } from "./views/detail.js";
@@ -57,7 +56,7 @@ async function render() {
     app.innerHTML = `<p class="t-item">Something went wrong loading this page.</p><p class="t-label grey">${String(err.message || err)}</p>`;
   }
   window.scrollTo(0, 0); app.scrollTop = 0;
-  floatAccount(!route.public); floatFeedback(!route.public);
+  floatAccount(!route.public);
   pinHeader(app);
 }
 

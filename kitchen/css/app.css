@@ -471,6 +471,9 @@ button.qty { text-decoration: none; }   /* no underlines on ingredients */
 .tour-ring { position: fixed; z-index: 24; border: 2px solid var(--chartreuse-bright); pointer-events: none; box-shadow: 0 0 0 200vmax rgba(26, 26, 26, .7); }
 .tour-ring.all { inset: 0; border: 0; background: rgba(26, 26, 26, .7); box-shadow: none; }
 /* smooth moves: the hole glides to the next thing, the dim fades in and out, cards fade and rise a little */
+.tour-card.slim { padding: var(--s12) var(--s16); gap: var(--s4); }   /* short strip, so the page stays in view */
+.tour-ring.away { opacity: 0; transition: opacity .2s; }
+.tour-ring.light { box-shadow: none; }
 .tour-ring.glide { transition: left .36s ease, top .36s ease, width .36s ease, height .36s ease, border-color .2s; }
 .tour-ring.fade { animation: tour-fade .25s ease both; }
 .tour-ring.gone { animation: tour-fade-out .25s ease both; }
@@ -488,8 +491,6 @@ button.qty { text-decoration: none; }   /* no underlines on ingredients */
 .tour-card.center { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(330px, calc(100% - 32px)); padding: var(--s24); text-align: center; align-items: center; gap: var(--s16); }
 .tour-hello { font-size: 36px; line-height: 40px; }
 .tour-top { display: flex; align-items: center; justify-content: space-between; }
-.tour-pointer { position: absolute; top: -7px; width: 14px; height: 14px; background: var(--white); transform: rotate(45deg); }
-.tour-card.up .tour-pointer { top: auto; bottom: -7px; }
 
 /* B-99: tap a section's label to fold it away; remembered */
 .group .cat { cursor: pointer; }
@@ -797,7 +798,7 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 
 /* the initial, always reachable: top right when the page's own one has scrolled away */
 .account-float { position: fixed; z-index: 20; top: calc(max(8px, env(safe-area-inset-top)) + 4px); right: max(var(--margin), calc((100vw - 1120px) / 2 + var(--margin))); }
-.account-float .account-btn { box-shadow: 0 0 0 4px var(--white); }
+.account-float .account-btn, .account-float .fb-btn { box-shadow: 0 0 0 4px var(--white); }
 @media (min-width: 900px) { .account-float { top: 16px; } }
 
 /* under the pinned title: category labels stick below it */
@@ -811,11 +812,10 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 .fb-text { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: var(--s8) 0; resize: none; background: transparent; color: var(--ink); }
 .fb-text:focus { outline: none; border-bottom-color: var(--ink); }
 .fb-where { margin: 0; }
-/* the Feedback tab on the right edge (sideways label, like the gallery's tags) */
-.fb-tab { position: fixed; z-index: 20; right: 0; top: 50%; translate: 0 -50%; writing-mode: vertical-rl; transform: rotate(180deg);
-  background: var(--white); color: var(--grey); border: 1px solid var(--line); border-left: 0; padding: var(--s12) var(--s4); cursor: pointer; }
-.fb-tab:hover { color: var(--ink); }
-.fb-tab[hidden] { display: none; }
-/* out of the way while the tutorial runs, a sheet is open, or a recipe is being shared */
-body:has(.tour-card, .sheet-wrap, .share) .fb-tab { display: none; }
-@media print { .fb-tab { display: none; } }
+/* Feedback, beside your initial (same height as the initial, square corners) */
+.account-pair { flex: none; align-self: center; display: inline-flex; align-items: center; gap: var(--s8); }
+.fb-btn { height: 32px; padding: 0 var(--s12); border: 1px solid var(--line); background: var(--white); color: var(--ink); cursor: pointer; }
+.fb-btn { display: inline-flex; align-items: center; gap: var(--s8); }
+.fb-btn:hover { border-color: var(--ink); }
+/* narrow phones: just the speech bubble, so page titles keep their room */
+@media (max-width: 599px) { .fb-btn { width: 32px; padding: 0; justify-content: center; } .fb-word { display: none; } }

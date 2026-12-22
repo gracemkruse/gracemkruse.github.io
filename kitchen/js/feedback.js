@@ -50,12 +50,3 @@ export function openFeedback() {
   };
 }
 
-// The Feedback tab: always on the right edge, halfway down, on every signed-in page.
-let tab = null;
-export function floatFeedback(show) {
-  if (!tab) {
-    tab = document.createElement("button"); tab.type = "button"; tab.className = "fb-tab t-label"; tab.textContent = "Feedback";
-    tab.setAttribute("aria-label", "Send feedback"); tab.onclick = openFeedback; document.body.appendChild(tab);
-  }
-  tab.hidden = !show;
-}
