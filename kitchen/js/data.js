@@ -213,6 +213,19 @@ export async function renameTag(from, to) {
   if (links.length) { const { error: e2 } = await sb.from("recipe_tags").upsert(links.map(l => ({ recipe_id: l.recipe_id, tag_id: target.id })), { onConflict: "recipe_id,tag_id", ignoreDuplicates: true }); if (e2) throw e2; }
   const { error: e3 } = await sb.from("tags").delete().eq("id", old.id); if (e3) throw e3;
 }
+// Tags save as soon as they're added or picked (not only with Save): the tag is made, and an existing recipe gets it right away.
+export async function saveTags(recipeId, tags) {
+  if (isDemo) { const db = demo(); const r = recipeId && db.recipes.find(x => x.id === recipeId); if (r) { r.tags = canonical(tags, db.recipes.filter(x => x !== r).flatMap(x => x.tags)); saveDemo(db); } return; }
+  let rows = [];
+  if (tags.length) {
+    const { data: existing } = await sb.from("tags").select("name");
+    const names = canonical(tags, (existing || []).map(t => t.name));
+    const { data, error } = await sb.from("tags").upsert(names.map(name => ({ name })), { onConflict: "owner_id,name_norm" }).select("id"); if (error) throw error; rows = data;
+  }
+  if (!recipeId) return;
+  const { error: e1 } = await sb.from("recipe_tags").delete().eq("recipe_id", recipeId); if (e1) throw e1;
+  if (rows.length) { const { error: e2 } = await sb.from("recipe_tags").insert(rows.map(t => ({ recipe_id: recipeId, tag_id: t.id }))); if (e2) throw e2; }
+}
 // Delete a tag: it comes off every recipe; the recipes stay.
 export async function deleteTag(name) {
   if (isDemo) { const db = demo(); for (const r of db.recipes) r.tags = r.tags.filter(t => norm(t) !== norm(name)); saveDemo(db); return; }
@@ -794,7 +807,7 @@ export async function mergeGroup(name, members, pantry) {
 
 // Remove an ingredient that no recipe uses.
 export async function deleteIngredient(id) {
-  if (isDemo) { const db = demo(); delete demoPantry(db)[id]; saveDemo(db); return; }
+  if (isDemo) { const db = demo(); if (db.recipes.some(r => r.ingredients.some(g => norm(g.name) === id || (g.alts || []).some(a => norm(altName(a)) === id)))) throw new Error("It’s still used in a recipe."); delete demoPantry(db)[id]; saveDemo(db); return; }
   const { error } = await sb.from("ingredients").delete().eq("id", id); if (error) throw new Error("It’s still used in a recipe.");
 }
 

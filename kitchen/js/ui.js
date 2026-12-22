@@ -115,19 +115,23 @@ export const pref = {
   set(k, v) { try { localStorage.setItem("kitchen-pref-" + k, v); } catch {} },
 };
 
-// Swipe a row left to remove it, the same gesture as Meal Plan (touch and pen; mouse users get the ⋯ menu).
+// Swipe a row left to remove it, the same gesture as Meal Plan. Works with a finger, a pen or a mouse drag,
+// and can start anywhere on the row, the name included (a drag never counts as a tap).
 // wrap holds .swipe-under ("Remove") behind row; onRemove runs once the row slides away.
 export function swipeToRemove(wrap, row, onRemove) {
-  const LIMIT = 88; let x0 = 0, y0 = 0, dx = 0, mode = null;
+  const LIMIT = 88; let x0 = 0, y0 = 0, dx = 0, mode = null, dragged = false;
   const set = (x, animate) => { row.style.transition = animate ? "transform .2s ease" : "none"; row.style.transform = x ? `translateX(${x}px)` : ""; wrap.classList.toggle("swiping-left", x < 0); };
-  row.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" || e.target.closest("button, a, input")) return; x0 = e.clientX; y0 = e.clientY; dx = 0; mode = "maybe"; });
+  row.addEventListener("pointerdown", e => { if ((e.pointerType === "mouse" && e.button !== 0) || e.target.closest("input, textarea, [contenteditable]")) return; x0 = e.clientX; y0 = e.clientY; dx = 0; mode = "maybe"; dragged = false; });
   row.addEventListener("pointermove", e => {
     if (!mode) return;
     const mx = e.clientX - x0, my = e.clientY - y0;
-    if (mode === "maybe") { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { mode = null; return; } if (Math.abs(mx) < 10) return; mode = "drag"; try { row.setPointerCapture(e.pointerId); } catch {} }
-    dx = Math.max(-220, Math.min(0, mx)); set(dx, false);
+    if (mode === "maybe") { if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) { mode = null; return; } if (Math.abs(mx) < 10) return; mode = "drag"; dragged = true; try { row.setPointerCapture(e.pointerId); } catch {} }
+    e.preventDefault(); dx = Math.max(-220, Math.min(0, mx)); set(dx, false);
   });
   const end = () => { if (mode !== "drag") { mode = null; return; } mode = null;
     if (dx <= -LIMIT) { set(-wrap.offsetWidth, true); setTimeout(onRemove, 180); } else set(0, true); };
   row.addEventListener("pointerup", end); row.addEventListener("pointercancel", end);
+  // the tap that ends a drag doesn't open the name or tick the box
+  row.addEventListener("click", e => { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+  row.addEventListener("dragstart", e => e.preventDefault());   // links and pictures don't get dragged away by the mouse
 }

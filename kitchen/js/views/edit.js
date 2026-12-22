@@ -72,8 +72,8 @@ export async function editView(id, app, draft = null) {
         <label class="input-line">${icon("plus", false, "green")}<input class="t-item" name="newtag" placeholder="New tag"></label>
       </div>
 
-      <label class="field"><span class="field-head"><span class="t-label">Ingredients</span><span class="t-label">A line ending in : adds a section</span></span><textarea class="t-ing grow" name="ingredients" placeholder="8 oz spaghetti&#10;1 cup pecorino, finely grated&#10;2 tsp black pepper, coarsely ground">${esc(ingText)}</textarea></label>
-      <label class="field"><span class="field-head"><span class="t-label">Method</span><span class="t-label">A line ending in : adds a section</span></span><textarea class="t-instr grow" name="steps" placeholder="One step per line">${esc((r.steps || []).join("\n"))}</textarea></label>
+      <label class="field"><span class="field-head"><span class="t-label">Ingredients</span><span class="t-label">A line ending in : adds a section</span></span><span class="lined dots"><span class="lined-mirror t-ing" aria-hidden="true"></span><textarea class="t-ing grow" name="ingredients" placeholder="8 oz spaghetti&#10;1 cup pecorino, finely grated&#10;2 tsp black pepper, coarsely ground">${esc(ingText)}</textarea></span></label>
+      <label class="field"><span class="field-head"><span class="t-label">Method</span><span class="t-label">A line ending in : adds a section</span></span><span class="lined nums"><span class="lined-mirror t-instr" aria-hidden="true"></span><textarea class="t-instr grow" name="steps" placeholder="One step per line">${esc((r.steps || []).join("\n"))}</textarea></span></label>
       <label class="field"><span class="t-label">Description</span><textarea class="t-instr grow" name="notes" placeholder="Optional">${esc(r.notes ?? "")}</textarea></label>
 
       <div class="form-actions">
@@ -88,16 +88,27 @@ export async function editView(id, app, draft = null) {
   const say = (el, msg) => { el.textContent = msg; el.hidden = !msg; };
 
   // the name wraps and grows like a heading; Enter doesn't add a line
-  const grow = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; };
+  // Ingredients get a dot and Method a number on each line, so separate lines are easy to see.
+  // A see-through copy of the text sits behind the box and draws the marks in the margin; blank lines and "Sauce:" get none.
+  const marks = el => {
+    const m = el.previousElementSibling; if (!m?.classList.contains("lined-mirror")) return;
+    const cs = getComputedStyle(el); Object.assign(m.style, { fontFamily: cs.fontFamily, fontSize: cs.fontSize, lineHeight: cs.lineHeight, letterSpacing: cs.letterSpacing });
+    let n = 0;
+    m.innerHTML = (el.value || "").split("\n").map(l => { const t = l.trim(); const head = /:\s*$/.test(t) && t.length <= 40;
+      return `<span class="ln${t && !head ? "" : " none"}" data-n="${t && !head ? String(++n).padStart(2, "0") : ""}">${esc(l) || " "}</span>`; }).join("");
+  };
+  const grow = el => { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; marks(el); };
   F.title.addEventListener("input", () => { F.title.value = F.title.value.replace(/\n/g, " "); grow(F.title); });
   F.title.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
   grow(F.title); requestAnimationFrame(() => grow(F.title)); document.fonts.ready.then(() => grow(F.title));
 
   // tags
   let editingTags = false;
+  // an existing recipe keeps its tags as soon as you change them; a new tag is made right away either way
+  const saveTagsNow = newTag => { if (!id && !newTag) return; data.saveTags(id || null, id ? [...selected] : [newTag]).catch(e => { console.error(e); toast("Couldn’t save the tag. Try again."); }); };
   const wireChip = c => c.onclick = () => {
     if (editingTags) return editTag(c);
-    const t = c.dataset.tag; selected.has(t) ? selected.delete(t) : selected.add(t); c.setAttribute("aria-pressed", selected.has(t)); keep();
+    const t = c.dataset.tag; selected.has(t) ? selected.delete(t) : selected.add(t); c.setAttribute("aria-pressed", selected.has(t)); keep(); saveTagsNow();
   };
   const tagBtn = $('[data-act="edit-tags"]', app);
   tagBtn.onclick = () => { editingTags = !editingTags; chips.classList.toggle("editing", editingTags); tagBtn.textContent = editingTags ? "Done" : "Edit tags"; tagBtn.setAttribute("aria-pressed", editingTags); };
@@ -130,19 +141,21 @@ export async function editView(id, app, draft = null) {
     };
   }
   $$(".chip", chips).forEach(wireChip);
-  F.newtag.addEventListener("keydown", e => {
-    if (e.key !== "Enter") return; e.preventDefault();
+  // a new tag is added on Enter, or when you leave the box (or tap Save) with one typed, and saved right away
+  const addTyped = () => {
     const t = F.newtag.value.trim(); if (!t) return;
-    const known = [...selected, ...allTags].find(x => x.toLowerCase() === t.toLowerCase());
-    if (!known) { chips.insertAdjacentHTML("beforeend", `<button type="button" class="chip t-label" data-tag="${esc(t)}" aria-pressed="true">${esc(t)}</button>`); wireChip(chips.lastElementChild); selected.add(t); }
+    const known = [...selected, ...allTags, ...[...$$(".chip", chips)].map(c => c.dataset.tag)].find(x => x.toLowerCase() === t.toLowerCase());
+    if (!known) { chips.insertAdjacentHTML("beforeend", `<button type="button" class="chip t-ing" data-tag="${esc(t)}" aria-pressed="true">${esc(t)}</button>`); wireChip(chips.lastElementChild); selected.add(t); }
     else { selected.add(known); const c = [...$$(".chip", chips)].find(x => x.dataset.tag === known); if (c) c.setAttribute("aria-pressed", "true"); }
-    F.newtag.value = ""; keep();
-  });
+    F.newtag.value = ""; keep(); saveTagsNow(!known ? t : null);
+  };
+  F.newtag.addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); addTyped(); });
+  F.newtag.addEventListener("blur", addTyped);
 
   // ---- dish photo (B-142): tap or click to take or choose one, drag one on, hold and Paste (phone) or ⌘V (computer) ----
   let photo = r.image_url || "", uploading = false;
   const box = $(".photo-box", app), photoStatus = $("[data-photo-status]", app), rm = $('[data-act="rm-photo"]', app);
-  const fileInput = $("[data-file]", app), catcher = $(".paste-catch", app);
+  const fileInput = $("[data-file]", app), catcher = $(".paste-catch", box);
   const status = (msg, bad) => { photoStatus.textContent = msg; photoStatus.classList.toggle("clay", !!bad); };
   const showPhoto = () => {
     box.classList.toggle("empty", !photo);
@@ -190,7 +203,13 @@ export async function editView(id, app, draft = null) {
   let last = box;   // ⌘V goes to the one last pointed at or used; the dish photo if neither
   for (const t of targets) {
     const c = $(".paste-catch", t.el);
-    c.addEventListener("input", () => { c.textContent = ""; });
+    // a phone may drop the pasted photo into the box as a picture instead of a file: take it from there
+    c.addEventListener("input", async () => {
+      const img = c.querySelector("img"); c.textContent = "";
+      if (!img?.src) return;
+      try { const blob = await (await fetch(img.src)).blob(); if (blob.type.startsWith("image/")) t.take([new File([blob], "pasted.jpg", { type: blob.type })]); }
+      catch (ex) { console.error(ex); t.say("Couldn’t get that photo. Try again."); }
+    });
     t.el.addEventListener("pointerenter", () => { last = t.el; });
     t.el.addEventListener("focusin", () => { last = t.el; });
     // drag a photo from the desktop or another window onto it
@@ -279,7 +298,7 @@ export async function editView(id, app, draft = null) {
   $('[data-act="cancel"]', app).onclick = () => { if (!id) clearDraft(); };
 
   form.addEventListener("submit", async e => {
-    e.preventDefault();
+    e.preventDefault(); addTyped();
     const err = $(".error", app); err.textContent = "";
     if (!F.title.value.trim()) { err.textContent = "Add a name."; F.title.focus(); return; }
     if (uploading) { err.textContent = "The photo is still uploading."; return; }

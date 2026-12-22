@@ -90,7 +90,7 @@ img { display: block; max-width: 100%; }
 .tag-v.active::after { content: ""; position: absolute; top: -4px; bottom: -4px; left: -17px; width: 2px; background: var(--chartreuse-bright); }
 .gallery-main { padding: 0 var(--margin) 0 var(--s16); min-width: 0; }
 /* Title row with Add recipe: stays at the top while the recipes scroll */
-.gallery-title { position: sticky; top: 0; z-index: 5; background: var(--white); display: flex; justify-content: space-between; align-items: baseline; gap: var(--s16); padding: var(--s12) 0 var(--s16); }
+.gallery-title { position: sticky; top: env(safe-area-inset-top); z-index: 5; background: var(--white); display: flex; justify-content: space-between; align-items: baseline; gap: var(--s16); padding: var(--s12) 0 var(--s16); }
 .gallery-title .page-title { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gallery-title .btn-primary { flex: none; align-self: center; }
 @media (min-width: 900px) { .gallery-title { top: 64px; } }
@@ -343,7 +343,7 @@ div.set-row { cursor: default; }
 /* B-141: hand-added items swipe like meals; ⋯ on a computer */
 .swipe-wrap { position: relative; overflow: hidden; }
 .swipe-wrap + .swipe-wrap, .srow + .swipe-wrap, .swipe-wrap + .srow { border-top: 1px solid var(--line); }
-.swipe-wrap .srow { position: relative; z-index: 1; background: var(--white); touch-action: pan-y; }
+.swipe-wrap .srow { position: relative; z-index: 1; background: var(--white); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .swipe-under { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: var(--s16); color: var(--clay); visibility: hidden; }
 .swipe-wrap.swiping-left .swipe-under { visibility: visible; }
 .row-menu { width: 28px; height: var(--row); font-size: 20px; line-height: 1; flex: none; }
@@ -427,7 +427,7 @@ div.set-row { cursor: default; }
 .lightbox-close { position: absolute; top: var(--s16); right: var(--s16); width: 44px; height: 44px; display: grid; place-items: center; }
 /* shopping list: tap a quantity → amounts by recipe */
 .srow .qty { text-align: right; }
-button.qty { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+button.qty { text-decoration: none; }   /* no underlines on ingredients */
 .qty-line { display: grid; grid-template-columns: 1fr auto auto; gap: var(--s12); align-items: baseline; padding: var(--s12) 0; border-bottom: 1px solid var(--line); }
 .qty-line .t-recipe { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qty-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: var(--s12); }
@@ -469,23 +469,18 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
   .share-page { width: 816px; max-width: none; margin: 0; border: 0; }
 }
 
-/* How it works: coach card + green ring on the real screens */
-.tour-coach { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--tabbar) + var(--s16)); width: min(358px, calc(100% - 32px)); z-index: 25;
-  background: var(--ink); color: var(--white); padding: var(--s20); display: flex; flex-direction: column; gap: var(--s12); }
-.tour-coach .t-instr { margin: 0; color: var(--white); }
+/* How it works (Figma 03 · F22): the screen dims except the green ring; a white card sits beside it */
+.tour-ring { position: fixed; z-index: 24; border: 2px solid var(--chartreuse-bright); pointer-events: none; box-shadow: 0 0 0 200vmax rgba(26, 26, 26, .7); }
+.tour-ring.all { inset: 0; border: 0; background: rgba(26, 26, 26, .7); box-shadow: none; }
+.tour-card { position: fixed; z-index: 26; width: min(310px, calc(100% - 32px)); background: var(--white); color: var(--ink); padding: var(--s20);
+  display: flex; flex-direction: column; gap: var(--s12); box-shadow: 0 4px 16px rgba(0, 0, 0, .18); }
+.tour-card p { margin: 0; }
+.tour-card .btn-primary { width: 100%; }
+.tour-card.center { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(330px, calc(100% - 32px)); padding: var(--s24); text-align: center; align-items: center; gap: var(--s16); }
+.tour-hello { font-size: 36px; line-height: 40px; }
 .tour-top { display: flex; align-items: center; justify-content: space-between; }
-.tour-try { color: var(--chartreuse-bright); }
-.tour-dots { display: inline-flex; gap: 6px; }
-.tour-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--grey); }
-.tour-dots i.on { background: var(--chartreuse-bright); }
-.tour-actions { display: flex; align-items: center; gap: var(--s24); }
-.tour-skip { color: var(--white); }
-.tour-next { background: var(--white); color: var(--ink); padding: var(--s12) var(--s24); }
-.tour-done { bottom: auto; top: 30vh; }
-.tour-coach.at-top { bottom: auto; top: var(--s16); }
-@media (min-width: 900px) { .tour-coach.at-top { top: 80px; } }
-.tour-ring { position: fixed; z-index: 24; border: 2px solid var(--chartreuse-bright); pointer-events: none; }
-@media (min-width: 900px) { .tour-coach { bottom: var(--s24); } }
+.tour-pointer { position: absolute; top: -7px; width: 14px; height: 14px; background: var(--white); transform: rotate(45deg); }
+.tour-card.up .tour-pointer { top: auto; bottom: -7px; }
 
 /* B-99: tap a section's label to fold it away; remembered */
 .group .cat { cursor: pointer; }
@@ -563,8 +558,7 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 .ing-line > :first-child { flex: 1; min-width: 0; }
 .ing-line .t-label { white-space: nowrap; }
 @media (min-width: 760px) { .ing-body { grid-template-columns: 1fr 1fr; column-gap: var(--s48); align-items: start; } }
-.ing-link { color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
-.ing-link:hover { text-decoration-color: var(--chartreuse); }
+.ing-link { color: inherit; text-decoration: none; }
 
 /* ---------- Recipes gallery + recipe page, Dec 15 redesign (Figma 07 + 08) ---------- */
 /* Gallery: title + account on top, search behind the magnifier at the top of the tag bar, View row above the grid */
@@ -577,8 +571,10 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 /* selected tag: a green dot beside the word, centred along it (the label is turned, so "left" here is the baseline side on screen) */
 .tag-v.active::after { top: 50%; bottom: auto; left: -12px; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--chartreuse-bright); }
 /* floating Add recipe */
-.fab { position: fixed; z-index: 15; width: 40px; height: 40px; display: grid; place-items: center; background: var(--ink); color: var(--white);
-  right: max(var(--margin), calc((100vw - 1120px) / 2 + var(--margin))); bottom: calc(var(--tabbar) + var(--s16) + env(safe-area-inset-bottom)); }
+/* floats off the grid (closer to the screen edge, with a shadow) so it reads as its own button, not part of the page */
+.fab { position: fixed; z-index: 15; height: 48px; padding: 0 var(--s20); display: inline-flex; align-items: center; gap: var(--s8); background: var(--ink); color: var(--white);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .22);
+  right: max(var(--s12), calc((100vw - 1120px) / 2 + var(--s12))); bottom: calc(var(--tabbar) + var(--s12) + env(safe-area-inset-bottom)); }
 @media (min-width: 900px) { .fab { bottom: var(--s24); } }
 /* + on photos: white everywhere */
 .tile-more { background: var(--white); color: var(--ink); }
@@ -680,11 +676,11 @@ button.qty { text-decoration: underline; text-decoration-color: var(--line); tex
 .dot-tabs a.active { color: var(--ink); }
 .dot-tabs a.active::after { background: var(--chartreuse-bright); }
 /* Full list ⇄ Shopping: the green switch (style guide: Switch) */
-.switch { display: inline-flex; align-items: center; gap: var(--s12); margin-bottom: var(--s16); }
-.switch .track { position: relative; width: 32px; height: 16px; border: 1px solid var(--chartreuse); display: block; }
-.switch .knob { position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--chartreuse-bright); transition: left .15s ease; }
-.switch .track.on { background: var(--chartreuse-bright); border-color: var(--chartreuse-bright); }
-.switch .track.on .knob { left: 18px; background: var(--white); }
+/* the green square slides across; nothing else changes */
+.switch { display: inline-flex; align-items: center; gap: var(--s12); min-height: 44px; margin-bottom: var(--s8); }
+.switch .track { position: relative; width: 48px; height: 24px; border: 1px solid var(--chartreuse); display: block; flex: none; }
+.switch .knob { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; background: var(--chartreuse-bright); transition: left .15s ease; }
+.switch .track.on .knob { left: 27px; }
 @media (prefers-reduced-motion: reduce) { .switch .knob { transition: none; } }
 .list-dates { margin-bottom: var(--s8); }
 .list-dates button { display: grid; place-items: center; }
@@ -760,3 +756,15 @@ button.qty { text-decoration: none; }
 @media (pointer: coarse) { .write-card textarea { font-size: 16px; line-height: 24px; } }   /* typing boxes stay 16 on phones (iPhone zoom) */
 .list .srow .name:has(+ .or-arrow) { flex: 0 1 auto; }   /* an "or" arrow sits right after the name */
 .list .srow .or-arrow { margin-right: auto; }
+
+/* the phone's status bar area stays white, so nothing scrolls up behind it */
+body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top: 0; height: env(safe-area-inset-top); background: var(--white); pointer-events: none; }
+
+/* Add & edit: a dot before each ingredient, a number before each step (drawn by a see-through copy behind the box) */
+.lined { position: relative; display: block; }
+.lined textarea.grow { position: relative; z-index: 1; background: transparent; padding-left: 32px; width: 100%; }
+.lined-mirror { position: absolute; inset: 0; padding: var(--s8) 0 var(--s8) 32px; color: transparent; white-space: pre-wrap; overflow-wrap: break-word; pointer-events: none; }
+.lined-mirror .ln { display: block; position: relative; }
+.lined-mirror .ln::before { position: absolute; left: -32px; top: 0; color: var(--grey); font-family: var(--mono); font-size: 12px; }
+.lined.nums .ln:not(.none)::before { content: attr(data-n); }
+.lined.dots .ln:not(.none)::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--grey); top: calc(.5lh - 2px); left: -24px; }

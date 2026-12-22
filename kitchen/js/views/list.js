@@ -35,6 +35,8 @@ export async function listView(app, tab = "list", mode = "full") {
   const nameLink = (id, name, extra = "") => `<a class="name t-item" href="#/ingredient/${encodeURIComponent(id)}${from}"${extra}>${esc(name)}</a>`;
   // B-33: an ingredient where a meal could use something else (lemon or lime) gets an arrow; tap it to switch
   const orBtn = i => i.lines?.some(l => l.swap) ? `<button class="or-arrow grey" data-or="${esc(i.ingredient_id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(i.name)}: choices">${icon("down", true)}</button>` : "";
+  // ⋯ on a computer: the same Remove as a swipe
+  const rowMenu = (key, name, kind) => `<button class="row-menu grey" data-rmenu="${esc(key)}" data-kind="${kind}" aria-label="More for ${esc(name)}">⋯</button>`;
   const box = (on, attr) => `<button class="box${on ? " on" : ""}" ${attr} aria-pressed="${on}" aria-label="${on ? "In the cart — tap to undo" : "Got it"}">${on ? icon("check", true) : ""}</button>`;
 
   // Rows grouped under vertical category labels, in store order. Tap a label to fold that section (B-99); remembered per tab.
@@ -51,11 +53,13 @@ export async function listView(app, tab = "list", mode = "full") {
       </div>`).join("");
   };
 
+  // every row can be swiped left to take it off (Undo brings it back)
+  const swipe = (kind, key, inner) => `<div class="swipe-wrap" data-swipe="${kind}" data-key="${esc(key)}"><div class="swipe-under t-label" aria-hidden="true">Remove</div>${inner}</div>`;
   let body = "";
   // hand-added items: a quantity you can change, and a status when it's one of your pantry ingredients (B-103)
   const xStatus = x => x.ingredient_id ? statusBtn({ ...x, stock_status: x.stock_status || "out" }, false)
     : `<button class="status t-label grey" data-xstatus="${esc(x.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(x.name)}: Unknown. Change">Unknown${icon("down", true)}</button>`;
-  const rowExtra = x => `<div class="swipe-wrap" data-x="${esc(x.id)}"><div class="swipe-under t-label" aria-hidden="true">Remove</div>
+  const rowExtra = x => swipe("extra", x.id, `
     <div class="srow${x.in_cart ? " done" : ""}">
       ${mode === "shop" ? box(x.in_cart, `data-extra="${esc(x.id)}"`) : ""}
       ${icon(ingredientIcon(x.name, x.category), false, "ing")}
@@ -63,15 +67,16 @@ export async function listView(app, tab = "list", mode = "full") {
       <button class="xqty qty t-ing grey" data-xqty="${esc(x.id)}" aria-label="${esc(x.name)}: ${x.amount ? esc(x.amount) : "no quantity"}. Change quantity">${x.amount ? esc(x.amount) : "+ Qty"}</button>
       <span class="spacer"></span>${xStatus(x)}
       <button class="row-menu grey" data-xmenu="${esc(x.id)}" aria-label="More for ${esc(x.name)}">⋯</button>
-    </div></div>`;
+    </div>`);
   const addForm = `<div class="add-wrap"><form class="add-item input-line" autocomplete="off">${icon("plus", false, "green")}<input class="t-item" name="item" placeholder="Add an item" aria-label="Add an item" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="add-suggest"></form><div class="add-suggest" id="add-suggest" role="listbox" hidden></div></div>`;
   if (tab === "list" && mode === "shop") {
-    const rowIng = i => `<div class="srow${i.in_cart ? " done" : ""}">
+    const rowIng = i => swipe("week", i.ingredient_id, `<div class="srow${i.in_cart ? " done" : ""}">
         ${box(i.in_cart, `data-cart="${esc(i.ingredient_id)}"`)}
         ${icon(ingredientIcon(i.name, i.category), false, "ing")}
         ${nameLink(i.ingredient_id, i.name)}${orBtn(i)}
         ${qtyBtn(i)}<span class="spacer"></span>${statusBtn(i, false)}
-      </div>`;
+        ${rowMenu(i.ingredient_id, i.name, "week")}
+      </div>`);
     const all = [...toBuy.map(i => ({ ...i, row: rowIng })), ...d.extras.map(x => ({ ...x, row: rowExtra }))];
     body = `
       ${addForm}
@@ -80,23 +85,26 @@ export async function listView(app, tab = "list", mode = "full") {
         <button class="btn-primary t-label" data-finish>${icon("check", true)} Done shopping</button>
       </div>`;
   } else if (tab === "list") {
-    const rowWeek = i => `<div class="srow${skipped(i) ? " skipped" : ""}">
+    const rowWeek = i => swipe("week", i.ingredient_id, `<div class="srow">
         ${icon(ingredientIcon(i.name, i.category), false, "ing")}
         ${nameLink(i.ingredient_id, i.name, ` title="${esc(i.recipes.join(", "))}"`)}${orBtn(i)}
         ${qtyBtn(i)}<span class="spacer"></span>${statusBtn(i, true)}
-      </div>`;
-    const items = [...d.week.map(i => ({ ...i, row: rowWeek })), ...d.extras.map(x => ({ ...x, row: rowExtra }))];
+        ${rowMenu(i.ingredient_id, i.name, "week")}
+      </div>`);
+    // an ingredient you've taken off (swiped away, or set to Skip) leaves the list until the next dates
+    const items = [...d.week.filter(i => !skipped(i)).map(i => ({ ...i, row: rowWeek })), ...d.extras.map(x => ({ ...x, row: rowExtra }))];
     body = `
       ${addForm}
       ${items.length ? groups(items, x => x.row(x)) : `<p class="t-item grey list-empty">No meals planned between now and the end of next week. <a class="green" href="#/week">Plan some</a>, or add an item above.</p>`}`;
   } else {
     const q = pantryQuery.trim().toLowerCase();
     const shown = d.pantry.filter(i => (!q || i.name.toLowerCase().includes(q)) && (pantryFilter === "all" || i.stock_status === pantryFilter));
-    const rowPantry = i => `<div class="srow">
+    const rowPantry = i => swipe("pantry", i.ingredient_id, `<div class="srow">
         ${icon(ingredientIcon(i.name, i.category), false, "ing")}
         ${nameLink(i.ingredient_id, i.name)}
         <span class="spacer"></span>${statusBtn(i, false)}
-      </div>`;
+        ${rowMenu(i.ingredient_id, i.name, "pantry")}
+      </div>`);
     const count = s => d.pantry.filter(i => i.stock_status === s).length;
     const dupes = suggestGroups(d.pantry).length;
     body = `
@@ -115,7 +123,7 @@ export async function listView(app, tab = "list", mode = "full") {
       <nav class="dot-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
       ${tab === "pantry" ? "" : `
         <a class="switch" href="${mode === "shop" ? "#/list" : "#/list?mode=shop"}" role="switch" aria-checked="${mode === "shop"}" aria-label="Shopping mode">
-          <span class="t-label${mode === "shop" ? " grey" : ""}">Full list</span><span class="track${mode === "shop" ? " on" : ""}" aria-hidden="true"><span class="knob"></span></span><span class="t-label${mode === "shop" ? "" : " grey"}">Shopping</span>
+          <span class="t-label${mode === "shop" ? " grey" : ""}">Full list</span><span class="track${mode === "shop" ? " on" : ""}" aria-hidden="true"><span class="knob"></span></span><span class="t-label${mode === "shop" ? "" : " grey"}">Start shopping</span>
         </a>
         <div class="weeknav list-dates">
           <button class="grey" data-shift="-1" aria-label="A week earlier">${icon("back")}</button>
@@ -135,7 +143,20 @@ export async function listView(app, tab = "list", mode = "full") {
   const removeX = async id => { const x = d.extras.find(e => String(e.id) === String(id)); if (!x) return;
     try { await data.removeExtra(x.id); } catch (e) { console.error(e); toast("Couldn’t remove — try again."); }
     rerender(); toast(`Removed ${x.name}.`, { label: "Undo", run: async () => { await data.restoreExtra(x); rerender(); } }); };
-  $$(".swipe-wrap", app).forEach(w => swipeToRemove(w, $(".srow", w), () => removeX(w.dataset.x)));
+  // recipe ingredients come off this list (until the next dates); pantry ingredients are deleted unless a recipe uses them
+  const removeWeek = async id => { const it = d.week.find(i => String(i.ingredient_id) === String(id)); if (!it) return;
+    const before = it.skip_until || null;
+    try { await data.setSkip(it.ingredient_id, iso(end)); } catch (e) { console.error(e); toast("Couldn’t remove — try again."); }
+    rerender(); toast(`Removed ${it.name}.`, { label: "Undo", run: async () => { await data.setSkip(it.ingredient_id, before); rerender(); } }); };
+  const removePantry = async id => { const it = d.pantry.find(i => String(i.ingredient_id) === String(id)); if (!it) return;
+    try { await data.deleteIngredient(String(it.ingredient_id)); }
+    catch (e) { console.error(e); rerender(); toast(`${it.name} is in a recipe, so it stays. Set it to Unknown if you don’t keep it.`); return; }
+    rerender(); toast(`Removed ${it.name}.`, { label: "Undo", run: async () => { await data.ensureIngredient(it.name, { category: it.category, stock_status: it.stock_status }); rerender(); } }); };
+  const removeBy = { extra: removeX, week: removeWeek, pantry: removePantry };
+  $$(".swipe-wrap", app).forEach(w => swipeToRemove(w, $(".srow", w), () => removeBy[w.dataset.swipe](w.dataset.key)));
+  $$("[data-rmenu]", app).forEach(b => b.onclick = async () => {
+    const pick = await pickFrom(b, [["remove", "Remove", "clay"]], null, "More"); if (pick === "remove") removeBy[b.dataset.kind](b.dataset.rmenu);
+  });
   $$("[data-xmenu]", app).forEach(b => b.onclick = async () => {
     const pick = await pickFrom(b, [["qty", "Quantity", ""], ["remove", "Remove", "clay"]], null, "More"); if (!pick) return;
     if (pick === "remove") return removeX(b.dataset.xmenu);
