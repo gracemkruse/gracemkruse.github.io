@@ -57,6 +57,7 @@ async function render() {
   }
   window.scrollTo(0, 0); app.scrollTop = 0;
   floatAccount(!route.public);
+  pinHeader(app);
 }
 
 // A brand-new account gets its starter recipes and staples on the first screen after signing in.
@@ -73,6 +74,23 @@ async function settingUp() {
   // once the whisk shows, it stays at least 2 seconds (every animation does)
   if (shownAt) await new Promise(res => setTimeout(res, Math.max(0, 2000 - (Date.now() - shownAt))));
   document.getElementById("setting-up")?.remove();
+}
+
+// Every page title stays at the top once it scrolls away, smaller, like a recipe's (the recipe page does its own).
+let pinIO = null;
+function pinHeader(app) {
+  pinIO?.disconnect(); pinIO = null;
+  if (app.querySelector(".pinned-title, .gallery-title")) return;
+  const head = app.querySelector("h1.page-title, textarea.title-input, input.t-page"); if (!head || !("IntersectionObserver" in window)) return;
+  const pin = document.createElement("div"); pin.className = "pinned-title"; pin.setAttribute("aria-hidden", "true");
+  pin.innerHTML = `<span class="t-recipe recipe-name"></span>`; app.appendChild(pin);
+  const name = pin.firstChild;
+  pinIO = new IntersectionObserver(([e]) => {
+    if (!document.body.contains(head)) { pinIO?.disconnect(); return; }
+    name.textContent = (head.value ?? head.textContent).trim() || "New recipe";
+    pin.classList.toggle("on", !e.isIntersecting && e.boundingClientRect.top < 0);
+  }, { rootMargin: `-${window.matchMedia("(min-width: 900px)").matches ? 64 : 0}px 0px 0px 0px` });
+  pinIO.observe(head);
 }
 
 // Always load the newest app files after an update (see sw.js).
