@@ -356,7 +356,8 @@ function veggieConfetti() {
   el.innerHTML = `<div class="busy-panel celebrate-panel"><div class="confetti-box" aria-hidden="true">${pieces}</div><span class="t-label">All stocked up</span></div>`;
   document.body.appendChild(el);
   const close = () => { el.classList.add("leaving"); setTimeout(() => el.remove(), 250); };
-  el.onclick = close; setTimeout(close, 2800);
+  const start = Date.now();   // a tap can't close it before 2 seconds (every animation stays at least that long)
+  el.onclick = () => { if (Date.now() - start >= 2000) close(); }; setTimeout(close, 2800);
 }
 
 // "Dec 16 — 27", or "Dec 30 — Jan 12" across months
