@@ -470,6 +470,17 @@ button.qty { text-decoration: none; }   /* no underlines on ingredients */
 /* How it works (Figma 03 · F22): the screen dims except the green ring; a white card sits beside it */
 .tour-ring { position: fixed; z-index: 24; border: 2px solid var(--chartreuse-bright); pointer-events: none; box-shadow: 0 0 0 200vmax rgba(26, 26, 26, .7); }
 .tour-ring.all { inset: 0; border: 0; background: rgba(26, 26, 26, .7); box-shadow: none; }
+/* smooth moves: the hole glides to the next thing, the dim fades in and out, cards fade and rise a little */
+.tour-ring.glide { transition: left .36s ease, top .36s ease, width .36s ease, height .36s ease, border-color .2s; }
+.tour-ring.fade { animation: tour-fade .25s ease both; }
+.tour-ring.gone { animation: tour-fade-out .25s ease both; }
+@keyframes tour-fade { from { opacity: 0; } }
+@keyframes tour-fade-out { to { opacity: 0; } }
+.tour-card.in { animation: tour-card-in .22s ease both; }
+.tour-card.out { animation: tour-card-out .15s ease both; pointer-events: none; }
+@keyframes tour-card-in { from { opacity: 0; translate: 0 6px; } }
+@keyframes tour-card-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tour-ring.glide { transition: none; } .tour-card.in, .tour-card.out, .tour-ring.fade, .tour-ring.gone { animation: none; } }
 .tour-card { position: fixed; z-index: 26; width: min(310px, calc(100% - 32px)); background: var(--white); color: var(--ink); padding: var(--s20);
   display: flex; flex-direction: column; gap: var(--s12); box-shadow: 0 4px 16px rgba(0, 0, 0, .18); }
 .tour-card p { margin: 0; }

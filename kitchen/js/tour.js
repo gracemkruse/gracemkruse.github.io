@@ -1,22 +1,27 @@
-// How it works: a welcome card, then 10 steps on the real screens, then "You're all set" (Figma 03 · F22).
+// How it works: a welcome card, then 11 steps on the real screens, then "You're all set" (Figma 03 · F22).
 // The screen dims except the thing to tap, which gets a green ring; a white card beside it says what to do.
 // A step moves on when you actually do the thing (Next only where there's nothing to tap).
 // Starts by itself for a new account; your initial → How it works replays it.
 import * as data from "./data.js";
-import { esc } from "./ui.js";
+import { esc, toast } from "./ui.js";
 
 const KEY = "kitchen-tour";   // current step index while a tour is running (this device); 0 = the welcome card
-const N = 10;
+// The recipe a new account adds during the tour (so nobody needs a link of their own).
+export const TOUR_LINK = "https://food52.com/recipes/90186-broiled-salmon-with-lentil-grapefruit-avocado-salad";
 // Each step: where it happens, what to ring, the words, and what moves it on.
 //   target: a selector, or a list of selectors ringed together.
 //   advance: an app event name ("kitchen:planned" …), { route } to wait for a page, or "next" for a button.
 //   next: true also shows Next on a step that waits for an event.
 //   then: where to go once it's done, so the next step's screen opens by itself.
+//   jump: how many steps a route advance moves on (2 skips the step after it).
+//   spare: only used when the step before it couldn't be done; it keeps the step number before it.
+//   fill: the card's button fills in the tour recipe instead of Next.
 const STEPS = [
   { welcome: true },
   { route: /^#\/recipes/, target: ".fab", home: "#/recipes", text: "Tap Add recipe to save your own.", advance: { route: /^#\/add$/ } },
-  { route: /^#\/add$/, target: [".scan-btn", 'input[name="source_url"]'], home: "#/add", text: "Scan a cookbook page, paste a link, or type it in below. Try it later. Tap Next.", advance: "next", then: "#/recipes" },
-  { route: /^#\/recipes/, target: ".cards .card, .cards .tile", home: "#/recipes", text: "Tap a recipe to open it.", advance: { route: /^#\/recipe\/[^/]+$/ } },
+  { route: /^#\/add$/, target: 'input[name="source_url"]', home: "#/add", text: "Here’s a recipe to try. Later you can paste any link, scan a cookbook page, or type one in.", advance: "kitchen:filled", fill: true },
+  { route: /^#\/add$/, target: ".form-actions .btn-primary", home: "#/add", text: "Check it over, then tap Save recipe.", advance: { route: /^#\/recipe\/[^/]+$/ }, jump: 2 },
+  { route: /^#\/recipes/, target: ".cards .card, .cards .tile", home: "#/recipes", text: "Tap a recipe to open it.", advance: { route: /^#\/recipe\/[^/]+$/ }, spare: true },
   { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', home: "recipe", text: "Tap + This week, then pick a day.", advance: "kitchen:planned" },
   { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Tap a step to check it off. Hold a line to add a note or change it.", advance: "kitchen:wrote", next: true, then: "#/week" },
   { route: /^#\/week/, target: ".meal-swipe", home: "#/week", text: "Here’s your week. Tap a meal to open it. Swipe left to move or remove it.", advance: "next", then: "#/list" },
@@ -25,14 +30,16 @@ const STEPS = [
   { route: /^#\/list\?mode=shop$/, target: ".srow .box", home: "#/list?mode=shop", text: "Tap an item as it goes in your cart.", advance: "kitchen:cart" },
   { route: /^#\/list\?mode=shop$/, target: ".done-bar [data-finish]", home: "#/list?mode=shop", text: "Tap Done shopping when you’re finished. What you bought is marked in stock.", advance: "kitchen:finished" },
 ];
+const N = STEPS.filter(x => !x.welcome && !x.spare).length;
+const SPARE = STEPS.findIndex(x => x.spare);
 
-let i = -1, el = null, ring = null, onEvt = null, checked = false;
+let i = -1, el = null, ring = null, onEvt = null, checked = false, cleanups = [], lastRect = null;
 // After you do a step, the tour waits a moment so you can see what it did before the next card shows.
 const PAUSE_EVENT = 1400, PAUSE_PAGE = 700;
 let pauseUntil = 0, pauseTimer = 0, navPending = false, lastRecipe = "";
 const get = () => { try { return Number(localStorage.getItem(KEY) ?? -1); } catch { return -1; } };
 const set = v => { try { v < 0 ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, String(v)); } catch {} };
-const stepNo = k => STEPS.slice(1, k + 1).length;   // 1…8
+const stepNo = k => STEPS.slice(1, k + 1).filter(x => !x.spare).length || 1;
 
 // Called by the app after every page renders.
 export async function tourCheck() {
@@ -48,16 +55,17 @@ export async function tourCheck() {
 export function startTour() { set(0); location.hash = "#/recipes"; setTimeout(tourCheck, 50); }
 
 function card(inner, center) {
-  el = document.createElement("div");
+  el = document.createElement("div"); el.style.visibility = "hidden";
   el.className = "tour-card" + (center ? " center" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "How it works");
   el.innerHTML = inner + (center ? "" : `<i class="tour-pointer" aria-hidden="true"></i>`);
+  if (center) { el.style.visibility = ""; el.classList.add("in"); }
   document.body.appendChild(el);
   el.querySelector("[data-skip]")?.addEventListener("click", () => finish(false));
   el.querySelector("[data-next]")?.addEventListener("click", next);
 }
 
 function show() {
-  hide();
+  hide(true);
   const wait = pauseUntil - performance.now();
   if (wait > 0) { clearTimeout(pauseTimer); pauseTimer = setTimeout(() => { i = get(); show(); }, wait); return; }
   if (i >= STEPS.length) return finish(true);
@@ -80,32 +88,55 @@ function show() {
       <button class="btn-primary t-label" type="button" data-back>Next</button>`, true);
     el.querySelector("[data-back]").onclick = () => {
       if (s.advance === "next" && s.then) return next();   // nothing left to do on this step: carry on
-      const home = s.home === "recipe" ? lastRecipe : s.home; hide(); location.hash = home || "#/recipes";
+      const home = s.home === "recipe" ? lastRecipe : s.home; hide(true); location.hash = home || "#/recipes";
     };
     return;
   }
   card(`<div class="tour-top"><span class="t-label grey">${stepNo(i)} of ${N}</span><button class="btn-text grey t-label" type="button" data-skip>Skip</button></div>
     <p class="t-recipe">${esc(s.text)}</p>
-    ${s.advance === "next" || s.next ? `<button class="btn-primary t-label" type="button" data-next>Next</button>` : ""}`);
+    ${s.fill ? `<button class="btn-primary t-label" type="button" data-fill>Fill it in</button>` : s.advance === "next" || s.next ? `<button class="btn-primary t-label" type="button" data-next>Next</button>` : ""}`);
+  if (s.fill) {
+    el.querySelector("[data-fill]").onclick = () => window.dispatchEvent(new CustomEvent("kitchen:tour-fill", { detail: TOUR_LINK }));
+    // the link couldn't be read (no connection, the site changed…): use a recipe you already have instead
+    const failed = () => { hide(true); set(SPARE); toast("Couldn’t read that link right now. Let’s use one of your recipes."); setTimeout(() => { location.hash = "#/recipes"; }, 1200); };
+    window.addEventListener("kitchen:fill-failed", failed, { once: true });
+    cleanups.push(() => window.removeEventListener("kitchen:fill-failed", failed));
+  }
   follow(s.target);
-  if (typeof s.advance === "string" && s.advance !== "next") { onEvt = () => { hide(); pauseUntil = performance.now() + PAUSE_EVENT; next(); }; window.addEventListener(s.advance, onEvt, { once: true }); }
+  if (typeof s.advance === "string" && s.advance !== "next") { onEvt = () => { hide(true); pauseUntil = performance.now() + PAUSE_EVENT; next(); }; window.addEventListener(s.advance, onEvt, { once: true }); }
 }
 
-// a dim layer with no hole (welcome and done)
-function dimAll() { ring = document.createElement("div"); ring.className = "tour-ring all"; document.body.appendChild(ring); }
+// One dim layer stays up for the whole tour; between steps its hole glides from one thing to the next.
+function getRing() {
+  if (!ring) { ring = document.createElement("div"); ring.className = "tour-ring all fade"; document.body.appendChild(ring); }
+  return ring;
+}
+// the hole shrinks to a point (in the middle of the last thing, or the screen) so the screen is evenly dim
+function closeHole() {
+  const r = getRing(); if (r.classList.contains("all")) return;
+  const c = lastRect || { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+  r.classList.add("glide");
+  Object.assign(r.style, { left: `${c.left + c.width / 2}px`, top: `${c.top + c.height / 2}px`, width: "0px", height: "0px", borderColor: "transparent" });
+}
+// a dim layer with no hole (welcome, done, and "keep going")
+function dimAll() { const r = getRing(); if (r.classList.contains("all")) return; closeHole(); setTimeout(() => { if (ring === r && r.style.width === "0px") { r.className = "tour-ring all"; r.removeAttribute("style"); } }, 320); }
 
 // The ring finds its target again every frame (pages redraw themselves after a tap); the card sits right under it,
 // or above it when there's no room below.
 function follow(sel) {
-  ring = document.createElement("div"); ring.className = "tour-ring"; ring.hidden = true; document.body.appendChild(ring);
-  const started = performance.now(); let lost = 0;
-  const mine = ring;   // each step runs its own loop; it stops once the step changes
+  const ring = getRing();
+  if (ring.classList.contains("all")) {   // open the hole from the middle of the screen
+    ring.className = "tour-ring";
+    Object.assign(ring.style, { left: `${innerWidth / 2}px`, top: `${innerHeight / 2}px`, width: "0px", height: "0px", borderColor: "transparent" });
+  }
+  const started = performance.now(); let lost = 0, glideUntil = 0, placed = false;
+  const mine = el;   // each step runs its own loop; it stops once the step's card changes
   const loop = () => {
-    if (!ring || !el || ring !== mine) return;
+    if (!el || el !== mine) return;
     const ts = (Array.isArray(sel) ? sel : [sel]).map(q => document.querySelector(q)).filter(x => x && x.isConnected);
     const t = ts[0];
     // step aside while a picker, menu or note card is open (picking a day, a status…)
-    const busy = document.querySelector(".sheet-wrap, .status-menu, .write-card");
+    const busy = document.querySelector(".sheet-wrap, .status-menu, .write-card, .busy");   // also while the whisk reads a recipe
     // bring it into view (again for a moment, in case the page jumps back to the top as it draws)
     if (t && t.isConnected && !busy && performance.now() - started < 1200) { const q = t.getBoundingClientRect(); if (q.top < 0 || q.bottom > innerHeight - 80) t.scrollIntoView({ block: "center" }); }
     let r = null;
@@ -113,14 +144,18 @@ function follow(sel) {
     if (r) lost = 0; else if (!busy) lost ||= performance.now();
     // nothing to point at (an empty list, say): the card sits in the middle with Next, so nobody gets stuck
     if (!r && !busy && lost && performance.now() - lost > 1500) {
-      ring.hidden = false; ring.className = "tour-ring all"; ring.removeAttribute("style"); el.hidden = false; el.classList.add("center"); el.removeAttribute("style");
+      ring.className = "tour-ring all"; ring.removeAttribute("style"); el.hidden = false; el.classList.add("center"); el.removeAttribute("style");
       el.querySelector(".tour-pointer")?.remove();
       if (!el.querySelector("[data-next]")) { const nb = document.createElement("button"); nb.className = "btn-primary t-label"; nb.type = "button"; nb.textContent = "Next"; nb.onclick = next; el.appendChild(nb); }
       return;
     }
     if (r && r.width) {
-      ring.hidden = false; el.hidden = false;
-      Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
+      // the first time a step finds its target, the hole glides there; after that it follows the page exactly
+      if (!placed) { placed = true; glideUntil = performance.now() + 380; ring.classList.add("glide"); }
+      else if (performance.now() > glideUntil) ring.classList.remove("glide");
+      lastRect = r;
+      Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px`, borderColor: "" });
+      el.hidden = false;
       const w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth, vh = innerHeight, gap = 24;
       const below = r.bottom + 6 + gap, above = r.top - 6 - gap - h;
       const top = Math.min(below + h <= vh - 8 ? below : Math.max(8, above), vh - h - 8);
@@ -128,14 +163,20 @@ function follow(sel) {
       Object.assign(el.style, { left: `${left}px`, top: `${top}px` });
       el.classList.toggle("up", top < r.top);
       const p = el.querySelector(".tour-pointer"); if (p) p.style.left = `${Math.min(Math.max(24, r.left + r.width / 2 - left), w - 24) - 7}px`;
-    } else { ring.hidden = true; el.hidden = true; }
+      // the card fades in once the hole has nearly arrived
+      if (el.style.visibility === "hidden" && performance.now() > glideUntil - 120) { el.style.visibility = ""; el.classList.add("in"); }
+    } else { el.hidden = true; if (placed) { placed = false; closeHole(); } }
     requestAnimationFrame(loop);
   };
   loop();
 }
 
-function hide() {
-  el?.remove(); el = null; ring?.remove(); ring = null;
+// keep = true: only the card goes (it fades out) and the dim stays for the next step
+function hide(keep = false) {
+  if (el) { const old = el; el = null; old.classList.remove("in"); old.classList.add("out"); setTimeout(() => old.remove(), 160); }
+  if (keep) closeHole();
+  else if (ring) { const r = ring; ring = null; lastRect = null; r.classList.add("fade", "gone"); setTimeout(() => r.remove(), 260); }
+  cleanups.forEach(f => f()); cleanups = [];
   if (onEvt) { for (const s of STEPS) if (typeof s.advance === "string") window.removeEventListener(s.advance, onEvt); onEvt = null; }
 }
 
@@ -174,5 +215,5 @@ window.addEventListener("hashchange", () => {
   navPending = false;
   if (/^#\/recipe\/[^/]+$/.test(location.hash)) lastRecipe = location.hash;
   const s = STEPS[get()]; if (!s) return;
-  if (s.advance && s.advance.route && s.advance.route.test(location.hash)) { set(get() + 1); pauseUntil = performance.now() + PAUSE_PAGE; }
+  if (s.advance && s.advance.route && s.advance.route.test(location.hash)) { set(get() + (s.jump || 1)); pauseUntil = performance.now() + PAUSE_PAGE; }
 });
