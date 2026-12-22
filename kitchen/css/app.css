@@ -773,12 +773,14 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
    Safari on iPhone shows whatever scrolls up behind its clock and battery; this way nothing ever does. */
 @media (max-width: 899px) {
   .app { position: fixed; z-index: 1; top: 0; left: 0; right: 0; bottom: var(--tabbar); max-width: none; min-height: 0;
-    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: var(--s32); }
+    overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: 0; }
+  /* the space at the end is a spacer, not padding: Safari stops Save and Done shopping above the padding, which let the page show under them */
+  .app::after { content: ""; display: block; height: var(--s32); }
   body:has(#tabbar[hidden]) .app { bottom: 0; }
   body:has(#demo-banner:not([hidden])) .app { top: 49px; }
   body:has(#demo-banner:not([hidden])) .pinned-title { top: 49px; }
   body:has(#demo-banner:not([hidden])) .account-float { top: 59px; }
-  .done-bar, .form-actions { bottom: 0; }   /* the box already ends above the tab bar */
+  .done-bar, .form-actions { bottom: 0; box-shadow: 0 48px 0 var(--white); }   /* the box already ends above the tab bar; the white shadow covers any gap under the button */
   .sidebar { max-height: calc(100vh - var(--tabbar)); }
 }
 
