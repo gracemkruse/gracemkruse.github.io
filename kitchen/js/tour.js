@@ -7,7 +7,7 @@ import { esc, toast } from "./ui.js";
 
 const KEY = "kitchen-tour";   // current step index while a tour is running (this device); 0 = the welcome card
 // The recipe a new account adds during the tour (so nobody needs a link of their own).
-export const TOUR_LINK = "https://food52.com/recipes/90186-broiled-salmon-with-lentil-grapefruit-avocado-salad";
+export const TOUR_LINK = "https://www.bonappetit.com/recipe/curried-lentil-tomato-and-coconut-soup";
 // Each step: where it happens, what to ring, the words, and what moves it on.
 //   target: a selector, or a list of selectors ringed together.
 //   advance: an app event name ("kitchen:planned" …), { route } to wait for a page, or "next" for a button.
