@@ -632,7 +632,7 @@ button.qty { text-decoration: none; }   /* no underlines on ingredients */
 .form .chip[aria-pressed="true"] { border: 1px solid var(--chartreuse); color: var(--ink); }
 .form .chips.editing .chip { border-style: dashed; }
 /* Save fills the width, Cancel sits under it on the right */
-.form .form-actions { position: static; flex-direction: column; align-items: stretch; gap: var(--s16); background: none; padding: 0; border: 0; }
+.form .form-actions { flex-direction: column; align-items: stretch; gap: var(--s8); margin-bottom: 0; padding: var(--s12) 0; }   /* still stays on screen above the tab bar */
 .form .form-actions .btn-primary { width: 100%; }
 .form .form-actions > a { align-self: flex-end; }
 .form .form-actions .error:empty { display: none; }
@@ -790,3 +790,8 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
   body:has(#demo-banner:not([hidden])) .app:has(> .detail) { top: 49px; }
   body:has(#demo-banner:not([hidden])) .pinned-title { top: 49px; }
 }
+
+/* the initial, always reachable: top right when the page's own one has scrolled away */
+.account-float { position: fixed; z-index: 32; top: calc(max(8px, env(safe-area-inset-top)) + 4px); right: max(var(--margin), calc((100vw - 1120px) / 2 + var(--margin))); }
+.account-float .account-btn { box-shadow: 0 0 0 4px var(--white); }
+@media (min-width: 900px) { .account-float { top: 16px; } }

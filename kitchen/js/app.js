@@ -4,6 +4,7 @@ import * as data from "./data.js";
 import { $, $$ } from "./ui.js";
 import { whiskIcon } from "./icons.js";
 import { tourCheck } from "./tour.js";
+import { floatAccount } from "./account.js";
 import { loginView } from "./views/login.js";
 import { galleryView } from "./views/gallery.js";
 import { detailView } from "./views/detail.js";
@@ -55,6 +56,7 @@ async function render() {
     app.innerHTML = `<p class="t-item">Something went wrong loading this page.</p><p class="t-label grey">${String(err.message || err)}</p>`;
   }
   window.scrollTo(0, 0); app.scrollTop = 0;
+  floatAccount(!route.public);
 }
 
 // A brand-new account gets its starter recipes and staples on the first screen after signing in.
