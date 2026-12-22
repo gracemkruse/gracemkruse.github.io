@@ -248,9 +248,14 @@ export async function editView(id, app, draft = null) {
   const readLink = async url => {
     say(fillStatus, "");
     const done = busy("Reading the recipe…");
-    try { const { draft: d, message } = await data.recipeFromLink(url); await done(); await refill(d); if (message) toast(message); }
-    catch (err) { await done(); console.error(err); say(fillStatus, err.message || "Couldn’t read that link."); }
+    try { const { draft: d, message } = await data.recipeFromLink(url); await done(); await refill(d); if (message) toast(message); window.dispatchEvent(new Event("kitchen:filled")); }
+    catch (err) { await done(); console.error(err); say(fillStatus, err.message || "Couldn’t read that link."); window.dispatchEvent(new Event("kitchen:fill-failed")); }
   };
+  // the tour's "Fill it in": puts its recipe link in the box and reads it
+  if (!id) {
+    const fromTour = ev => { if (!F.source_url.isConnected) return window.removeEventListener("kitchen:tour-fill", fromTour); F.source_url.value = ev.detail; readLink(ev.detail); };
+    window.addEventListener("kitchen:tour-fill", fromTour);
+  }
   // adding a recipe: pasting a link is enough, it's read right away (B-83). Editing: the link is just saved.
   F.source_url.addEventListener("paste", e => {
     if (id) return;
