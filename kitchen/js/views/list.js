@@ -1,6 +1,6 @@
 import * as data from "../data.js";
 import { icon, ingredientIcon, catIcon } from "../icons.js";
-import { suggestGroups, titleCase } from "../ingredients.js";
+import { suggestGroups, titleCase, keepApart } from "../ingredients.js";
 import { esc, $, $$, toast, sheet, amount, iso, addDays, weekStart, monthDay, fromIso, dayLabel, niceTitle, pref, swipeToRemove } from "../ui.js";
 import { parseIngredient } from "../parse.js";
 import { pickStatus, pickFrom } from "../pickers.js";
@@ -287,15 +287,25 @@ function tidySheet(pantry, done) {
     <div class="tidy-list">${groups.map((g, gi) => `
       <div class="tidy-group" data-g="${gi}">
         <div class="tidy-head"><button class="box on" data-gon="${gi}" aria-pressed="true" aria-label="Merge this group">${icon("check", true)}</button>
-          <input class="t-item tidy-name" data-gname="${gi}" value="${esc(g.name)}" aria-label="Merged name"></div>
+          <input class="t-item tidy-name" data-gname="${gi}" value="${esc(g.name)}" aria-label="Merged name">
+          <button class="btn-text grey t-label" data-apart="${gi}">Keep separate</button></div>
         <div class="chips tidy-members">${g.members.map((m, mi) => `<button class="chip t-label" data-m="${gi}:${mi}" aria-pressed="true">${esc(m.name)}</button>`).join("")}</div>
       </div>`).join("")}</div>
     <div class="tidy-foot"><button class="btn-primary t-label" data-merge>Merge ${groups.length} groups</button><span class="t-label grey" data-tstatus></span></div>`, "Tidy up ingredients");
+  let changed = false;   // a "Keep separate" updates the Tidy up count when the sheet closes
+  el.closest(".sheet-wrap")?.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => { if (changed) done(); }));
   const chosen = () => groups.map((g, gi) => ({ g, gi, on: el.querySelector(`[data-gon="${gi}"]`).classList.contains("on"),
     members: g.members.filter((m, mi) => !off.has(`${gi}:${mi}`)), name: el.querySelector(`[data-gname="${gi}"]`).value.trim() || g.name }))
     .filter(x => x.on && x.members.length > 1);
   const count = () => { const n = chosen().length; const b = el.querySelector("[data-merge]"); b.textContent = `Merge ${n} group${n === 1 ? "" : "s"}`; b.disabled = !n; };
   el.addEventListener("click", e => {
+    const ap = e.target.closest("[data-apart]");
+    if (ap) {
+      const gi = +ap.dataset.apart, grp = ap.closest(".tidy-group"), names = groups[gi].members.map(m => m.name);
+      keepApart(names); changed = true; grp.hidden = true; grp.querySelector("[data-gon]").classList.remove("on"); count();
+      toast(`Keeping ${names.join(" and ")} separate.`, { label: "Undo", run: () => { keepApart(names, false); grp.hidden = false; grp.querySelector("[data-gon]").classList.add("on"); count(); } });
+      return;
+    }
     const g = e.target.closest("[data-gon]");
     if (g) { const on = !g.classList.contains("on"); g.classList.toggle("on", on); g.setAttribute("aria-pressed", on); g.innerHTML = on ? icon("check", true) : ""; g.closest(".tidy-group").classList.toggle("off", !on); count(); return; }
     const m = e.target.closest("[data-m]");

@@ -40,3 +40,26 @@ function openMenu(btn, m) {
   wrap.querySelector("[data-tour]").onclick = () => { close(); startTour(); };
   wrap.querySelector("[data-signout]").onclick = async () => { close(); await data.signOut(); me = null; location.hash = "#/login"; };
 }
+
+// The initial is always on screen: when the page's own one has scrolled away (or the page has none,
+// like Add & edit), a copy stays in the top right corner.
+let float = null, raf = 0;
+export function floatAccount(show) {
+  if (!float) {
+    float = document.createElement("div"); float.className = "account-float"; float.hidden = true;
+    float.innerHTML = accountButton(); document.body.appendChild(float); wireAccount(float);
+    const check = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
+    document.addEventListener("scroll", check, true); window.addEventListener("resize", check);
+    new MutationObserver(check).observe(document.getElementById("app"), { childList: true, subtree: true });
+    float._check = check;
+  }
+  float._on = show; float._check();
+}
+function place() {
+  if (!float) return;
+  const own = document.querySelector("#app [data-account]");
+  const top = window.matchMedia("(min-width: 900px)").matches ? 64 : 0;
+  let gone = true;
+  if (own) { const r = own.getBoundingClientRect(); gone = !r.width || r.top < top || r.top > innerHeight; }
+  float.hidden = !(float._on && gone);
+}

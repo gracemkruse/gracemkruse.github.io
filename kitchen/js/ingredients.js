@@ -69,9 +69,24 @@ export function suggestGroups(pantry) {
     if (!by.has(b.base)) by.set(b.base, []);
     by.get(b.base).push(it);
   }
-  return [...by].filter(([, m]) => m.length > 1)
-    .map(([base, members]) => ({ base, name: titleCase(base), members: members.sort((a, b) => (b.uses || 0) - (a.uses || 0)) }))
-    .sort((a, b) => a.base.localeCompare(b.base));
+  // pairs you chose to keep separate ("Almonds" and "Sliced almonds") aren't suggested again
+  const apart = keptApart();
+  return [...by].map(([base, members]) => {
+    members.sort((a, b) => (b.uses || 0) - (a.uses || 0));
+    const kept = [];
+    for (const m of members) if (!kept.some(k => apart.has(pairKey(k.name, m.name)))) kept.push(m);
+    return { base, name: titleCase(base), members: kept };
+  }).filter(g => g.members.length > 1).sort((a, b) => a.base.localeCompare(b.base));
+}
+
+// "Keep separate" in Tidy up: remembered on this device, by name
+const APART = "kitchen-pref-tidy-apart";
+const pairKey = (a, b) => [a, b].map(x => String(x).trim().toLowerCase()).sort().join("|");
+function keptApart() { try { return new Set(JSON.parse(localStorage.getItem(APART) || "[]")); } catch { return new Set(); } }
+export function keepApart(names, on = true) {
+  const s = keptApart();
+  for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) { const k = pairKey(names[i], names[j]); on ? s.add(k) : s.delete(k); }
+  try { localStorage.setItem(APART, JSON.stringify([...s])); } catch {}
 }
 
 // What a recipe line keeps when "Lemon zest" becomes "Lemon": "zest" (joined onto its prep, no repeats).
