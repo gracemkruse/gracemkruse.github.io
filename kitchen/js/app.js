@@ -61,12 +61,16 @@ async function render() {
 // Only shows the whisk if it takes a moment (it's a no-op for everyone else).
 async function settingUp() {
   const work = data.seedIfNew();
+  let shownAt = 0;
   const t = setTimeout(() => {
     const el = document.createElement("div"); el.className = "busy"; el.id = "setting-up";
     el.innerHTML = `<div class="busy-panel">${whiskIcon()}<span class="t-label">Setting up your kitchen…</span></div>`;
-    document.body.appendChild(el);
+    document.body.appendChild(el); shownAt = Date.now();
   }, 300);
-  await work; clearTimeout(t); document.getElementById("setting-up")?.remove();
+  await work; clearTimeout(t);
+  // once the whisk shows, it stays at least 2 seconds (every animation does)
+  if (shownAt) await new Promise(res => setTimeout(res, Math.max(0, 2000 - (Date.now() - shownAt))));
+  document.getElementById("setting-up")?.remove();
 }
 
 // Always load the newest app files after an update (see sw.js).
