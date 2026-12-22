@@ -54,7 +54,7 @@ async function render() {
     console.error(err);
     app.innerHTML = `<p class="t-item">Something went wrong loading this page.</p><p class="t-label grey">${String(err.message || err)}</p>`;
   }
-  window.scrollTo(0, 0);
+  window.scrollTo(0, 0); app.scrollTop = 0;
 }
 
 // A brand-new account gets its starter recipes and staples on the first screen after signing in.
