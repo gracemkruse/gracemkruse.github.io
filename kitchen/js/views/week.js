@@ -54,7 +54,7 @@ export async function weekView(app, startIso) {
       </div>
       ${isPast && items.length ? `<div class="week-foot"><button class="btn-text t-label" data-copy>${icon("made", true)} Plan this week again</button></div>` : ""}
       ${offset !== 0 ? `<div class="week-foot"><a class="btn-text grey t-label" href="#/week">Back to this week</a></div>` : ""}
-      <button class="fab" data-add aria-label="Add a meal" title="Add a meal">${icon("plus")}</button>
+      <button class="fab t-label" data-add>${icon("plus", true)} Add meal</button>
     </section>`;
 
   wireAccount(app);

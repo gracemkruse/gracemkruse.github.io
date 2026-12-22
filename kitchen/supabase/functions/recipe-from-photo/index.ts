@@ -27,7 +27,7 @@ const RECIPE = {
     total_minutes: { type: "integer", description: "0 if not stated" },
     ingredients: { type: "array", items: { type: "string" }, description: "One line each, as written: amount, unit, ingredient, then prep after a comma. e.g. \"1 ½ cups all-purpose flour, sifted\"" },
     steps: { type: "array", items: { type: "string" }, description: "One method step each, in order, as written. Keep a section name at the start of its first step (\"For the sauce: …\")." },
-    notes: { type: "string", description: "Headnote or tips worth keeping, short; empty if none" },
+    notes: { type: "string", description: "The headnote or description exactly as printed, word for word. Do not summarize, shorten or reword. Empty if none." },
     source_notes: { type: "string", description: "Book or author and page number if visible, e.g. \"Salt Fat Acid Heat, p. 214\"; empty if not visible" },
   },
 };

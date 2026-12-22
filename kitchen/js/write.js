@@ -54,8 +54,9 @@ export function writeCard(row, { line = null, note = "", original = null, lineCl
   row.hidden = true; row.after(card); document.body.appendChild(dim); lift?.classList.add("lifted");
   const grow = t => { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
   card.querySelectorAll("textarea").forEach(t => { grow(t); t.addEventListener("input", () => grow(t)); });
-  const close = () => { card.remove(); dim.remove(); row.hidden = false; lift?.classList.remove("lifted"); document.removeEventListener("keydown", key); closeOpen = null; };
+  const close = () => { card.remove(); dim.remove(); row.hidden = false; lift?.classList.remove("lifted"); document.removeEventListener("keydown", key); closeOpen = null; window.dispatchEvent(new Event("kitchen:wrote")); };
   closeOpen = close;
+  window.dispatchEvent(new Event("kitchen:write"));   // the tour waits for this
   const lineEl = card.querySelector(".w-line"), noteEl = card.querySelector(".w-note");
   const save = async () => {
     const b = card.querySelector('[data-w="save"]'); b.disabled = true;
@@ -84,7 +85,7 @@ const tipState = () => { try { return JSON.parse(localStorage.getItem(TIP) || "{
 const saveTip = s => { try { localStorage.setItem(TIP, JSON.stringify(s)); } catch {} };
 export function maybeTip(recipeId) {
   const s = tipState(); s.seen ||= [];
-  if (s.done || s.seen.length >= 3 || s.seen.includes(recipeId) || document.querySelector(".tip, .tour-coach")) return;
+  if (s.done || s.seen.length >= 3 || s.seen.includes(recipeId) || document.querySelector(".tip, .tour-card")) return;
   s.seen.push(recipeId); saveTip(s);
   const words = matchMedia("(hover: hover) and (pointer: fine)").matches
     ? "Click and hold any line, or right-click it, to add a note or change it."

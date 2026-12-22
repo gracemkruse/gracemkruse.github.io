@@ -37,7 +37,7 @@ export async function galleryView(app) {
           ${shown.length ? `<div class="cards v${view}">${shown.map(r => card(r, view)).join("")}</div>`
                          : `<p class="empty t-item">${recipes.length ? "Nothing matches — try another tag or search." : "No recipes yet. Add your first with the + button."}</p>`}
         </section>
-        <a class="fab" href="#/add" aria-label="Add recipe" title="Add recipe">${icon("plus")}</a>
+        <a class="fab t-label" href="#/add">${icon("plus", true)} Add recipe</a>
       </div>`;
 
     wireAccount(app);
