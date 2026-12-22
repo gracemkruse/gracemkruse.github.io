@@ -160,3 +160,13 @@ create policy "recipe photos: change own" on storage.objects for update to authe
   using (bucket_id = 'recipe-photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "recipe photos: delete own" on storage.objects for delete to authenticated
   using (bucket_id = 'recipe-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Feedback from beta testers (017): saved here, then copied to the backlog sheet's Feedback tab by send-feedback.
+create table feedback (
+  id bigint generated always as identity primary key,
+  owner_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  name text, type text, page text, device text,
+  message text not null,
+  sent_at timestamptz
+);

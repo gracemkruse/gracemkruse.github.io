@@ -434,6 +434,15 @@ export async function importAll(payload, progress = () => {}) {
 }
 const firstByNormBy = (list, key) => { const m = new Map(); for (const x of list) if (!m.has(norm(key(x)))) m.set(norm(key(x)), x); return [...m.values()]; };
 
+// ---------------- Feedback ----------------
+// Beta feedback → the send-feedback Edge Function (saves it, then copies it to the backlog sheet).
+export async function sendFeedback(f) {
+  if (isDemo) { const db = demo(); (db.feedback ||= []).push({ ...f, created_at: new Date().toISOString() }); saveDemo(db); return; }
+  const { data, error } = await sb.functions.invoke("send-feedback", { body: f });
+  if (error) throw new Error("Couldn’t send it. Try again.");
+  if (data?.error) throw new Error(data.error);
+}
+
 // ---------------- Link Import ----------------
 // Reads a recipe page through the "recipe-from-link" Edge Function → a draft for the New recipe form.
 // Returns { draft, message } — message is set when only part of the recipe could be read.
