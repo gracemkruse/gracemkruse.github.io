@@ -206,7 +206,7 @@ export async function listView(app, tab = "list", mode = "full") {
   const finish = $("[data-finish]", app);
   if (finish) finish.onclick = () => { if (!toBuy.some(i => i.in_cart) && !d.extras.some(x => x.in_cart)) { toast("Nothing in the cart yet. Tick things as they go in."); return; } run(async () => {
     const ids = toBuy.filter(i => i.in_cart).map(i => i.ingredient_id), linked = d.extras.filter(x => x.in_cart && x.ingredient_id).map(x => x.ingredient_id);
-    await data.finishShopping(ids, linked); veggieConfetti();
+    await data.finishShopping(ids, linked); veggieConfetti(); window.dispatchEvent(new Event("kitchen:finished"));   // the tour waits for this
   }); };
   // fold / open a section, or all of them
   const saveFolds = () => pref.set(foldKey, JSON.stringify([...folded]));

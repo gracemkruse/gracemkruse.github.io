@@ -785,7 +785,7 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 }
 
 /* the initial, always reachable: top right when the page's own one has scrolled away */
-.account-float { position: fixed; z-index: 32; top: calc(max(8px, env(safe-area-inset-top)) + 4px); right: max(var(--margin), calc((100vw - 1120px) / 2 + var(--margin))); }
+.account-float { position: fixed; z-index: 20; top: calc(max(8px, env(safe-area-inset-top)) + 4px); right: max(var(--margin), calc((100vw - 1120px) / 2 + var(--margin))); }
 .account-float .account-btn { box-shadow: 0 0 0 4px var(--white); }
 @media (min-width: 900px) { .account-float { top: 16px; } }
 
