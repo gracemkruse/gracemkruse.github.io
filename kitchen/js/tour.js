@@ -1,4 +1,4 @@
-// How it works: a welcome card, then 8 steps on the real screens, then "You're all set" (Figma 03 · F22).
+// How it works: a welcome card, then 10 steps on the real screens, then "You're all set" (Figma 03 · F22).
 // The screen dims except the thing to tap, which gets a green ring; a white card beside it says what to do.
 // A step moves on when you actually do the thing (Next only where there's nothing to tap).
 // Starts by itself for a new account; your initial → How it works replays it.
@@ -6,20 +6,24 @@ import * as data from "./data.js";
 import { esc } from "./ui.js";
 
 const KEY = "kitchen-tour";   // current step index while a tour is running (this device); 0 = the welcome card
-const N = 8;
+const N = 10;
 // Each step: where it happens, what to ring, the words, and what moves it on.
+//   target: a selector, or a list of selectors ringed together.
 //   advance: an app event name ("kitchen:planned" …), { route } to wait for a page, or "next" for a button.
+//   next: true also shows Next on a step that waits for an event.
 //   then: where to go once it's done, so the next step's screen opens by itself.
 const STEPS = [
   { welcome: true },
-  { route: /^#\/recipes/, target: ".fab", text: "Tap + to add your own recipe. Paste a link, scan a page, or type it in.", advance: "next" },
+  { route: /^#\/recipes/, target: ".fab", text: "Tap Add recipe to save your own.", advance: { route: /^#\/add$/ } },
+  { route: /^#\/add$/, target: [".scan-btn", 'input[name="source_url"]'], text: "Scan a cookbook page, paste a link, or type it in below. Try it later. Tap Next.", advance: "next", then: "#/recipes" },
   { route: /^#\/recipes/, target: ".cards .card, .cards .tile", text: "Tap a recipe to open it.", advance: { route: /^#\/recipe\/[^/]+$/ } },
-  { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', text: "Tap + This week to add it to your meal plan, then pick a day.", advance: "kitchen:planned", then: "#/list" },
-  { route: /^#\/list$/, target: ".srow [data-status]", text: "Tap a status to say what’s in your pantry and what’s out.", advance: "kitchen:status" },
-  { route: /^#\/list/, target: ".switch", text: "Tap Start shopping to see what you need to buy.", advance: { route: /^#\/list\?mode=shop$/ } },
-  { route: /^#\/list\?mode=shop$/, target: ".done-bar [data-finish]", text: "Tap Done shopping when you’re finished.", advance: "next", then: "#/recipes" },
-  { route: /^#\/recipes/, target: ".cards .card, .cards .tile", text: "Tap a recipe to cook.", advance: { route: /^#\/recipe\/[^/]+$/ } },
-  { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", text: "Tap and hold a line to add a comment or edit the recipe.", advance: "kitchen:write" },
+  { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', text: "Tap + This week, then pick a day.", advance: "kitchen:planned" },
+  { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", text: "Tap a step to check it off. Hold a line to add a note or change it.", advance: "kitchen:wrote", next: true, then: "#/week" },
+  { route: /^#\/week/, target: ".meal-swipe", text: "Here’s your week. Tap a meal to open it. Swipe left to move or remove it.", advance: "next", then: "#/list" },
+  { route: /^#\/list$/, target: ".srow [data-status]", text: "Everything your meals need is here. Tap a status to say what you have.", advance: "kitchen:status" },
+  { route: /^#\/list/, target: ".switch", text: "Tap Start shopping to see what to buy.", advance: { route: /^#\/list\?mode=shop$/ } },
+  { route: /^#\/list\?mode=shop$/, target: ".srow .box", text: "Tap an item as it goes in your cart.", advance: "kitchen:cart" },
+  { route: /^#\/list\?mode=shop$/, target: ".done-bar [data-finish]", text: "Tap Done shopping when you’re finished. What you bought is marked in stock.", advance: "kitchen:finished" },
 ];
 
 let i = -1, el = null, ring = null, onEvt = null, checked = false;
@@ -65,7 +69,7 @@ function show() {
   if (!s.route.test(location.hash || "#/recipes")) return;   // wait for the right page
   card(`<div class="tour-top"><span class="t-label grey">${stepNo(i)} of ${N}</span><button class="btn-text grey t-label" type="button" data-skip>Skip</button></div>
     <p class="t-recipe">${esc(s.text)}</p>
-    ${s.advance === "next" ? `<button class="btn-primary t-label" type="button" data-next>Next</button>` : ""}`);
+    ${s.advance === "next" || s.next ? `<button class="btn-primary t-label" type="button" data-next>Next</button>` : ""}`);
   follow(s.target);
   if (typeof s.advance === "string" && s.advance !== "next") { onEvt = () => next(); window.addEventListener(s.advance, onEvt, { once: true }); }
 }
@@ -77,15 +81,26 @@ function dimAll() { ring = document.createElement("div"); ring.className = "tour
 // or above it when there's no room below.
 function follow(sel) {
   ring = document.createElement("div"); ring.className = "tour-ring"; ring.hidden = true; document.body.appendChild(ring);
-  const started = performance.now();
+  const started = performance.now(); let lost = 0;
+  const mine = ring;   // each step runs its own loop; it stops once the step changes
   const loop = () => {
-    if (!ring || !el) return;
-    const t = document.querySelector(sel);
+    if (!ring || !el || ring !== mine) return;
+    const ts = (Array.isArray(sel) ? sel : [sel]).map(q => document.querySelector(q)).filter(x => x && x.isConnected);
+    const t = ts[0];
     // step aside while a picker, menu or note card is open (picking a day, a status…)
     const busy = document.querySelector(".sheet-wrap, .status-menu, .write-card");
     // bring it into view (again for a moment, in case the page jumps back to the top as it draws)
     if (t && t.isConnected && !busy && performance.now() - started < 1200) { const q = t.getBoundingClientRect(); if (q.top < 0 || q.bottom > innerHeight - 80) t.scrollIntoView({ block: "center" }); }
-    const r = t && t.isConnected && !busy ? t.getBoundingClientRect() : null;
+    let r = null;
+    if (t && !busy) { const rs = ts.map(x => x.getBoundingClientRect()).filter(q => q.width); if (rs.length) { const L = Math.min(...rs.map(q => q.left)), T = Math.min(...rs.map(q => q.top)), R = Math.max(...rs.map(q => q.right)), B = Math.max(...rs.map(q => q.bottom)); r = { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T }; } }
+    if (r) lost = 0; else if (!busy) lost ||= performance.now();
+    // nothing to point at (an empty list, say): the card sits in the middle with Next, so nobody gets stuck
+    if (!r && !busy && lost && performance.now() - lost > 1500) {
+      ring.hidden = false; ring.className = "tour-ring all"; ring.removeAttribute("style"); el.hidden = false; el.classList.add("center"); el.removeAttribute("style");
+      el.querySelector(".tour-pointer")?.remove();
+      if (!el.querySelector("[data-next]")) { const nb = document.createElement("button"); nb.className = "btn-primary t-label"; nb.type = "button"; nb.textContent = "Next"; nb.onclick = next; el.appendChild(nb); }
+      return;
+    }
     if (r && r.width) {
       ring.hidden = false; el.hidden = false;
       Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
@@ -120,7 +135,9 @@ async function finish(done) {
   if (!done) return;
   // still writing on a line: say "all set" once that card closes
   if (document.querySelector(".write-card")) { window.addEventListener("kitchen:wrote", () => allSet(), { once: true }); return; }
-  allSet();
+  // after Done shopping: let the veggie toss play first
+  const wait = () => document.querySelector(".celebrate") ? setTimeout(wait, 200) : allSet();
+  wait();
 }
 
 function allSet() {
