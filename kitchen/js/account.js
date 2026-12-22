@@ -3,16 +3,19 @@
 import * as data from "./data.js";
 import { openFeedback } from "./feedback.js";
 import { esc } from "./ui.js";
+import { icon } from "./icons.js";
 import { startTour } from "./tour.js";
 
 let me = null;   // { email, name } for this session
 async function who() { return (me ||= await data.me()); }
 
+// Feedback sits right beside your initial, so it's on every page and moves with it.
 export function accountButton() {
-  return `<button class="account-btn t-label" type="button" data-account aria-label="Account menu" aria-haspopup="menu"><span data-initial></span></button>`;
+  return `<span class="account-pair"><button class="fb-btn t-label" type="button" data-feedback-btn aria-label="Send feedback">${icon("feedback", true)}<span class="fb-word">Feedback</span></button><button class="account-btn t-label" type="button" data-account aria-label="Account menu" aria-haspopup="menu"><span data-initial></span></button></span>`;
 }
 
 export async function wireAccount(root) {
+  const fb = root.querySelector("[data-feedback-btn]"); if (fb) fb.onclick = openFeedback;
   const btn = root.querySelector("[data-account]"); if (!btn) return;
   const m = await who();
   btn.querySelector("[data-initial]").textContent = (m.name || m.email || "·").trim().charAt(0).toUpperCase();

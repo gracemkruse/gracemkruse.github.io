@@ -46,6 +46,7 @@ const PATHS = {
   close: L("M5 5L15 15M15 5L5 15"),   // not in Figma yet: same 1px line style
   share: L("M4 10.5V16.5H16V10.5") + L("M10 3V12.5") + L("M6.5 6.5L10 3L13.5 6.5"),
   edit: L("M13.5 3.5L16.5 6.5L7 16H4V13L13.5 3.5Z"),
+  feedback: L("M3.5 4.5H16.5V13.5H8.5L5 16.5V13.5H3.5V4.5Z"),
   camera: L("M3 7H6L7.5 5H12.5L14 7H17V15.5H3V7Z") + L(circ(10, 11, 2.75)),
   // ingredients: see ingredient-icons.js (added below)
 };

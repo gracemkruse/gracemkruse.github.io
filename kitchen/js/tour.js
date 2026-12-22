@@ -17,14 +17,16 @@ export const TOUR_LINK = "https://www.bonappetit.com/recipe/curried-lentil-tomat
 //   jump: how many steps a route advance moves on (2 skips the step after it).
 //   spare: only used when the step before it couldn't be done; it keeps the step number before it.
 //   fill: the card's button fills in the tour recipe instead of Next.
+//   light: no dim, so you can see the page (only the green ring and the card).
 const STEPS = [
   { welcome: true },
   { route: /^#\/recipes/, target: ".fab", home: "#/recipes", text: "Tap Add recipe to save your own.", advance: { route: /^#\/add$/ } },
-  { route: /^#\/add$/, target: 'input[name="source_url"]', home: "#/add", text: "Here’s a recipe to try. Later you can paste any link, scan a cookbook page, or type one in.", advance: "kitchen:filled", fill: true },
-  { route: /^#\/add$/, target: ".form-actions .btn-primary", home: "#/add", text: "Check it over, then tap Save recipe.", advance: { route: /^#\/recipe\/[^/]+$/ }, jump: 2 },
+  { route: /^#\/add$/, target: 'input[name="source_url"]', home: "#/add", text: "Here’s a recipe to try. Tap Fill it in. Later you can paste any link, scan a cookbook page, or type one in.", advance: "kitchen:filled", fill: true },
+  { route: /^#\/add$/, target: ".form-actions .btn-primary", home: "#/add", text: "Look it over, then tap Save recipe.", advance: { route: /^#\/recipe\/[^/]+$/ }, jump: 2, light: true },
   { route: /^#\/recipes/, target: ".cards .card, .cards .tile", home: "#/recipes", text: "Tap a recipe to open it.", advance: { route: /^#\/recipe\/[^/]+$/ }, spare: true },
   { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', home: "recipe", text: "Tap + This week, then pick a day.", advance: "kitchen:planned" },
-  { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Tap a step to check it off. Hold a line to add a note or change it.", advance: "kitchen:wrote", next: true, then: "#/week" },
+  { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Tap a step to check it off as you cook.", advance: "kitchen:step", next: true },
+  { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Hold a line to add a note or change it.", advance: "kitchen:wrote", next: true, then: "#/week" },
   { route: /^#\/week/, target: ".meal-swipe", home: "#/week", text: "Here’s your week. Tap a meal to open it. Swipe left to move or remove it.", advance: "next", then: "#/list" },
   { route: /^#\/list$/, target: ".srow [data-status]", home: "#/list", text: "Everything your meals need is here. Tap a status to say what you have.", advance: "kitchen:status" },
   { route: /^#\/list/, target: ".switch", home: "#/list", text: "Tap Start shopping to see what to buy.", advance: { route: /^#\/list\?mode=shop$/ } },
@@ -58,7 +60,7 @@ export function startTour() { set(0); location.hash = "#/recipes"; setTimeout(to
 function card(inner, center) {
   el = document.createElement("div"); el.style.visibility = "hidden";
   el.className = "tour-card" + (center ? " center" : ""); el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "How it works");
-  el.innerHTML = inner + (center ? "" : `<i class="tour-pointer" aria-hidden="true"></i>`);
+  el.innerHTML = inner;
   if (center) { el.style.visibility = ""; el.classList.add("in"); }
   document.body.appendChild(el);
   el.querySelector("[data-skip]")?.addEventListener("click", () => finish(false));
@@ -81,16 +83,11 @@ function show() {
     return;
   }
   if (!s.route.test(location.hash || "#/recipes")) {
-    // you opened something else mid-step (a meal on Meal Plan, say): a card offers the way back
+    // you opened something else mid-step: the tour steps aside and picks up when you're back.
+    // On a look-around step (Meal Plan), opening a meal counts as trying it: the next step waits on its own page.
     if (navPending) return;   // the tour is opening the next page itself
-    dimAll();
-    card(`<div class="tour-top"><span class="t-label grey">${stepNo(i)} of ${N}</span><button class="btn-text grey t-label" type="button" data-skip>Skip</button></div>
-      <p class="t-recipe">Tap Next to keep going with the tour.</p>
-      <button class="btn-primary t-label" type="button" data-back>Next</button>`, true);
-    el.querySelector("[data-back]").onclick = () => {
-      if (s.advance === "next" && s.then) return next();   // nothing left to do on this step: carry on
-      const home = s.home === "recipe" ? lastRecipe : s.home; hide(true); location.hash = home || "#/recipes";
-    };
+    if (s.advance === "next" && s.then) { set(++i); }
+    hide();
     return;
   }
   card(`<div class="tour-top"><span class="t-label grey">${stepNo(i)} of ${N}</span><button class="btn-text grey t-label" type="button" data-skip>Skip</button></div>
@@ -140,13 +137,15 @@ function follow(sel) {
     const busy = document.querySelector(".sheet-wrap, .status-menu, .write-card, .busy");   // also while the whisk reads a recipe
     // bring it into view (again for a moment, in case the page jumps back to the top as it draws)
     if (t && t.isConnected && !busy && performance.now() - started < 1200) { const q = t.getBoundingClientRect(); if (q.top < 0 || q.bottom > innerHeight - 80) t.scrollIntoView({ block: "center" }); }
+    // while a picker or note card is open the dim fades away too, so it never covers what you're typing
+    ring.classList.toggle("away", !!busy && !document.querySelector(".busy"));
+    ring.classList.toggle("light", !!STEPS[i]?.light); el.classList.toggle("slim", !!STEPS[i]?.light);
     let r = null;
     if (t && !busy) { const rs = ts.map(x => x.getBoundingClientRect()).filter(q => q.width); if (rs.length) { const L = Math.min(...rs.map(q => q.left)), T = Math.min(...rs.map(q => q.top)), R = Math.max(...rs.map(q => q.right)), B = Math.max(...rs.map(q => q.bottom)); r = { left: L, top: T, right: R, bottom: B, width: R - L, height: B - T }; } }
     if (r) lost = 0; else if (!busy) lost ||= performance.now();
     // nothing to point at (an empty list, say): the card sits in the middle with Next, so nobody gets stuck
     if (!r && !busy && lost && performance.now() - lost > 1500) {
       ring.className = "tour-ring all"; ring.removeAttribute("style"); el.hidden = false; el.classList.add("center"); el.removeAttribute("style");
-      el.querySelector(".tour-pointer")?.remove();
       if (!el.querySelector("[data-next]")) { const nb = document.createElement("button"); nb.className = "btn-primary t-label"; nb.type = "button"; nb.textContent = "Next"; nb.onclick = next; el.appendChild(nb); }
       return;
     }
@@ -163,7 +162,6 @@ function follow(sel) {
       const left = Math.min(Math.max(16, r.left + r.width / 2 - w / 2), vw - w - 16);
       Object.assign(el.style, { left: `${left}px`, top: `${top}px` });
       el.classList.toggle("up", top < r.top);
-      const p = el.querySelector(".tour-pointer"); if (p) p.style.left = `${Math.min(Math.max(24, r.left + r.width / 2 - left), w - 24) - 7}px`;
       // the card fades in once the hole has nearly arrived
       if (el.style.visibility === "hidden" && performance.now() > glideUntil - 120) { el.style.visibility = ""; el.classList.add("in"); }
     } else { el.hidden = true; if (placed) { placed = false; closeHole(); } }
