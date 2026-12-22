@@ -772,3 +772,14 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 .lined-mirror .ln::before { position: absolute; left: -32px; top: 0; color: var(--grey); font-family: var(--mono); font-size: 12px; }
 .lined.nums .ln:not(.none)::before { content: attr(data-n); }
 .lined.dots .ln:not(.none)::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--grey); top: calc(.5lh - 2px); left: -24px; }
+
+/* Phones: the recipes scroll inside their own box under the title, instead of the whole page scrolling.
+   Safari on iPhone shows whatever has scrolled up behind its clock and battery; this way nothing ever does. */
+@media (max-width: 899px) {
+  .gallery { position: fixed; z-index: 1; top: 0; left: 0; right: 0; bottom: var(--tabbar); margin: 0; padding-top: var(--s24); background: var(--white); }
+  .gallery .sidebar { max-height: none; height: 100%; }
+  .gallery-main { height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .gallery-title { top: 0; }
+  .gallery-title::before { display: none; }
+  body:has(#demo-banner:not([hidden])) .gallery { top: 49px; }
+}
