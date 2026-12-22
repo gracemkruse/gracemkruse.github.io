@@ -114,7 +114,7 @@ function closeHole() {
   const r = getRing(); if (r.classList.contains("all")) return;
   const c = lastRect || { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
   r.classList.add("glide");
-  Object.assign(r.style, { left: `${c.left + c.width / 2}px`, top: `${c.top + c.height / 2}px`, width: "0px", height: "0px", borderColor: "transparent" });
+  Object.assign(r.style, { left: `${c.left + c.width / 2}px`, top: `${c.top + c.height / 2}px`, width: "0px", height: "0px", borderColor: "transparent", borderWidth: "0px" });
 }
 // a dim layer with no hole (welcome, done, and "keep going")
 function dimAll() { const r = getRing(); if (r.classList.contains("all")) return; closeHole(); setTimeout(() => { if (ring === r && r.style.width === "0px") { r.className = "tour-ring all"; r.removeAttribute("style"); } }, 320); }
@@ -125,7 +125,7 @@ function follow(sel) {
   const ring = getRing();
   if (ring.classList.contains("all")) {   // open the hole from the middle of the screen
     ring.className = "tour-ring";
-    Object.assign(ring.style, { left: `${innerWidth / 2}px`, top: `${innerHeight / 2}px`, width: "0px", height: "0px", borderColor: "transparent" });
+    Object.assign(ring.style, { left: `${innerWidth / 2}px`, top: `${innerHeight / 2}px`, width: "0px", height: "0px", borderColor: "transparent", borderWidth: "0px" });
   }
   const started = performance.now(); let lost = 0, glideUntil = 0, placed = false;
   const mine = el;   // each step runs its own loop; it stops once the step's card changes
@@ -154,7 +154,7 @@ function follow(sel) {
       if (!placed) { placed = true; glideUntil = performance.now() + 380; ring.classList.add("glide"); }
       else if (performance.now() > glideUntil) ring.classList.remove("glide");
       lastRect = r;
-      Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px`, borderColor: "" });
+      Object.assign(ring.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px`, borderColor: "", borderWidth: "" });
       el.hidden = false;
       const w = el.offsetWidth, h = el.offsetHeight, vw = innerWidth, vh = innerHeight, gap = 24;
       const below = r.bottom + 6 + gap, above = r.top - 6 - gap - h;
