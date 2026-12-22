@@ -127,7 +127,7 @@ export async function weekView(app, startIso) {
       if (mode !== "drag") { mode = null; return; }
       setTimeout(() => { wrap._dragged = false; }, 50);
       mode = null;
-      if (dx <= -OPEN / 3) { set(-OPEN, true); wrap.classList.add("open"); $$(".under-opts button", wrap).forEach(b => b.removeAttribute("tabindex")); }
+      if (dx <= -OPEN / 3) { set(-OPEN, true); wrap.classList.add("open"); $$(".under-opts button", wrap).forEach(b => b.removeAttribute("tabindex")); window.dispatchEvent(new Event("kitchen:swiped")); }
       else shut(wrap);
     };
     row.addEventListener("pointerup", end); row.addEventListener("pointercancel", end);
@@ -135,7 +135,7 @@ export async function weekView(app, startIso) {
     trackpadSwipe(row, {
       start: () => { base = wrap.classList.contains("open") ? -OPEN : 0; closeOthers(); },
       move: x => { dx = Math.max(-OPEN - 24, Math.min(0, base + x)); set(dx, false); },
-      end: () => { if (dx <= -OPEN / 3) { set(-OPEN, true); wrap.classList.add("open"); $$(".under-opts button", wrap).forEach(b => b.removeAttribute("tabindex")); } else shut(wrap); },
+      end: () => { if (dx <= -OPEN / 3) { set(-OPEN, true); wrap.classList.add("open"); $$(".under-opts button", wrap).forEach(b => b.removeAttribute("tabindex")); window.dispatchEvent(new Event("kitchen:swiped")); } else shut(wrap); },
     });
     // after a drag, or on an open row, a tap closes it instead of opening the recipe
     row.addEventListener("click", e => {
