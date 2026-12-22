@@ -23,3 +23,9 @@ Old screens and the older circular-button samples are on "99 Archive" — don't 
 Put new Figma explorations on page "03 Visual Directions", inside a new
 section below the others, using the same section colour (#EFEEEA).
 Don't make a new page for them.
+
+## Backlog sheet labels
+Use only the sheet's own dropdown labels. Device: Mobile, Tablet, Desktop, All.
+Area: Recipe, Recipe gallery, Add/Edit Recipe, Cook recipe, Shopping list, Ingredients
+(pantry goes here), Meal planning, Share, Design system, Navigation, Accounts, Tutorial,
+App, Import, Settings. If a new label is truly needed, add it to the dropdown first.
