@@ -4,6 +4,7 @@
 // Starts by itself for a new account; your initial → How it works replays it.
 import * as data from "./data.js";
 import { esc, toast } from "./ui.js";
+import { openFeedback } from "./feedback.js";
 
 const KEY = "kitchen-tour";   // current step index while a tour is running (this device); 0 = the welcome card
 // The recipe a new account adds during the tour (so nobody needs a link of their own).
@@ -206,8 +207,10 @@ async function finish(done) {
 function allSet() {
   dimAll();
   card(`<p class="t-recipe">You’re all set. Find this again under your initial, top right.</p>
-    <button class="btn-primary t-label" type="button" data-next>Start cooking</button>`, true);
+    <button class="btn-primary t-label" type="button" data-next>Start cooking</button>
+    <button class="btn-text grey t-label" type="button" data-feedback>Send feedback</button>`, true);
   el.querySelector("[data-next]").onclick = () => { hide(); location.hash = "#/recipes"; };
+  el.querySelector("[data-feedback]").onclick = () => { hide(); openFeedback(); };
 }
 
 // Routes that wait for a page move on when that page opens.

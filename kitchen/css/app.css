@@ -806,3 +806,8 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 
 /* B-117: every page uses the recipe page's margins (the page fills the app column) */
 .detail, .form, .week, .list, .ingredient, .import, .fill, .coming { max-width: none; margin-left: 0; margin-right: 0; }
+
+/* Send feedback (your initial → Send feedback) */
+.fb-text { width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: var(--s8) 0; resize: none; background: transparent; color: var(--ink); }
+.fb-text:focus { outline: none; border-bottom-color: var(--ink); }
+.fb-where { margin: 0; }

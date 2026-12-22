@@ -1,6 +1,7 @@
 // Your initial, top right of Recipes, This Week and the Shopping List. Tap → a small menu:
-// Settings · How it works · Sign out.
+// Settings · How it works · Send feedback · Sign out.
 import * as data from "./data.js";
+import { openFeedback } from "./feedback.js";
 import { esc } from "./ui.js";
 import { startTour } from "./tour.js";
 
@@ -27,6 +28,7 @@ function openMenu(btn, m) {
       <div class="account-who">${m.name ? `<div class="t-item">${esc(m.name)}</div>` : ""}<div class="t-label grey">${esc(m.email || "")}</div></div>
       <a class="t-item" role="menuitem" href="#/settings">Settings</a>
       <button class="t-item" role="menuitem" type="button" data-tour>How it works</button>
+      <button class="t-item" role="menuitem" type="button" data-feedback>Send feedback</button>
       <button class="t-item grey" role="menuitem" type="button" data-signout>Sign out</button>
     </div>`;
   document.body.appendChild(wrap);
@@ -38,6 +40,7 @@ function openMenu(btn, m) {
   wrap.querySelector("[data-close]").onclick = close;
   wrap.querySelectorAll("a[role=menuitem]").forEach(a => a.addEventListener("click", close));
   wrap.querySelector("[data-tour]").onclick = () => { close(); startTour(); };
+  wrap.querySelector("[data-feedback]").onclick = () => { close(); openFeedback(); };
   wrap.querySelector("[data-signout]").onclick = async () => { close(); await data.signOut(); me = null; location.hash = "#/login"; };
 }
 
