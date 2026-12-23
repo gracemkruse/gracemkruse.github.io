@@ -5,6 +5,7 @@ import { esc, $, $$, toast, sheet, amount, iso, addDays, weekStart, monthDay, fr
 import { parseIngredient } from "../parse.js";
 import { pickStatus, pickFrom } from "../pickers.js";
 import { accountButton, wireAccount } from "../account.js";
+import { wireListShare } from "../list-share.js";
 
 // Shopping List: two tabs. Tap an ingredient's name to open its page (views/ingredient.js).
 //   Shopping list — one list with two modes:
@@ -118,7 +119,7 @@ export async function listView(app, tab = "list", mode = "full") {
 
   app.innerHTML = `
     <section class="list${tab === "list" && mode === "shop" ? " shop" : ""}">
-      <div class="topline list-top"><span></span>${accountButton()}</div>
+      <div class="topline list-top">${tab === "pantry" ? "<span></span>" : `<button class="btn-text t-label list-share" type="button" data-share-list aria-label="Share what’s left to buy">${icon("share", true)} Share</button>`}${accountButton()}</div>
       <h1 class="t-page page-title">Shopping List</h1>
       <nav class="dot-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
       ${tab === "pantry" ? "" : `
@@ -134,6 +135,12 @@ export async function listView(app, tab = "list", mode = "full") {
     </section>`;
 
   wireAccount(app);
+  // Share: what's still to buy (not in stock, not in the cart yet), by aisle, as a PDF
+  const shareBtn = $("[data-share-list]", app);
+  if (shareBtn) wireListShare(shareBtn, () => [
+    ...toBuy.filter(i => !i.in_cart).map(i => ({ name: i.name, qty: qty(i), category: i.category })),
+    ...d.extras.filter(x => !x.in_cart).map(x => ({ name: x.name, qty: x.amount || "", category: x.category })),
+  ], rangeText(start, end), order);
   $$("[data-shift]", app).forEach(b => b.onclick = () => { shift += Number(b.dataset.shift); rerender(); });
   const run = async (fn, msg = "Couldn’t update — try again.") => { try { await fn(); } catch (e) { console.error(e); toast(msg); } rerender(); };
   const tick = () => window.dispatchEvent(new Event("kitchen:cart"));   // the tour waits for this
