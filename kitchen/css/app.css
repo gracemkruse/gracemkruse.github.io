@@ -490,7 +490,7 @@ button.qty { text-decoration: none; }   /* no underlines on ingredients */
 .tour-card .btn-primary { width: 100%; }
 .tour-card.center { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(330px, calc(100% - 32px)); padding: var(--s24); text-align: center; align-items: center; gap: var(--s16); }
 .tour-hello { font-size: 36px; line-height: 40px; }
-.tour-top { display: flex; align-items: center; justify-content: space-between; }
+.tour-top { display: flex; align-items: center; justify-content: space-between; align-self: stretch; }
 
 /* B-99: tap a section's label to fold it away; remembered */
 .group .cat { cursor: pointer; }
