@@ -3,8 +3,8 @@
 // sheet through a small Apps Script in that sheet (see sheet-script.gs). Unsent rows (the sheet was
 // unreachable) are tried again on the next message.
 //
-// Secrets (Supabase → Edge Functions → Secrets): SHEET_WEBHOOK_URL (the Apps Script web app URL),
-// SHEET_WEBHOOK_TOKEN (the same word as TOKEN in the script).
+// Settings: SHEET_WEBHOOK_URL (the Apps Script web app URL) and SHEET_WEBHOOK_TOKEN (the same word as TOKEN in
+// the script), as function secrets or rows in the private_settings table (018; only server functions can read it).
 // Request:  POST { message, type, page, device }   (with the user's sign-in token)
 // Response: { ok: true, sent: boolean } or { error }
 
@@ -36,7 +36,10 @@ Deno.serve(async (req) => {
     if (e1) throw e1;
 
     // copy everything not yet in the sheet (this one, plus any that missed before)
-    const url = Deno.env.get("SHEET_WEBHOOK_URL"), secret = Deno.env.get("SHEET_WEBHOOK_TOKEN");
+    // the sheet's address and token: function secrets if set, else the private_settings table
+    const { data: conf } = await admin.from("private_settings").select("name,value").in("name", ["SHEET_WEBHOOK_URL", "SHEET_WEBHOOK_TOKEN"]);
+    const pick = (k: string) => Deno.env.get(k) || conf?.find(c => c.name === k)?.value;
+    const url = pick("SHEET_WEBHOOK_URL"), secret = pick("SHEET_WEBHOOK_TOKEN");
     if (!url || !secret) return send({ ok: true, sent: false });
     const { data: rows } = await admin.from("feedback").select("id,created_at,name,type,page,device,message").is("sent_at", null).order("id").limit(50);
     if (!rows?.length) return send({ ok: true, sent: true });
