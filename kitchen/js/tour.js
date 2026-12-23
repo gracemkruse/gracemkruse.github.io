@@ -18,10 +18,11 @@ export const TOUR_LINK = "https://www.bonappetit.com/recipe/curried-lentil-tomat
 //   spare: only used when the step before it couldn't be done; it keeps the step number before it.
 //   fill: the card's button fills in the tour recipe instead of Next.
 //   light: no dim, so you can see the page (only the green ring and the card).
+//   center: nothing is ringed; the card sits in the middle (its own button does the step).
 const STEPS = [
   { welcome: true },
   { route: /^#\/recipes/, target: ".fab", home: "#/recipes", text: "Tap Add recipe to save your own.", advance: { route: /^#\/add$/ } },
-  { route: /^#\/add$/, target: 'input[name="source_url"]', home: "#/add", text: "Here’s a recipe to try. Tap Fill it in. Later you can paste any link, scan a cookbook page, or type one in.", advance: "kitchen:filled", fill: true },
+  { route: /^#\/add$/, center: true, home: "#/add", text: "Here’s a recipe to try. Tap Fill it in. Later you can paste any link, scan a cookbook page, or type one in.", advance: "kitchen:filled", fill: true },
   { route: /^#\/add$/, target: ".form-actions .btn-primary", home: "#/add", text: "Look it over, then tap Save recipe.", advance: { route: /^#\/recipe\/[^/]+$/ }, jump: 2, light: true },
   { route: /^#\/recipes/, target: ".cards .card, .cards .tile", home: "#/recipes", text: "Tap a recipe to open it.", advance: { route: /^#\/recipe\/[^/]+$/ }, spare: true },
   { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', home: "recipe", text: "Tap + This week and pick a day. Its ingredients go on your shopping list.", advance: "kitchen:planned" },
@@ -29,7 +30,7 @@ const STEPS = [
   { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Hold a line to add a note or change it.", advance: "kitchen:wrote", next: true, then: "#/week" },
   { route: /^#\/week/, target: ".meal-swipe", home: "#/week", text: "Here’s your week. Every meal here builds your shopping list. Swipe a meal left to move or remove it.", advance: "kitchen:swiped", then: "#/list" },
   { route: /^#\/list$/, target: ".srow [data-status]", home: "#/list", text: "Your shopping list, made from your planned meals. Tap a status to say what you already have.", advance: "kitchen:status" },
-  { route: /^#\/list/, target: ".switch", home: "#/list", text: "Tap Start shopping to see what to buy.", advance: { route: /^#\/list\?mode=shop$/ } },
+  { route: /^#\/list/, target: ".switch", home: "#/list", text: "Tap Start shopping. You’ll only see what you need to buy, not what’s already in stock.", advance: { route: /^#\/list\?mode=shop$/ } },
   { route: /^#\/list\?mode=shop$/, target: ".srow .box", home: "#/list?mode=shop", text: "Tap an item as it goes in your cart.", advance: "kitchen:cart" },
   { route: /^#\/list\?mode=shop$/, target: ".done-bar [data-finish]", home: "#/list?mode=shop", text: "Tap Done shopping when you’re finished. What you bought is marked in stock.", advance: "kitchen:finished" },
 ];
@@ -90,17 +91,19 @@ function show() {
     hide();
     return;
   }
+  if (s.center) dimAll();
   card(`<div class="tour-top"><span class="t-label grey">${stepNo(i)} of ${N}</span><button class="btn-text grey t-label" type="button" data-skip>Skip</button></div>
     <p class="t-recipe">${esc(s.text)}</p>
-    ${s.fill ? `<button class="btn-primary t-label" type="button" data-fill>Fill it in</button>` : s.advance === "next" || s.next ? `<button class="btn-primary t-label" type="button" data-next>Next</button>` : ""}`);
+    ${s.fill ? `<button class="btn-primary t-label" type="button" data-fill>Fill it in</button>` : s.advance === "next" || s.next ? `<button class="btn-primary t-label" type="button" data-next>Next</button>` : ""}`, !!s.center);
+  if (s.center) el.style.textAlign = "left";
   if (s.fill) {
-    el.querySelector("[data-fill]").onclick = () => window.dispatchEvent(new CustomEvent("kitchen:tour-fill", { detail: TOUR_LINK }));
+    el.querySelector("[data-fill]").onclick = () => { el.hidden = true; window.dispatchEvent(new CustomEvent("kitchen:tour-fill", { detail: TOUR_LINK })); };   // the whisk shows while it reads
     // the link couldn't be read (no connection, the site changed…): use a recipe you already have instead
     const failed = () => { hide(true); set(SPARE); toast("Couldn’t read that link right now. Let’s use one of your recipes."); setTimeout(() => { location.hash = "#/recipes"; }, 1200); };
     window.addEventListener("kitchen:fill-failed", failed, { once: true });
     cleanups.push(() => window.removeEventListener("kitchen:fill-failed", failed));
   }
-  follow(s.target);
+  if (!s.center) follow(s.target);
   if (typeof s.advance === "string" && s.advance !== "next") { onEvt = () => { hide(true); pauseUntil = performance.now() + PAUSE_EVENT; next(); }; window.addEventListener(s.advance, onEvt, { once: true }); }
 }
 

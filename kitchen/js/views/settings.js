@@ -1,5 +1,5 @@
 // Settings (from your initial → Settings). Account details, ingredient clean-up, recipe tools,
-// people (only for whoever can invite), privacy, sign out and delete account.
+// people (only for whoever can invite), sign out and delete account.
 import * as data from "../data.js";
 import { icon } from "../icons.js";
 import { esc, $, toast, iso, sheet } from "../ui.js";
@@ -57,9 +57,6 @@ export async function settingsView(app) {
       ${link("Fill in missing recipes", "#/fill")}
       ${link("Archived recipes", "#/archived")}
       ${link("Download my recipes", "", "", "data-export")}
-
-      <h2 class="t-label grey set-head">Help</h2>
-      ${link("Privacy", "#/privacy")}
 
       ${p.can_invite ? `
         <div class="set-head-row"><h2 class="t-label grey set-head">People · only you</h2><button class="btn-text t-label" type="button" data-invite>Invite someone</button></div>
