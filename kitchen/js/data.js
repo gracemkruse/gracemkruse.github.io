@@ -331,19 +331,20 @@ export async function listWeek(start, end) {
     const db = demo(), byId = Object.fromEntries(db.recipes.map(r => [r.id, r]));
     return (db.meal_plan || []).filter(m => m.date >= start && m.date <= end && byId[m.recipe_id])
       .sort((a, b) => a.date.localeCompare(b.date) || a.created_at.localeCompare(b.created_at))
-      .map(m => ({ id: m.id, date: m.date, status: m.status, choices: m.choices || {}, recipe: summary(byId[m.recipe_id]) }));
+      .map(m => ({ id: m.id, date: m.date, status: m.status, choices: m.choices || {}, scale: Number(m.scale) || 1, recipe: summary(byId[m.recipe_id]) }));
   }
   const { data, error } = await sb.from("meal_plan")
-    .select("id,plan_date,status,choices,created_at,recipes(id,title,total_minutes,recipe_tags(tags(name)))")
+    .select("id,plan_date,status,choices,scale,created_at,recipes(id,title,total_minutes,recipe_tags(tags(name)))")
     .gte("plan_date", start).lte("plan_date", end).order("plan_date").order("created_at");
   if (error) throw error;
-  return data.filter(m => m.recipes).map(m => ({ id: m.id, date: m.plan_date, status: m.status, choices: m.choices || {},
+  return data.filter(m => m.recipes).map(m => ({ id: m.id, date: m.plan_date, status: m.status, choices: m.choices || {}, scale: Number(m.scale) || 1,
     recipe: { id: m.recipes.id, title: m.recipes.title, total_minutes: m.recipes.total_minutes, tags: (m.recipes.recipe_tags || []).map(x => x.tags?.name).filter(Boolean) } }));
 }
 
-export async function addToWeek(recipeId, date) {
-  if (isDemo) { const db = demo(); (db.meal_plan ||= []).push({ id: uid(), recipe_id: recipeId, date, status: "planned", created_at: new Date().toISOString() }); saveDemo(db); return; }
-  const { error } = await sb.from("meal_plan").insert({ recipe_id: recipeId, plan_date: date }); if (error) throw error;
+export async function addToWeek(recipeId, date, scale = 1) {
+  scale = Number(scale) || 1;
+  if (isDemo) { const db = demo(); (db.meal_plan ||= []).push({ id: uid(), recipe_id: recipeId, date, status: "planned", scale, created_at: new Date().toISOString() }); saveDemo(db); return; }
+  const { error } = await sb.from("meal_plan").insert(scale === 1 ? { recipe_id: recipeId, plan_date: date } : { recipe_id: recipeId, plan_date: date, scale }); if (error) throw error;
 }
 
 export async function setMealStatus(id, status) {
@@ -352,6 +353,12 @@ export async function setMealStatus(id, status) {
 }
 
 // An "or" line on a planned meal: which choice this meal uses (Parmesan instead of Pecorino). null = the recipe's first choice.
+export async function setMealScale(id, scale) {
+  scale = Number(scale) || 1;
+  if (isDemo) { const db = demo(); const m = (db.meal_plan || []).find(x => x.id === id); if (m) m.scale = scale; saveDemo(db); return; }
+  const { error } = await sb.from("meal_plan").update({ scale }).eq("id", id); if (error) throw error;
+}
+
 export async function setMealChoice(mealId, mainId, chosenId) {
   const apply = c => { c = { ...(c || {}) }; if (chosenId && String(chosenId) !== String(mainId)) c[mainId] = chosenId; else delete c[mainId]; return c; };
   if (isDemo) { const db = demo(); const m = (db.meal_plan || []).find(x => x.id === mealId); if (m) m.choices = apply(m.choices); saveDemo(db); return; }
@@ -394,10 +401,10 @@ export async function timesMade(recipeId) {
 
 // Copy a past week's meals into another week (same weekdays), as planned.
 export async function copyWeek(items, dayShift) {
-  const shifted = items.map(m => ({ recipe_id: m.recipe.id, date: shiftDate(m.date, dayShift) }));
-  if (isDemo) { const db = demo(); for (const s of shifted) (db.meal_plan ||= []).push({ id: uid(), recipe_id: s.recipe_id, date: s.date, status: "planned", created_at: new Date().toISOString() }); saveDemo(db); return; }
+  const shifted = items.map(m => ({ recipe_id: m.recipe.id, date: shiftDate(m.date, dayShift), scale: m.scale || 1 }));
+  if (isDemo) { const db = demo(); for (const s of shifted) (db.meal_plan ||= []).push({ id: uid(), recipe_id: s.recipe_id, date: s.date, status: "planned", scale: s.scale, created_at: new Date().toISOString() }); saveDemo(db); return; }
   if (!shifted.length) return;
-  const { error } = await sb.from("meal_plan").insert(shifted.map(s => ({ recipe_id: s.recipe_id, plan_date: s.date }))); if (error) throw error;
+  const { error } = await sb.from("meal_plan").insert(shifted.map(s => s.scale === 1 ? { recipe_id: s.recipe_id, plan_date: s.date } : { recipe_id: s.recipe_id, plan_date: s.date, scale: s.scale })); if (error) throw error;
 }
 
 // ---------------- Import (Notion → Kitchen) ----------------
@@ -599,8 +606,8 @@ export async function shoppingData(start, end) {
     const week = collect(meals.flatMap(m => (byId[m.recipe.id]?.ingredients || []).map(g => {
       const main = norm(g.name), alts = g.alts || [], options = [main, ...alts.map(a => norm(altName(a)))], key = chosen(m, main, options);
       const qty = k => { const a = alts[options.indexOf(k) - 1]; return a && ownAmount(a).amount !== undefined ? ownAmount(a) : { amount: g.amount, unit: g.unit }; };
-      return { key, name: p[key]?.name || g.name, ...qty(key), recipe: m.recipe.title, date: m.date, ...pick(p[key]),
-        swap: options.length > 1 ? { meal: m.id, main, options: options.map(k => ({ id: k, name: p[k]?.name || k, ...qty(k) })) } : null }; })));
+      return { key, name: p[key]?.name || g.name, ...times(qty(key), m.scale), recipe: m.recipe.title, date: m.date, ...pick(p[key]),
+        swap: options.length > 1 ? { meal: m.id, main, options: options.map(k => ({ id: k, name: p[k]?.name || k, ...times(qty(k), m.scale) })) } : null }; })));
     const pantry = Object.entries(p).map(([key, v]) => ({ ingredient_id: key, ...v })).sort((a, b) => a.name.localeCompare(b.name));
     return { categories: CATEGORIES.map(c => ({ ...c, id: c.name })), week, extras: (db.extras || []).map(x => ({ ...x, ingredient_id: p[x.ingredient_id] ? x.ingredient_id : null, stock_status: p[x.ingredient_id]?.stock_status })), pantry };
   }
@@ -624,8 +631,8 @@ export async function shoppingData(start, end) {
     const options = [first.id, ...(l.alt_ingredient_ids || []).filter(id => ingById[id])];
     const qty = id => { const k = (l.alt_ingredient_ids || []).indexOf(id), own = k < 0 ? {} : ownAmount(l.alt_amounts?.[k]); return own.amount !== undefined ? own : { amount: l.amount, unit: l.unit }; };
     return meals.filter(m => m.recipe.id === l.recipe_id).map(m => { const i = ingById[chosen(m, first.id, options)];
-      return { key: i.id, name: i.name, ...qty(i.id), recipe: titleById[l.recipe_id], date: m.date, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, category: catName[i.category_id] || "Pantry",
-        swap: options.length > 1 ? { meal: m.id, main: first.id, options: options.map(id => ({ id, name: ingById[id].name, ...qty(id) })) } : null }; }); });
+      return { key: i.id, name: i.name, ...times(qty(i.id), m.scale), recipe: titleById[l.recipe_id], date: m.date, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, category: catName[i.category_id] || "Pantry",
+        swap: options.length > 1 ? { meal: m.id, main: first.id, options: options.map(id => ({ id, name: ingById[id].name, ...times(qty(id), m.scale) })) } : null }; }); });
   const { data: extras, error: e3 } = await sb.from("shopping_extras").select("id,name,category_id,in_cart,amount,ingredient_id").order("created_at"); if (e3) throw e3;
   return {
     categories,
@@ -634,6 +641,9 @@ export async function shoppingData(start, end) {
     pantry: ingAll.map(i => ({ ingredient_id: i.id, name: i.name, stock_status: i.stock_status, skip_until: i.skip_until, in_cart: i.in_cart, notes: i.notes || "", aliases: i.aliases || [], category: catName[i.category_id] || "Pantry" })),
   };
 }
+// a planned meal made 2×, 7×…: its amounts times that (in the recipe's own units; the list adds them up)
+const times = (q, t = 1) => (t === 1 || q.amount == null ? q : { ...q, amount: q.amount * t });
+
 // merge lines for the same ingredient; sum amounts that share a unit
 function collect(rows) {
   const by = new Map();
