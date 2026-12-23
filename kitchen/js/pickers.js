@@ -1,7 +1,7 @@
 // Bottom-sheet pickers used by This Week and Recipe Detail.
 import * as data from "./data.js";
 import { icon, tagIcon } from "./icons.js";
-import { esc, sheet, iso, addDays, weekStart, dayLabel, toast, minutes, niceTitle } from "./ui.js";
+import { esc, sheet, iso, addDays, weekStart, dayLabel, toast, minutes, niceTitle, timesLabel } from "./ui.js";
 
 // Day grid (this week + next week, past days disabled). Resolves "YYYY-MM-DD", or null if cancelled.
 export function chooseDay(heading, current = null) {
@@ -20,10 +20,10 @@ export function chooseDay(heading, current = null) {
 }
 
 // Pick a day for a recipe and add it. Resolves after it's added.
-export async function pickDay(recipe) {
+export async function pickDay(recipe, scale = 1) {
   const day = await chooseDay(`Add “<span class="recipe-name">${esc(niceTitle(recipe.title))}</span>” to…`);
   if (!day) return null;
-  try { await data.addToWeek(recipe.id, day.date); toast(`Added to ${day.label}.`); window.dispatchEvent(new Event("kitchen:planned")); return day.date; }
+  try { await data.addToWeek(recipe.id, day.date, scale); toast(`Added to ${day.label}${scale !== 1 ? ` (${timesLabel(scale)}×)` : ""}.`); window.dispatchEvent(new Event("kitchen:planned")); return day.date; }
   catch (err) { console.error(err); toast("Couldn’t add — try again."); return null; }
 }
 

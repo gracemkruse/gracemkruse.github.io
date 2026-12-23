@@ -105,6 +105,7 @@ create table if not exists meal_plan (
   recipe_id   uuid not null references recipes on delete restrict,
   status      text not null default 'planned' check (status in ('planned','made','skipped')),
   choices     jsonb not null default '{}'::jsonb,   -- "or" lines: { first choice id: the choice this meal uses } (015)
+  scale       numeric not null default 1,           -- made ½×, 2×, 7×… so the shopping list matches (019)
   created_at  timestamptz not null default now()
 );
 

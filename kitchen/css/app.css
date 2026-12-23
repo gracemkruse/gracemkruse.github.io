@@ -820,3 +820,13 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 .fb-btn:hover { color: var(--grey); }
 /* narrow phones: just the speech bubble, so page titles keep their room */
 @media (max-width: 599px) { .fb-btn { width: 32px; padding: 0; justify-content: center; } .fb-word { display: none; } }
+
+/* Servings (B-239): "for 4 · 2×" opens ½ / Original / 2× / Other amount… */
+.serves-btn { display: inline-flex; align-items: center; gap: var(--s4); color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; }
+.serves-btn .icon { color: var(--grey); }
+.times-step { display: flex; align-items: center; justify-content: center; gap: var(--s32); margin: var(--s24) 0 var(--s8); }
+.times-btn { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: var(--ink); color: var(--white); border: 0; cursor: pointer; }
+.times-btn:disabled { opacity: .3; cursor: default; }
+.times-n { min-width: 3ch; text-align: center; }
+.times-serves { text-align: center; min-height: 16px; margin: 0 0 var(--s24); }
+.times-done { width: 100%; }

@@ -70,11 +70,48 @@ export function minutes(m) {
 // "2 tbsp", "½ cup", "1" — keep fractions friendly
 export function amount(a, unit) {
   if (a == null && !unit) return "";
-  const FR = { 0.25: "¼", 0.5: "½", 0.75: "¾", 0.33: "⅓", 0.67: "⅔" };
   let n = "";
-  if (a != null) { const whole = Math.floor(a), frac = Math.round((a - whole) * 100) / 100; n = (whole ? String(whole) : "") + (FR[frac] || (frac ? String(frac).replace(/^0/, "") : "")); if (!n) n = "0"; }
+  if (a != null) n = kitchenNumber(a);
   return [n, unit].filter(Boolean).join(" ");
 }
+
+// 2.333 → "2⅓", 0.125 → "⅛", 13.6 → "14": the nearest size you'd measure
+const FRACS = [[0, ""], [0.125, "⅛"], [0.25, "¼"], [1 / 3, "⅓"], [0.5, "½"], [2 / 3, "⅔"], [0.75, "¾"], [1, ""]];
+function kitchenNumber(a) {
+  if (a >= 10) { const r = Math.round(a * 2) / 2; return Math.floor(r) + (r % 1 ? "½" : ""); }
+  let whole = Math.floor(a), f = a - whole;
+  let [v, mark] = FRACS.reduce((best, x) => Math.abs(x[0] - f) < Math.abs(best[0] - f) ? x : best);
+  if (v === 1) { whole += 1; mark = ""; }
+  if (!whole && !mark) return a > 0 ? "⅛" : "0";
+  return (whole ? String(whole) : "") + mark;
+}
+
+// A recipe made ½×, 2×, 7×…: the amount times that, moved up to a handier unit when it gets big (12 tsp → 4 tbsp, 56 oz → 3½ lb).
+export function scaleAmount(a, unit, t = 1) {
+  if (a == null || t === 1) return { amount: a, unit };
+  let n = a * t, u = unit || "";
+  const k = u.trim().toLowerCase().replace(/\.$/, "");
+  const is = (...w) => w.includes(k);
+  // only move up when it comes out to an even kitchen size (14 tbsp stays 14 tbsp, not "about ¾ cup")
+  const even = x => Math.abs(x - parseKitchen(kitchenNumber(x))) < 0.02;
+  if (is("tsp", "teaspoon", "teaspoons") && n >= 3 && even(n / 3)) { n /= 3; u = "tbsp"; }
+  if ((is("tbsp", "tablespoon", "tablespoons") || u === "tbsp") && n >= 8 && even(n / 16)) { n /= 16; u = "cup"; }
+  else if (is("oz", "ounce", "ounces") && n >= 16 && even(n / 16)) { n /= 16; u = "lb"; }
+  return { amount: n, unit: countWord(u, n) };
+}
+
+const FRAC_OF = Object.fromEntries(FRACS.filter(f => f[1]).map(([v, m]) => [m, v]));
+const parseKitchen = s => { const m = String(s).match(/^(\d*)(\D?)$/); return m ? (Number(m[1]) || 0) + (FRAC_OF[m[2]] || 0) : Number(s); };
+// cup → cups, can → cans, pinch → pinches when there's more than one (and back when there's one or less)
+const COUNTS = new Set("cup can clove sprig bunch head pinch slice piece stalk package packet jar bottle bag box stick sheet handful dash drop fillet link strip ear knob rib block tin carton container pound ounce quart pint gallon inch teaspoon tablespoon tube envelope loaf".split(" "));
+function countWord(u, n) {
+  const k = u.trim(), one = k.replace(/(ch|sh|x)es$/i, "$1").replace(/([^s])s$/i, "$1");
+  if (!COUNTS.has(one.toLowerCase())) return u;
+  return n > 1 ? (/(ch|sh|x)$/i.test(one) ? one + "es" : one + "s") : one;
+}
+
+// "½", "2", "7" for a times
+export const timesLabel = t => kitchenNumber(t);
 
 // Warm gradient placeholder until a real photo is added (stable per recipe).
 const TONES = [["#7E2F22", "#E0A07A"], ["#6B3A22", "#D49A63"], ["#4F5A2E", "#C2C08A"], ["#5A4632", "#D2B48C"], ["#3E4A3A", "#B5B99A"], ["#7A5530", "#E6C28E"]];

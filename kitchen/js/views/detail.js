@@ -1,12 +1,16 @@
 import * as data from "../data.js";
 import { icon, tagIcon } from "../icons.js";
-import { esc, $, $$, toast, minutes, amount, photoStyle, sourceName, isWebLink, notionNote, niceTitle, iso, pref, sentence, addDays, fromIso, dayLabel } from "../ui.js";
+import { esc, $, $$, toast, minutes, amount, scaleAmount, timesLabel, photoStyle, sourceName, isWebLink, notionNote, niceTitle, iso, pref, sentence, addDays, fromIso, dayLabel, sheet } from "../ui.js";
 import { pickDay, pickStatus, pickFrom } from "../pickers.js";
 import { parseIngredient } from "../parse.js";
 import { holdable, diffHtml, writeCard, maybeTip } from "../write.js";
 import { directShare } from "./share.js";
 import { accountButton, wireAccount } from "../account.js";
 import { showTag } from "./gallery.js";
+
+// Made ½×, 2×, 7×…: kept while you stay on the recipe (a note redraws the page), back to 1× when you leave.
+let kept = null;
+window.addEventListener("hashchange", () => { kept = null; });
 
 // Recipe page. Phone: one column (photo + facts, ingredients, method).
 // iPad and desktop: ingredients stay on the left while the method scrolls on the right.
@@ -17,22 +21,26 @@ export async function detailView(id, app) {
   if (!r) { app.innerHTML = `<p class="t-item">That recipe isn’t here anymore.</p><p><a class="btn-text" href="#/recipes">Back to recipes</a></p>`; return; }
   // stock status is a dropdown: In stock / Low / Out / Unknown (B-146, B-147)
   const STATUS = { out: ["Out", "clay"], low: ["Low", "grey"], in_stock: ["In stock", "green"], not_tracked: ["Unknown", "grey"] };
+  // "Or" lines (B-33): the choice is kept on the next planned meal of this recipe; when it isn't planned, just while you look.
+  const today = iso(new Date());
+  const upcoming = (await data.listWeek(today, iso(addDays(new Date(), 13))).catch(() => [])).find(m => m.recipe.id === r.id && m.status === "planned");
+  // how many times over: the planned meal's amount, or 1×
+  let times = kept?.id === r.id ? kept.t : (upcoming?.scale || 1);
+  const serves = () => { const n = parseFloat(r.servings); return n ? String(r.servings).replace(String(n), timesLabel(n * times)) : r.servings; };
+  const forLabel = () => [r.servings ? `for ${serves()}` : "", times !== 1 || !r.servings ? `${timesLabel(times)}×` : ""].filter(Boolean).join(" · ");
   const status = g => { const [l, c] = STATUS[g.stock_status] || STATUS.not_tracked;
     return g.ingredient_id ? `<button class="stock t-label ${c}" data-ing="${esc(g.ingredient_id)}" data-now="${esc(g.stock_status)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(g.name)}: ${l}. Change">${l}${icon("down", true)}</button>` : ""; };
   const link = isWebLink(r.source_url) ? r.source_url : null;
   const host = link ? sourceName(link) : "";
   const bookNote = [link || !r.source_url ? "" : notionNote(r.source_url), r.source_notes].filter(Boolean).join(", ");
   const facts = [
-    r.servings ? ["serves", "Serves", r.servings] : null,
+    r.servings ? ["serves", "Serves", serves()] : null,
     r.total_minutes ? ["time", "Time", minutes(r.total_minutes).replace("′", " min")] : null,
     ["made", "Made", made ? `${made}×` : "Not yet"],
     link ? ["source", "Source", `<a href="${esc(link)}" target="_blank" rel="noopener">${esc(host || "Link")}</a>`, true] : bookNote ? ["source", "Source", esc(bookNote), true] : null,
     r.tags.length ? ["", "Tags", `<span class="pills">${r.tags.map(t => `<button class="pill t-ing" data-tag="${esc(t)}">${esc(t)}</button>`).join("")}</span>`, true, "tags"] : null,
   ].filter(Boolean);
   const done = doneSteps(r.id);
-  // "Or" lines (B-33): the choice is kept on the next planned meal of this recipe; when it isn't planned, just while you look.
-  const today = iso(new Date());
-  const upcoming = (await data.listWeek(today, iso(addDays(new Date(), 13))).catch(() => [])).find(m => m.recipe.id === r.id && m.status === "planned");
   const orKey = "kitchen-or-" + r.id;
   const picks = upcoming ? { ...upcoming.choices } : (() => { try { return JSON.parse(sessionStorage.getItem(orKey) || "{}"); } catch { return {}; } })();
   // each choice with its amount: its own ("1 rosemary sprig") or the line's
@@ -45,7 +53,8 @@ export async function detailView(id, app) {
   const ingRow = (g, i) => {
     const was = g.original ? parseIngredient(g.original) : null;
     const cur = g.alts?.length ? pickOf(g) : g;
-    const nowQ = amount(cur.amount, cur.unit), wasQ = was ? amount(was.amount, was.unit) : nowQ;
+    const sc = (a, u) => { const q = scaleAmount(a, u, times); return amount(q.amount, q.unit); };
+    const nowQ = sc(cur.amount, cur.unit), wasQ = was ? sc(was.amount, was.unit) : nowQ;
     const qty = wasQ !== nowQ ? `<span class="now">${esc(nowQ || "—")}</span><s class="was">${esc(wasQ || "—")}</s>` : esc(nowQ);
     const words = sentence(g.label || g.name) + (g.prep ? `, ${g.prep}` : ""), wasWords = was ? sentence(was.name) + (was.prep ? `, ${was.prep}` : "") : words;
     const name = g.alts?.length
@@ -86,7 +95,7 @@ export async function detailView(id, app) {
         </div>
 
         <aside class="detail-ings" aria-label="Ingredients">
-          <div class="section-head"><span class="t-label">Ingredients</span>${r.servings ? `<span class="t-label grey">for ${esc(r.servings)}</span>` : ""}</div>
+          <div class="section-head"><span class="t-label">Ingredients</span><button class="serves-btn t-label" type="button" data-scale aria-haspopup="menu" aria-expanded="false" aria-label="Amounts: ${esc(forLabel())}. Change"><span>${esc(forLabel())}</span>${icon("down", true)}</button></div>
           ${r.ingredients.length ? r.ingredients.map((g, i) => `${g.section && g.section !== r.ingredients[i - 1]?.section ? secHead(g.section, "i" + i) : ""}
             ${ingRow(g, i)}`).join("") : `<p class="t-ing grey">No ingredients yet.</p>`}
         </aside>
@@ -109,7 +118,26 @@ export async function detailView(id, app) {
   wireAccount(app);
   // a tag opens Recipes filtered to it
   $$(".pill[data-tag]", app).forEach(b => b.onclick = () => { showTag(b.dataset.tag); location.hash = "#/recipes"; });
-  $('[data-act="week"]', app).onclick = () => pickDay(r);
+  $('[data-act="week"]', app).onclick = () => pickDay(r, times);
+  // Amounts: ½, Original, 2×, or any number (B-239). Redraws the page in place; a planned meal follows so the list matches.
+  const scaleBtn = $("[data-scale]", app);
+  const setTimes = async t => {
+    t = Math.max(0.5, Math.round(t * 2) / 2); if (t === times) return;
+    times = t; kept = { id: r.id, t };
+    if (upcoming) { upcoming.scale = t; data.setMealScale(upcoming.id, t).catch(err => { console.error(err); toast("Couldn’t save that amount on the Meal Plan."); }); }
+    const y = (document.querySelector(".app")?.scrollTop) ?? 0, wy = window.scrollY;
+    await detailView(r.id, app);
+    const box = document.querySelector(".app"); if (box) box.scrollTop = y; window.scrollTo(0, wy);
+  };
+  scaleBtn.onclick = async () => {
+    const base = parseFloat(r.servings);
+    const lab = (t, name) => name + (base ? ` · ${timesLabel(base * t)}` : "");
+    const v = await pickFrom(scaleBtn, [["0.5", lab(0.5, "½")], ["1", lab(1, "Original")], ["2", lab(2, "2×")], ["other", "Other amount…"]], null, "Amounts");
+    if (!v) return;
+    if (v !== "other") return setTimes(Number(v));
+    const t = await askTimes(times, base);
+    if (t) setTimes(t);
+  };
   // the title stays pinned at the top once it scrolls away
   const h1 = $(".detail > .page-title", app), pin = $(".pinned-title", app);
   if (h1 && pin && "IntersectionObserver" in window) {
@@ -252,3 +280,24 @@ function stepList(steps, done, marks = {}) {
 // Checked-off steps per recipe, kept until the tab is closed.
 function doneSteps(id) { try { return new Set(JSON.parse(sessionStorage.getItem("kitchen-steps-" + id) || "[]")); } catch { return new Set(); } }
 function saveDone(id, set) { try { sessionStorage.setItem("kitchen-steps-" + id, JSON.stringify([...set])); } catch {} }
+
+// "How many times?" − 7× +, how many it serves, Done. Resolves the number, or null.
+function askTimes(start, base) {
+  return new Promise(resolve => {
+    let t = start;
+    const { el, close } = sheet(`
+      <div class="sheet-head"><span class="t-label">How many times?</span><button class="t-label grey" type="button" data-close>Cancel</button></div>
+      <div class="times-step">
+        <button class="times-btn" type="button" data-d="-1" aria-label="Fewer">${icon("minus", true)}</button>
+        <span class="times-n t-page" aria-live="polite"></span>
+        <button class="times-btn" type="button" data-d="1" aria-label="More">${icon("plus", true)}</button>
+      </div>
+      <p class="times-serves t-label grey"></p>
+      <button class="btn-primary t-label times-done" type="button">Done</button>`, "How many times?", { center: "wide" });
+    const show = () => { el.querySelector(".times-n").textContent = `${timesLabel(t)}×`; el.querySelector(".times-serves").textContent = base ? `Serves ${timesLabel(base * t)}` : ""; el.querySelector('[data-d="-1"]').disabled = t <= 0.5; };
+    el.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { const d = Number(b.dataset.d); t = d > 0 ? (t < 1 ? 1 : t + 1) : (t <= 1 ? 0.5 : t - 1); show(); });
+    el.closest(".sheet-wrap").querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => resolve(null)));
+    el.querySelector(".times-done").onclick = () => { close(); resolve(t); };
+    show();
+  });
+}
