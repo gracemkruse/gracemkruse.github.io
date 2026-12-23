@@ -215,3 +215,6 @@ function wrap(ctx, s, font, width) {
   }
   return out;
 }
+
+// shared with the shopping list page (list-share.js)
+export { color, base, text, label, wrap, FONT };
