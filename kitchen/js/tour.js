@@ -24,11 +24,11 @@ const STEPS = [
   { route: /^#\/add$/, target: 'input[name="source_url"]', home: "#/add", text: "Here’s a recipe to try. Tap Fill it in. Later you can paste any link, scan a cookbook page, or type one in.", advance: "kitchen:filled", fill: true },
   { route: /^#\/add$/, target: ".form-actions .btn-primary", home: "#/add", text: "Look it over, then tap Save recipe.", advance: { route: /^#\/recipe\/[^/]+$/ }, jump: 2, light: true },
   { route: /^#\/recipes/, target: ".cards .card, .cards .tile", home: "#/recipes", text: "Tap a recipe to open it.", advance: { route: /^#\/recipe\/[^/]+$/ }, spare: true },
-  { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', home: "recipe", text: "Tap + This week, then pick a day.", advance: "kitchen:planned" },
+  { route: /^#\/recipe\/[^/]+$/, target: '[data-act="week"]', home: "recipe", text: "Tap + This week and pick a day. Its ingredients go on your shopping list.", advance: "kitchen:planned" },
   { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Tap a step to check it off as you cook.", advance: "kitchen:step", next: true },
   { route: /^#\/recipe\/[^/]+$/, target: "[data-step]", home: "recipe", text: "Hold a line to add a note or change it.", advance: "kitchen:wrote", next: true, then: "#/week" },
-  { route: /^#\/week/, target: ".meal-swipe", home: "#/week", text: "Here’s your week. Swipe a meal left to move or remove it.", advance: "kitchen:swiped", then: "#/list" },
-  { route: /^#\/list$/, target: ".srow [data-status]", home: "#/list", text: "Everything your meals need is here. Tap a status to say what you have.", advance: "kitchen:status" },
+  { route: /^#\/week/, target: ".meal-swipe", home: "#/week", text: "Here’s your week. Every meal here builds your shopping list. Swipe a meal left to move or remove it.", advance: "kitchen:swiped", then: "#/list" },
+  { route: /^#\/list$/, target: ".srow [data-status]", home: "#/list", text: "Your shopping list, made from your planned meals. Tap a status to say what you already have.", advance: "kitchen:status" },
   { route: /^#\/list/, target: ".switch", home: "#/list", text: "Tap Start shopping to see what to buy.", advance: { route: /^#\/list\?mode=shop$/ } },
   { route: /^#\/list\?mode=shop$/, target: ".srow .box", home: "#/list?mode=shop", text: "Tap an item as it goes in your cart.", advance: "kitchen:cart" },
   { route: /^#\/list\?mode=shop$/, target: ".done-bar [data-finish]", home: "#/list?mode=shop", text: "Tap Done shopping when you’re finished. What you bought is marked in stock.", advance: "kitchen:finished" },
@@ -77,7 +77,7 @@ function show() {
     if (!/^#\/recipes/.test(location.hash || "#/recipes")) return;
     dimAll();
     card(`<p class="t-page tour-hello">Welcome to the Kitchen</p>
-      <p class="t-recipe grey">Save your recipes, plan your meals, and grocery shop.</p>
+      <p class="t-recipe grey">Save your recipes, plan your meals, and get your shopping list made for you.</p>
       <button class="btn-primary t-label" type="button" data-next>Show me around</button>
       <button class="btn-text grey t-label tour-skip" type="button" data-skip>Skip</button>`, true);
     return;
