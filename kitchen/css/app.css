@@ -831,6 +831,8 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 .times-serves { text-align: center; min-height: 16px; margin: 0 0 var(--s24); }
 .times-done { width: 100%; }
 
-/* Share sits at the right of the row under the title, the same spot as on a recipe */
-.list-tabs-row { display: flex; justify-content: space-between; align-items: flex-start; }
-.list-tabs-row .btn-icon { margin-top: -10px; margin-right: -10px; transform: translateY(30px); }   /* same height as Share on a recipe; at the right edge since it is alone on its line */
+
+/* Share: right end of the Full list / Start shopping row */
+.switch-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--s8); }
+.switch-row .switch { margin-bottom: 0; }
+.switch-row .btn-icon { margin-right: -10px; }

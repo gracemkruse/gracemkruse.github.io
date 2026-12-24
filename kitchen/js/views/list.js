@@ -121,14 +121,14 @@ export async function listView(app, tab = "list", mode = "full") {
     <section class="list${tab === "list" && mode === "shop" ? " shop" : ""}">
       <div class="topline list-top"><span></span>${accountButton()}</div>
       <h1 class="t-page page-title">Shopping List</h1>
-      <div class="list-tabs-row">
-        <nav class="dot-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
-        ${tab === "pantry" ? "" : `<button class="btn-icon" type="button" data-share-list aria-label="Share what’s left to buy" title="Share">${icon("share", true)}</button>`}
-      </div>
+      <nav class="dot-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
       ${tab === "pantry" ? "" : `
-        <a class="switch" href="${mode === "shop" ? "#/list" : "#/list?mode=shop"}" role="switch" aria-checked="${mode === "shop"}" aria-label="Shopping mode">
+        <div class="switch-row">
+          <a class="switch" href="${mode === "shop" ? "#/list" : "#/list?mode=shop"}" role="switch" aria-checked="${mode === "shop"}" aria-label="Shopping mode">
           <span class="t-label${mode === "shop" ? " grey" : ""}">Full list</span><span class="track${mode === "shop" ? " on" : ""}" aria-hidden="true"><span class="knob"></span></span><span class="t-label${mode === "shop" ? "" : " grey"}">Start shopping</span>
         </a>
+          <button class="btn-icon" type="button" data-share-list aria-label="Share what’s left to buy" title="Share">${icon("share", true)}</button>
+        </div>
         <div class="weeknav list-dates">
           <button class="grey" data-shift="-1" aria-label="A week earlier">${icon("back")}</button>
           <span class="t-label" title="${mode === "shop" ? "Ingredients to buy for meals" : "Ingredients for meals"} ${esc(monthDay(start))} — ${esc(monthDay(end))}">${esc(rangeText(start, end))}</span>
