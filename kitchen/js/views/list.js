@@ -119,9 +119,12 @@ export async function listView(app, tab = "list", mode = "full") {
 
   app.innerHTML = `
     <section class="list${tab === "list" && mode === "shop" ? " shop" : ""}">
-      <div class="topline list-top">${tab === "pantry" ? "<span></span>" : `<button class="btn-text t-label list-share" type="button" data-share-list aria-label="Share what’s left to buy">${icon("share", true)} Share</button>`}${accountButton()}</div>
+      <div class="topline list-top"><span></span>${accountButton()}</div>
       <h1 class="t-page page-title">Shopping List</h1>
-      <nav class="dot-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
+      <div class="list-tabs-row">
+        <nav class="dot-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
+        ${tab === "pantry" ? "" : `<button class="btn-icon" type="button" data-share-list aria-label="Share what’s left to buy" title="Share">${icon("share", true)}</button>`}
+      </div>
       ${tab === "pantry" ? "" : `
         <a class="switch" href="${mode === "shop" ? "#/list" : "#/list?mode=shop"}" role="switch" aria-checked="${mode === "shop"}" aria-label="Shopping mode">
           <span class="t-label${mode === "shop" ? " grey" : ""}">Full list</span><span class="track${mode === "shop" ? " on" : ""}" aria-hidden="true"><span class="knob"></span></span><span class="t-label${mode === "shop" ? "" : " grey"}">Start shopping</span>

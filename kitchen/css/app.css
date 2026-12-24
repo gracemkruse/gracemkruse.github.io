@@ -830,3 +830,7 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 .times-n { min-width: 3ch; text-align: center; }
 .times-serves { text-align: center; min-height: 16px; margin: 0 0 var(--s24); }
 .times-done { width: 100%; }
+
+/* Share sits at the right of the row under the title, the same spot as on a recipe */
+.list-tabs-row { display: flex; justify-content: space-between; align-items: flex-start; }
+.list-tabs-row .btn-icon { margin-top: -10px; margin-right: 36px; transform: translateY(30px); }   /* lines up with Share on a recipe (Edit sits to its right there) */
