@@ -96,7 +96,11 @@ async function seed() {
   const cats = await ensureCategories(); const catId = Object.fromEntries(cats.map(c => [c.name, c.id]));
   const rows = Object.entries(sp.staples).flatMap(([c, names]) => names.map(name => ({ name, category_id: catId[c] || null, stock_status: "out" })));
   const { error } = await sb.from("ingredients").upsert(rows, { onConflict: "owner_id,name_norm", ignoreDuplicates: true }); if (error) throw error;
-  for (const r of st.recipes) await saveRecipe({ ...r, id: null, image_url: null });
+  for (const { photo, ...r } of st.recipes) {
+    let image_url = null;
+    if (photo) try { image_url = await uploadPhoto(await fetch(new URL(photo, base)).then(x => x.blob())); } catch (e) { console.warn("Starter photo skipped", e); }
+    await saveRecipe({ ...r, id: null, image_url });
+  }
   return true;
 }
 
@@ -104,6 +108,10 @@ export async function updateProfile(fields) {
   if (isDemo) return;
   const { data: s } = await sb.auth.getSession(); const id = s.session?.user?.id;
   const { error } = await sb.from("profiles").upsert({ id, ...fields }); if (error) throw error;
+}
+export async function deleteInvite(code) {
+  if (isDemo) return;
+  const { error } = await sb.from("invites").delete().eq("code", code).is("used_by", null); if (error) throw error;
 }
 export async function listInvites() {
   if (isDemo) return [];

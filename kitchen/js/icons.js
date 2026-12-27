@@ -175,7 +175,7 @@ export function whiskIcon() {
   const line = d => `<path d="${d}" vector-effect="non-scaling-stroke"/>`;
   return `<svg class="whisk-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <g class="whisk">${line("M15.0522 1.20581L16.4091 2.05368L14.2047 5.58156L12.8478 4.73369L15.0522 1.20581Z")}${line("M12.5763 4.56421L14.4759 5.75123")}${line("M12.8986 4.95421C8.39578 5.81959 5.28418 11.705 8.26931 13.5703C11.2544 15.4356 15.1802 10.0589 13.9841 5.6325")}${line("M13.1699 5.12387C9.98163 6.90497 6.77674 12.6377 8.2693 13.5704C9.76187 14.5031 13.5095 9.10943 13.7127 5.46302")}${line("M13.4414 5.29346L8.26939 13.5704")}</g>
-    <path d="M3 11H16.3333C16.3333 12.7681 15.631 14.4638 14.3807 15.714C13.1305 16.9643 11.4348 17.6667 9.66667 17.6667C7.89856 17.6667 6.20286 16.9643 4.95262 15.714C3.70238 14.4638 3 12.7681 3 11Z" fill="var(--white)" vector-effect="non-scaling-stroke"/>
+    <path d="M3 11H16.3333C16.3333 12.7681 15.631 14.4638 14.3807 15.714C13.1305 16.9643 11.4348 17.6667 9.66667 17.6667C7.89856 17.6667 6.20286 16.9643 4.95262 15.714C3.70238 14.4638 3 12.7681 3 11Z" vector-effect="non-scaling-stroke"/>
     <path d="M5.5 8.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0Z" fill="currentColor" stroke="none"/>
   </svg>`;
 }

@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
       };
       const nid = crypto.randomUUID();
       const { error: e1 } = await db.from("recipes").insert({
-        id: nid, owner_id: me, from_recipe_id: r.id, title: r.title, servings: r.servings, total_minutes: r.total_minutes, steps: r.steps, notes: r.notes,
+        id: nid, owner_id: me, from_recipe_id: r.id, shared_by: await nameOf(s.owner_id), title: r.title, servings: r.servings, total_minutes: r.total_minutes, steps: r.steps, notes: r.notes,
         source_url: r.source_url, source_notes: r.source_notes, step_notes: r.step_notes,
         image_url: await copyPhoto(r.image_url), image_thumb: await copyPhoto(r.image_thumb) });
       if (e1) throw e1;
