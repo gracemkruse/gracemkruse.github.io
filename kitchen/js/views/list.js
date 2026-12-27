@@ -1,7 +1,7 @@
 import * as data from "../data.js";
 import { icon, ingredientIcon, catIcon } from "../icons.js";
 import { suggestGroups, titleCase, keepApart } from "../ingredients.js";
-import { esc, $, $$, toast, cheers, sheet, amount, iso, addDays, weekStart, monthDay, fromIso, dayLabel, niceTitle, pref, swipeToRemove } from "../ui.js";
+import { esc, $, $$, toast, cheers, untilText, sheet, amount, iso, addDays, weekStart, monthDay, fromIso, dayLabel, niceTitle, pref, swipeToRemove } from "../ui.js";
 import { parseIngredient } from "../parse.js";
 import { pickStatus, pickFrom } from "../pickers.js";
 import { accountButton, wireAccount } from "../account.js";
@@ -409,9 +409,6 @@ const itemsToShare = (toBuy, extras, qty) => [
   ...extras.map(x => ({ id: x.id, extra: true, name: x.name, qty: x.amount || "", category: x.category, in_cart: !!x.in_cart })),
 ];
 let listPoll = null;
-const untilText = at => { const d = new Date(at), tmrw = new Date(); tmrw.setDate(tmrw.getDate() + 1);
-  const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase();
-  return d.toDateString() === new Date().toDateString() ? t + " today" : d.toDateString() === tmrw.toDateString() ? t + " tomorrow" : t + " " + d.toLocaleDateString([], { weekday: "short" }); };
 
 // Your list is shared: keep it current, show who's on it (their initials beside yours), cheers when someone joins.
 // Tap an initial: Stop sharing.

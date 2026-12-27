@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
       const want = (name: string, cat: string | null) => { if (!name) return; const k = name.trim().toLowerCase(); if (!names.has(k)) names.set(k, { name: name.trim(), category_id: cat ? catByName.get(theirCat.get(cat) || "") || null : null }); };
       for (const l of lines || []) { want((l as any).ingredients?.name, (l as any).ingredients?.category_id); for (const id of (l as any).alt_ingredient_ids || []) { const a: any = altById.get(id); if (a) want(a.name, a.category_id); } }
       if (names.size) {
-        const { error } = await db.from("ingredients").upsert([...names.values()].map(n => ({ owner_id: me, name: n.name, category_id: n.category_id, stock_status: "unknown" })), { onConflict: "owner_id,name_norm", ignoreDuplicates: true });
+        const { error } = await db.from("ingredients").upsert([...names.values()].map(n => ({ owner_id: me, name: n.name, category_id: n.category_id, stock_status: "not_tracked" })), { onConflict: "owner_id,name_norm", ignoreDuplicates: true });
         if (error) throw error;
       }
       const { data: myIngs } = names.size ? await db.from("ingredients").select("id,name").eq("owner_id", me) : { data: [] };

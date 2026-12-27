@@ -5,7 +5,7 @@
 // No account: join first (shows what's waiting), then straight to what was shared, then the tutorial.
 import * as data from "../data.js";
 import { icon } from "../icons.js";
-import { esc, $, toast, cheers, minutes, amount, photoStyle, sourceName, isWebLink, niceTitle, sentence } from "../ui.js";
+import { esc, $, toast, cheers, untilText, minutes, amount, photoStyle, sourceName, isWebLink, niceTitle, sentence } from "../ui.js";
 import { accountButton, wireAccount } from "../account.js";
 import { codeView } from "./login.js";
 
@@ -71,7 +71,7 @@ async function listInvite(token, peek, app) {
   app.innerHTML = `
     <div class="login">
       <div><div class="t-label grey">Kitchen</div><h1 class="t-page" style="margin:8px 0 0">${esc(peek.from)} shared a shopping list</h1></div>
-      <p class="t-instr">Live until ${esc(new Date(peek.expires_at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" }))}. Tick things off and they go in ${esc(peek.from)}’s cart.</p>
+      <p class="t-instr">Live until ${esc(untilText(peek.expires_at))}. Tick things off and they go in ${esc(peek.from)}’s cart.</p>
       <button class="btn-primary t-label" type="button" data-add>Add ${esc(peek.from)}’s list</button>
       <a class="btn-text grey t-label" href="#/recipes">No thanks</a>
     </div>`;

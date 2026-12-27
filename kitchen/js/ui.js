@@ -200,3 +200,8 @@ export function cheers(msg) {
   setTimeout(() => el.remove(), 2000);
   toast(msg);
 }
+
+// "3:40 pm tomorrow": when a shared list ends
+export const untilText = at => { const d = new Date(at), tmrw = new Date(); tmrw.setDate(tmrw.getDate() + 1);
+  const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase();
+  return d.toDateString() === new Date().toDateString() ? t + " today" : d.toDateString() === tmrw.toDateString() ? t + " tomorrow" : t + " " + d.toLocaleDateString([], { weekday: "short" }); };
