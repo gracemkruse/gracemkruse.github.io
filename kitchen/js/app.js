@@ -38,7 +38,7 @@ const routes = [
   { re: /^#\/ingredient\/([^/?]+)(?:\?from=(pantry|shop|recipe-[^&]+))?$/, view: ([id, from], app) => ingredientView(app, id, from || ""), tab: "list" },
   { re: /^#\/list(?:\?(?:tab=(week|pantry|shared)|mode=(shop)))?$/, view: ([tab, mode], app) => listView(app, tab === "pantry" || tab === "shared" ? tab : "list", mode === "shop" ? "shop" : "full"), tab: "list" },
   // a share link: a recipe or a shopping list someone sent you (B-242)
-  { re: /^#\/s\/([a-z0-9]+)$/, view: ([token], app) => sharedView(token, app), public: true, tab: null },
+  { re: /^#\/s\/([a-z0-9]+)$/, view: ([token], app) => sharedView(token, app), public: true, tab: "recipes" },
 ];
 
 async function render() {

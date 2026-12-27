@@ -415,14 +415,20 @@ let listPoll = null;
 async function watchMyShare(app, items, dates) {
   const cur = await data.myListShare().catch(() => null); if (!cur) return;
   data.pushListItems(cur.token, items(), dates).catch(e => console.error(e));
+  const stop = async () => { try { await data.stopListShare(cur.token); toast("Stopped sharing your list."); } catch (e) { console.error(e); toast("Couldn’t stop. Try again."); } listView(app, "list", location.hash.includes("mode=shop") ? "shop" : "full"); };
+  const row = app.querySelector(".switch-row");
+  if (row && !app.querySelector(".sharing-line")) {
+    const line = document.createElement("div"); line.className = "sharing-line";
+    line.innerHTML = `<span class="t-label green">Shared until ${esc(untilText(cur.expires_at))}</span><button class="btn-text t-label" type="button" data-stop-share>Stop sharing</button>`;
+    row.after(line); line.querySelector("[data-stop-share]").onclick = stop;
+  }
   const people = await data.listMembers(cur.token).catch(() => []); if (!people.length) return;
   const pair = app.querySelector(".account-pair"); if (!pair) return;
-  const clear = () => pair.querySelectorAll(".member-btn").forEach(b => b.hidden = true);
   for (const p of people) {
     const b = document.createElement("button"); b.type = "button"; b.className = "account-btn member-btn t-label";
     b.textContent = (p.name || "·").trim().charAt(0).toUpperCase(); b.setAttribute("aria-label", `${p.name} is on your list`); b.setAttribute("aria-haspopup", "menu");
     b.onclick = async () => { const v = await pickFrom(b, [["stop", "Stop sharing"]], null, `${people.map(x => x.name).join(", ")} on your list`);
-      if (v === "stop") { try { await data.stopListShare(cur.token); toast("Stopped sharing your list."); clear(); } catch (e) { console.error(e); toast("Couldn’t stop. Try again."); } } };
+      if (v === "stop") stop(); };
     pair.insertBefore(b, pair.querySelector("[data-account]"));
   }
   const seenKey = "kitchen-joined-" + cur.token, seen = Number(localStorage.getItem(seenKey) || 0);

@@ -792,7 +792,7 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
   body:has(#demo-banner:not([hidden])) .app { top: 49px; }
   body:has(#demo-banner:not([hidden])) .pinned-title { top: 49px; }
   body:has(#demo-banner:not([hidden])) .account-float { top: 59px; }
-  .done-bar, .form-actions { bottom: 0; box-shadow: 0 48px 0 var(--white); }   /* the box already ends above the tab bar; the white shadow covers any gap under the button */
+  .done-bar, .form-actions, .share-bar { bottom: 0; box-shadow: 0 48px 0 var(--white); }   /* the box already ends above the tab bar; the white shadow covers any gap under the button */
   .sidebar { max-height: calc(100vh - var(--tabbar)); }
 }
 
@@ -850,5 +850,8 @@ body::before { content: ""; position: fixed; z-index: 30; left: 0; right: 0; top
 @media (prefers-reduced-motion: reduce) { .cheers, .cheers * { animation-duration: 2s; animation-name: cheers-out; } }
 .list-live { margin: 0 0 var(--s16); text-align: center; }
 .share-bar { position: sticky; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom)); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--s16); padding: var(--s12) 0; margin-top: var(--s24); background: var(--white); border-top: 1px solid var(--ink); }
-@media (min-width: 900px) { .share-bar { bottom: 0; } }
+.share-bar { bottom: 0; }
+@media (max-width: 899px) { .share-bar { box-shadow: 0 48px 0 var(--white); } }
 .share-gone { padding-top: var(--s24); }
+.sharing-line .btn-text { white-space: nowrap; }
+.sharing-line { display: flex; align-items: center; justify-content: space-between; gap: var(--s16); margin: 0 0 var(--s8); padding: var(--s8) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }

@@ -12,6 +12,9 @@ import { codeView } from "./login.js";
 export async function sharedView(token, app) {
   const signedIn = await data.hasSession();
   const peek = (await data.shareCall("peek", { token }).catch(() => null)) || { state: "gone" };
+  const bar = document.getElementById("tabbar");
+  bar.hidden = !signedIn;   // signed in: the usual tabs, on Recipes (or Shopping List for a list)
+  bar.querySelectorAll("a").forEach(a => a.classList.toggle("active", a.dataset.tab === (peek.kind === "list" ? "list" : "recipes")));
   if (!signedIn) return joinFirst(token, peek, app);
   await data.seedIfNew();   // a brand-new account gets its starter recipes first
   if (peek.state !== "ok") return gone(peek, app);
@@ -30,25 +33,35 @@ function joinFirst(token, peek, app) {
         <div class="t-label grey">Kitchen</div>
         <h1 class="t-page" style="margin:8px 0 0">${esc(peek.from)} shared ${esc(what)} with you</h1>
       </div>
-      <label class="input-line"><input class="t-item" name="name" placeholder="Your name" autocomplete="given-name" required></label>
+      <label class="input-line" data-name><input class="t-item" name="name" placeholder="Your name" autocomplete="given-name" required></label>
       <label class="input-line"><input class="t-item" type="email" name="email" placeholder="Email" autocomplete="email" inputmode="email" required></label>
       <p class="error t-label" aria-live="assertive"></p>
       <button class="btn-primary t-label" type="submit">Join Kitchen</button>
       <p class="t-instr grey">We’ll email you a 6-digit code. No password to remember.</p>
+      <button class="btn-text t-label" type="button" data-mode>I already have an account</button>
     </form>`;
   const form = $(".login", app), err = $(".error", app), btn = $('button[type="submit"]', form);
   const after = () => { sessionStorage.setItem("kitchen-just-joined", token); location.hash = `#/s/${token}`; render(); };
   const render = () => window.dispatchEvent(new HashChangeEvent("hashchange"));
+  const back = () => { location.hash = `#/s/${token}`; render(); };
+  let signIn = false;
+  const mode = $("[data-mode]", app), nameRow = $("[data-name]", app);
+  mode.onclick = () => { signIn = !signIn; nameRow.hidden = signIn; btn.textContent = signIn ? "Send code" : "Join Kitchen"; mode.textContent = signIn ? "I’m new to Kitchen" : "I already have an account"; err.textContent = ""; (signIn ? form.email : form.name).focus(); };
   form.addEventListener("submit", async e => {
     e.preventDefault(); err.textContent = ""; btn.disabled = true;
     const email = form.email.value.trim();
+    if (signIn) {
+      try { await data.sendCode(email); codeView(app, email, { label: "Kitchen", after: back }); }
+      catch (ex) { err.textContent = ex.message; btn.disabled = false; }
+      return;
+    }
     try {
       await data.join({ share: token, email, name: form.name.value });
       codeView(app, email, { label: "Join Kitchen", after });
     } catch (ex) {
       // already has an account: just sign in
       if (/already has an account/i.test(ex.message)) {
-        try { await data.sendCode(email); codeView(app, email, { label: "Kitchen", after: () => { location.hash = `#/s/${token}`; render(); } }); return; }
+        try { await data.sendCode(email); codeView(app, email, { label: "Kitchen", after: back }); return; }
         catch (e2) { err.textContent = e2.message; }
       } else err.textContent = ex.message;
       btn.disabled = false;
