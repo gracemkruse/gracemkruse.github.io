@@ -1021,7 +1021,8 @@ export async function pushListItems(token, items, dates) {
   const { error } = await sb.from("shares").update({ items, dates }).eq("token", token); if (error) throw error;
 }
 export async function stopListShare(token) {
-  const { error } = await sb.from("shares").update({ stopped_at: new Date().toISOString() }).eq("token", token); if (error) throw error;
+  // one shared list at a time: stopping ends any that are still live
+  const { error } = await sb.from("shares").update({ stopped_at: new Date().toISOString() }).eq("kind", "list").is("stopped_at", null); if (error) throw error;
 }
 export async function listMembers(token) {
   const { data, error } = await sb.from("share_members").select("name,joined_at").eq("token", token).is("removed_at", null).order("joined_at"); if (error) throw error;
