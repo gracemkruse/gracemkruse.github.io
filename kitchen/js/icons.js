@@ -179,3 +179,14 @@ export function whiskIcon() {
     <path d="M5.5 8.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0Z" fill="currentColor" stroke="none"/>
   </svg>`;
 }
+
+// Opening a share link: a pie with steam rising, same 1px line style (Figma 04 Style Guide, Icon/pie).
+export function pieIcon() {
+  const line = d => `<path d="${d}" vector-effect="non-scaling-stroke"/>`;
+  return `<svg class="pie-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <g class="steam">${line("M7 6.5C6.2 5.6 7.8 4.7 7 3.8")}${line("M10 6.5C9.2 5.4 10.8 4.3 10 3")}${line("M13 6.5C12.2 5.6 13.8 4.7 13 3.8")}</g>
+    ${line("M3 13C3 10.2 6.1 8.5 10 8.5C13.9 8.5 17 10.2 17 13")}
+    ${line("M2 13H18L16.6 16.5H3.4Z")}
+    ${line("M7.2 10.6L7.6 11.6")}${line("M10 10.2V11.3")}${line("M12.8 10.6L12.4 11.6")}
+  </svg>`;
+}

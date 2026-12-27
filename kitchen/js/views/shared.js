@@ -4,18 +4,18 @@
 //             A list asks once: "Add Mom's list" → it's a tab on your Shopping List for the rest of its 24 hours.
 // No account: join first (shows what's waiting), then straight to what was shared, then the tutorial.
 import * as data from "../data.js";
-import { icon, whiskIcon } from "../icons.js";
+import { icon, pieIcon } from "../icons.js";
 import { esc, $, toast, cheers, untilText, minutes, amount, photoStyle, sourceName, isWebLink, niceTitle, sentence } from "../ui.js";
 import { accountButton, wireAccount } from "../account.js";
 import { codeView } from "./login.js";
 
-// Opening a link can take a few seconds: the whisk stirs meanwhile (only if it's slow; once shown, it stays 2 seconds).
+// Opening a link can take a few seconds: a pie steams meanwhile (only if it's slow; once shown, it stays 2 seconds).
 export async function sharedView(token, app) {
   document.getElementById("tabbar").hidden = true;   // until we know you're signed in
   let shownAt = 0, el = null;
   const t = setTimeout(() => {
     el = document.createElement("div"); el.className = "busy";
-    el.innerHTML = `<div class="busy-panel">${whiskIcon()}<span class="t-label">Getting it ready…</span></div>`;
+    el.innerHTML = `<div class="busy-panel">${pieIcon()}<span class="t-label">Something’s cooking…</span></div>`;
     document.body.appendChild(el); shownAt = Date.now();
   }, 300);
   try { await open(token, app); }
@@ -26,7 +26,7 @@ export async function sharedView(token, app) {
     afterWhisk?.(); afterWhisk = null;
   }
 }
-let afterWhisk = null;   // a cheers waits until the whisk is gone
+let afterWhisk = null;   // a cheers waits until the pie is gone
 async function open(token, app) {
   const signedIn = await data.hasSession();
   // signed in: ask for the recipe at the same time as the quick look, so it opens sooner (a list link just says no)
