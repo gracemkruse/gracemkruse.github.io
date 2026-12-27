@@ -6,7 +6,7 @@
 // New accounts can only be made here: "Allow new users to sign up" is off in Supabase Auth.
 // The service key it uses lives only in Supabase's function settings, never in the app.
 //
-// Request:  POST { code, email, name, birth_year?, gender? }
+// Request:  POST { code | share, email, name, birth_year?, gender? }
 // Response: { ok: true, library? } (then the app emails a sign-in code), or { error } with 400/404/409/410
 // Group links (max_uses > 1, up to 10) work for several people until full, expired or stopped; never with a library.
 
@@ -80,7 +80,8 @@ Deno.serve(async (req) => {
     const name = String(b.name || "").trim().slice(0, 60);
     const year = b.birth_year ? Number(b.birth_year) : null;
     const gender = b.gender && GENDERS.includes(String(b.gender)) ? String(b.gender) : null;
-    if (!code) return send({ error: "This invite link is missing its code." }, 400);
+    const share = String(b.share || "").trim();   // a share link works as an invite too (B-242): the beta is open to anyone sent one
+    if (!code && !share) return send({ error: "This invite link is missing its code." }, 400);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return send({ error: "That email doesn’t look right." }, 400);
     if (!name) return send({ error: "Add your name." }, 400);
     const now = new Date().getFullYear();
@@ -89,6 +90,16 @@ Deno.serve(async (req) => {
 
     const URL_ = Deno.env.get("SUPABASE_URL")!;
     const admin = createClient(URL_, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    if (share) {
+      const { data: sh } = await admin.from("shares").select("kind,recipe_id,expires_at,stopped_at").eq("token", share).maybeSingle();
+      const ok = sh && (sh.kind === "recipe" ? !!(await admin.from("recipes").select("id").eq("id", sh.recipe_id).maybeSingle()).data : !sh.stopped_at && new Date(sh.expires_at) > new Date());
+      if (!ok) return send({ error: "This link has ended. Ask for a new one." }, 410);
+      const { data: made, error: e1 } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: { name } });
+      if (e1) { if (/already|registered|exists/i.test(e1.message)) return send({ error: "That email already has an account. Sign in instead." }, 409); throw e1; }
+      const { error: e2 } = await admin.from("profiles").insert({ id: made.user.id, display_name: name, birth_year: year, gender, seeded_at: null });
+      if (e2) throw e2;
+      return send({ ok: true });
+    }
     const { data: inv } = await admin.from("invites").select("code,created_by,used_by,expires_at,with_library,with_meals,max_uses,uses").eq("code", code).maybeSingle();
     if (!inv) return send({ error: "That invite link doesn’t work. Ask Grace for a new one." }, 404);
     const group = (inv.max_uses || 1) > 1;

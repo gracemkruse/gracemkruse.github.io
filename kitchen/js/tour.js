@@ -20,7 +20,7 @@ export const TOUR_LINK = "https://www.bonappetit.com/recipe/curried-lentil-tomat
 //   light: no dim, so you can see the page (only the green ring and the card).
 //   center: nothing is ringed; the card sits in the middle (its own button does the step).
 const STEPS = [
-  { welcome: true },
+  { welcome: true, then: "#/recipes" },   // after joining from a share link it can show on that recipe; Show me around goes to Recipes
   { route: /^#\/recipes/, target: ".fab", home: "#/recipes", text: "Tap Add recipe to save your own.", advance: { route: /^#\/add$/ } },
   { route: /^#\/add$/, center: true, home: "#/add", text: "Here’s a recipe to try. Tap Fill it in. Later you can paste any link, scan a cookbook page, or type one in.", advance: "kitchen:filled", fill: true },
   { route: /^#\/add$/, target: ".form-actions .btn-primary", home: "#/add", text: "Look it over, then tap Save recipe.", advance: { route: /^#\/recipe\/[^/]+$/ }, jump: 2, light: true },
@@ -75,7 +75,7 @@ function show() {
   if (i >= STEPS.length) return finish(true);
   const s = STEPS[i];
   if (s.welcome) {
-    if (!/^#\/recipes/.test(location.hash || "#/recipes")) return;
+    if (!/^#\/recipe/.test(location.hash || "#/recipes")) return;
     dimAll();
     card(`<p class="t-page tour-hello">Welcome to the Kitchen</p>
       <p class="t-recipe grey">Save your recipes, plan your meals, and get your shopping list made for you.</p>
