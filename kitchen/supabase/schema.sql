@@ -207,3 +207,6 @@ create policy "see own lists' members" on share_members for select
 -- A recipe added from a link remembers where it came from, so the same recipe shows "In your recipes" even after edits.
 alter table recipes add column if not exists from_recipe_id uuid;
 create index if not exists recipes_from on recipes (owner_id, from_recipe_id);
+
+-- 021
+alter table recipes add column if not exists shared_by text;
