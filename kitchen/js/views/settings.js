@@ -36,7 +36,8 @@ export async function settingsView(app) {
     const right = used ? `${i.with_library ? "" : `<button class="btn-text t-label" type="button" data-copy="${esc(i.code)}">Give my recipes</button>`}<span class="t-label green">Joined</span>`
       : expired ? `<span class="t-label grey">Expired</span>`
       : `<button class="btn-text t-label" type="button" data-share="${esc(i.code)}">Share link</button><span class="t-label grey">Invite sent</span>`;
-    return `<div class="set-row"><span class="t-item">${esc(i.name || "Someone")}</span><span class="spacer"></span>${right}</div>`;
+    const del = used ? "" : `<button class="btn-text grey t-label" type="button" data-del-invite="${esc(i.code)}" data-who="${esc(i.name || "Someone")}">Delete</button>`;
+    return `<div class="set-row"><span class="t-item">${esc(i.name || "Someone")}</span><span class="spacer"></span>${right}${del}</div>`;
   }).join("");
 
   app.innerHTML = `
@@ -69,6 +70,10 @@ export async function settingsView(app) {
     </section>`;
 
   const again = () => settingsView(app);
+  app.querySelectorAll("[data-del-invite]").forEach(b => b.onclick = async () => {
+    if (!confirm(`Delete ${b.dataset.who}’s invite? Their link will stop working.`)) return;
+    try { await data.deleteInvite(b.dataset.delInvite); toast("Invite deleted."); again(); } catch (e) { console.error(e); toast("Couldn’t delete. Try again."); }
+  });
   const keyClick = el => { if (el) el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } }; };
   $("[data-back]", app).onclick = () => (history.length > 1 ? history.back() : (location.hash = "#/recipes"));
   const tidy = $("[data-tidy]", app); tidy.onclick = () => openTidy(d.pantry, again); keyClick(tidy);

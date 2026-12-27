@@ -191,7 +191,7 @@ export function trackpadSwipe(row, { start = () => {}, move, end }) {
 export function cheers(msg) {
   document.querySelector(".cheers")?.remove();
   const flute = side => `<svg class="flute ${side}" viewBox="0 0 28 66" width="28" height="66" aria-hidden="true">
-    <path d="M5 10 L23 10 L22 26 C21 32 17 35 14 35 C11 35 7 32 6 26 Z" fill="#d4dc73" fill-opacity=".6"/>
+    <path d="M5 10 L23 10" fill="none" stroke="currentColor" stroke-width="1.5"/>
     <path d="M4 1 L24 1 L22 26 C21 33 17 36 14 36 C11 36 7 33 6 26 Z M14 36 L14 64 M6 64 L22 64" fill="none" stroke="currentColor" stroke-width="1.5"/>
     <circle cx="12" cy="22" r="1.2" fill="none" stroke="currentColor"/><circle cx="17" cy="16" r="1.2" fill="none" stroke="currentColor"/></svg>`;
   const el = document.createElement("div"); el.className = "cheers"; el.setAttribute("aria-hidden", "true");
