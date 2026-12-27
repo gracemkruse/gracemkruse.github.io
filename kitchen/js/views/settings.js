@@ -22,21 +22,25 @@ export async function settingsView(app) {
     <div class="set-row"><span class="t-label grey set-key">${label}</span><span class="t-item">${esc(value || "—")}</span><span class="spacer"></span>
       ${act ? `<button class="btn-text t-label" type="button" data-edit="${key}">${act}</button>` : ""}</div>`;
   const now = new Date();
+  // one row per person who joined, from a single invite or a group link
+  const person = (name, give) => `<div class="set-row"><span class="t-item">${esc(name || "Someone")}</span><span class="spacer"></span>
+    ${give ? `<button class="btn-text t-label" type="button" data-copy data-who="${esc(name || "")}">Give my recipes</button>` : ""}<span class="t-label green">Joined</span></div>`;
   const people = invites.map(i => {
     const group = (i.max_uses || 1) > 1, closed = new Date(i.expires_at) < now;
     if (group) {
-      const names = (i.invite_joins || []).sort((a, b) => a.joined_at < b.joined_at ? -1 : 1).map(j => j.name).filter(Boolean);
+      const joined = (i.invite_joins || []).sort((a, b) => a.joined_at < b.joined_at ? -1 : 1);
       const full = i.uses >= i.max_uses;
       const right = closed || full ? `<span class="t-label grey">${full ? "Full" : "Closed"}</span>`
         : `<button class="btn-text t-label" type="button" data-share="${esc(i.code)}">Share link</button><button class="btn-text grey t-label" type="button" data-stop="${esc(i.code)}">Stop</button>`;
       return `<div class="set-row set-group"><span class="t-item">${esc(i.name || "Group link")}</span><span class="spacer"></span>${right}</div>
-        <p class="t-label grey set-joined">${i.uses} of ${i.max_uses} joined${names.length ? ": " + esc(names.join(", ")) : ""}</p>`;
+        <p class="t-label grey set-joined">${i.uses} of ${i.max_uses} joined</p>
+        ${joined.map(j => person(j.name, true)).join("")}`;
     }
     const used = !!i.used_by, expired = !used && closed;
-    const right = used ? `${i.with_library ? "" : `<button class="btn-text t-label" type="button" data-copy="${esc(i.code)}">Give my recipes</button>`}<span class="t-label green">Joined</span>`
-      : expired ? `<span class="t-label grey">Expired</span>`
+    if (used) return person(i.name, !i.with_library);
+    const right = expired ? `<span class="t-label grey">Expired</span>`
       : `<button class="btn-text t-label" type="button" data-share="${esc(i.code)}">Share link</button><span class="t-label grey">Invite sent</span>`;
-    const del = used ? "" : `<button class="btn-text grey t-label" type="button" data-del-invite="${esc(i.code)}" data-who="${esc(i.name || "Someone")}">Delete</button>`;
+    const del = `<button class="btn-text grey t-label" type="button" data-del-invite="${esc(i.code)}" data-who="${esc(i.name || "Someone")}">Delete</button>`;
     return `<div class="set-row"><span class="t-item">${esc(i.name || "Someone")}</span><span class="spacer"></span>${right}${del}</div>`;
   }).join("");
 
@@ -96,7 +100,7 @@ export async function settingsView(app) {
     if (!confirm("Stop this link? No one else can join with it. People who already joined keep their accounts.")) return;
     try { await data.stopInvite(b.dataset.stop); toast("Link stopped."); again(); } catch (e) { console.error(e); toast("Couldn’t stop it. Try again."); }
   });
-  app.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copySheet(invites.find(i => i.code === b.dataset.copy)));
+  app.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copySheet({ name: b.dataset.who }));
 }
 
 // New email → a 6-digit code sent there → switched. Sign-in codes go to the new address from then on.
