@@ -17,6 +17,7 @@ import { fillView } from "./views/fill.js";
 import { weekView } from "./views/week.js";
 import { settingsView, archivedView } from "./views/settings.js";
 import { joinView, privacyView } from "./views/join.js";
+import { sharedView } from "./views/shared.js";
 
 const routes = [
   { re: /^#\/login$/, view: (p, app) => loginView(app), public: true, tab: null },
@@ -35,7 +36,9 @@ const routes = [
   { re: /^#\/archived$/, view: (p, app) => archivedView(app), tab: "settings" },
   // Shopping list (Full list · Shopping) and Pantry. Old ?tab=week links land on Full list.
   { re: /^#\/ingredient\/([^/?]+)(?:\?from=(pantry|shop|recipe-[^&]+))?$/, view: ([id, from], app) => ingredientView(app, id, from || ""), tab: "list" },
-  { re: /^#\/list(?:\?(?:tab=(week|pantry)|mode=(shop)))?$/, view: ([tab, mode], app) => listView(app, tab === "pantry" ? "pantry" : "list", mode === "shop" ? "shop" : "full"), tab: "list" },
+  { re: /^#\/list(?:\?(?:tab=(week|pantry|shared)|mode=(shop)))?$/, view: ([tab, mode], app) => listView(app, tab === "pantry" || tab === "shared" ? tab : "list", mode === "shop" ? "shop" : "full"), tab: "list" },
+  // a share link: a recipe or a shopping list someone sent you (B-242)
+  { re: /^#\/s\/([a-z0-9]+)$/, view: ([token], app) => sharedView(token, app), public: true, tab: null },
 ];
 
 async function render() {

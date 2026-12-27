@@ -1,3 +1,5 @@
+import * as data from "./data.js";
+import { myName } from "./account.js";
 // Share the shopping list (B-240): what's still to buy, as a one-page PDF, through the share sheet.
 // A snapshot: if the list changes, share it again. (Live sharing comes later: Figma 03 · F24.)
 import { color, base, text, label, wrap, FONT } from "./views/share.js";
@@ -69,18 +71,24 @@ export function pdfFrom({ jpeg, w, h }) {
 
 // The Share button: the PDF is made as soon as the list shows, so a tap can open the share sheet at once
 // (phones only allow it straight after a tap). No share sheet for files (most computers): it downloads.
-export function wireListShare(button, getItems, dates, order) {
-  let file = null;
+export function wireListShare(button, getItems, dates, order, liveItems) {
+  let file = null, link = null;
   const make = async () => { await Promise.all([FONT.title, FONT.label, FONT.ing].map(f => document.fonts.load(f))); file = new File([pdfFrom(listPage(getItems(), dates, order))], FILE, { type: "application/pdf" }); };
   let ready = new Promise(r => setTimeout(r, 300)).then(make);
   ready.catch(e => console.error(e));
+  data.listShare().then(l => { link = l; }).catch(e => console.error(e));
+  const sent = () => link?.save(liveItems(), dates).catch(e => console.error(e));
   button.onclick = async () => {
     if (!file) { try { await ready; } catch { toast("Couldn’t make the list. Try again."); return; } }
+    const name = await myName();
+    const text = link ? `${name} shared a shopping list with you, for 24 hours. Open it in Kitchen: ${data.shareUrl(link.token)}` : undefined;
     if (navigator.canShare?.({ files: [file] })) {
-      navigator.share({ files: [file], title: "Shopping list" }).catch(e => { if (e.name === "NotAllowedError") toast("Ready. Tap Share again."); else if (e.name !== "AbortError") toast("Couldn’t share. Try again."); });
+      navigator.share({ files: [file], title: "Shopping list", ...(text ? { text } : {}) }).then(sent)
+        .catch(e => { if (e.name === "NotAllowedError") toast("Ready. Tap Share again."); else if (e.name !== "AbortError") toast("Couldn’t share. Try again."); });
     } else {
       const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = FILE; a.click();
-      toast("Saved the list as a PDF.");
+      if (text) { await navigator.clipboard?.writeText(data.shareUrl(link.token)).catch(() => {}); sent(); toast("Saved the PDF. Link copied: it works for 24 hours."); }
+      else toast("Saved the list as a PDF.");
     }
   };
 }

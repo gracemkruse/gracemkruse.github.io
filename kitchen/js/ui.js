@@ -186,3 +186,17 @@ export function trackpadSwipe(row, { start = () => {}, move, end }) {
     clearTimeout(timer); timer = setTimeout(() => { active = false; end(acc); }, 140);
   }, { passive: false });
 }
+
+// Cheers (B-242): two flutes clink, a little sparkle, then the toast. 2 seconds on screen, like every animation.
+export function cheers(msg) {
+  document.querySelector(".cheers")?.remove();
+  const flute = side => `<svg class="flute ${side}" viewBox="0 0 28 66" width="28" height="66" aria-hidden="true">
+    <path d="M5 10 L23 10 L22 26 C21 32 17 35 14 35 C11 35 7 32 6 26 Z" fill="#d4dc73" fill-opacity=".6"/>
+    <path d="M4 1 L24 1 L22 26 C21 33 17 36 14 36 C11 36 7 33 6 26 Z M14 36 L14 64 M6 64 L22 64" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <circle cx="12" cy="22" r="1.2" fill="none" stroke="currentColor"/><circle cx="17" cy="16" r="1.2" fill="none" stroke="currentColor"/></svg>`;
+  const el = document.createElement("div"); el.className = "cheers"; el.setAttribute("aria-hidden", "true");
+  el.innerHTML = `${flute("l")}<svg class="spark" viewBox="0 0 40 20" width="40" height="20"><path d="M20 18 L20 2 M10 18 L3 8 M30 18 L37 8" stroke="var(--chartreuse, #8a9a1b)" stroke-width="1.5" fill="none"/></svg>${flute("r")}`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 2000);
+  toast(msg);
+}

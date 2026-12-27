@@ -1,7 +1,7 @@
 import * as data from "../data.js";
 import { icon, ingredientIcon, catIcon } from "../icons.js";
 import { suggestGroups, titleCase, keepApart } from "../ingredients.js";
-import { esc, $, $$, toast, sheet, amount, iso, addDays, weekStart, monthDay, fromIso, dayLabel, niceTitle, pref, swipeToRemove } from "../ui.js";
+import { esc, $, $$, toast, cheers, sheet, amount, iso, addDays, weekStart, monthDay, fromIso, dayLabel, niceTitle, pref, swipeToRemove } from "../ui.js";
 import { parseIngredient } from "../parse.js";
 import { pickStatus, pickFrom } from "../pickers.js";
 import { accountButton, wireAccount } from "../account.js";
@@ -20,7 +20,10 @@ let pantryQuery = "", pantryFilter = "all", shift = 0;
 export async function listView(app, tab = "list", mode = "full") {
   // Upcoming meals: today through the end of next week (so weekend shopping covers next week's plan).
   const start = shift === 0 ? new Date() : addDays(weekStart(), 7 * shift), end = addDays(weekStart(), 7 * shift + 13);
-  const d = await data.shoppingData(iso(start), iso(end));
+  // lists someone shared with you (live for 24 hours) show as their own tab
+  const [d, shared] = await Promise.all([data.shoppingData(iso(start), iso(end)), data.shareCall("lists").catch(() => [])]);
+  const theirs = shared[0] || null;
+  if (tab === "shared" && !theirs) tab = "list";
   const order = d.categories.map(c => c.name);
   const today = iso(new Date());
   const skipped = i => !!i.skip_until && i.skip_until >= today;
@@ -70,7 +73,17 @@ export async function listView(app, tab = "list", mode = "full") {
       <button class="row-menu grey" data-xmenu="${esc(x.id)}" aria-label="More for ${esc(x.name)}">⋯</button>
     </div>`);
   const addForm = `<div class="add-wrap"><form class="add-item input-line" autocomplete="off">${icon("plus", false, "green")}<input class="t-item" name="item" placeholder="Add an item" aria-label="Add an item" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="add-suggest"></form><div class="add-suggest" id="add-suggest" role="listbox" hidden></div></div>`;
-  if (tab === "list" && mode === "shop") {
+  if (tab === "shared") {
+    const rowTheirs = x => `<div class="srow${x.in_cart ? " done" : ""}">
+        ${box(x.in_cart, `data-their="${esc(x.id)}" data-x="${x.extra ? 1 : ""}"`)}
+        ${icon(ingredientIcon(x.name, x.category), false, "ing")}
+        <span class="name t-item">${esc(x.name)}</span>
+        ${x.qty ? `<span class="qty t-ing grey">${esc(x.qty)}</span>` : ""}<span class="spacer"></span>
+      </div>`;
+    body = `
+      ${theirs.items.length ? groups(theirs.items, rowTheirs) : `<p class="t-item grey list-empty">Nothing left to buy.</p>`}
+      <div class="danger-zone"><button class="btn-text grey t-label" data-leave>Remove ${esc(theirs.from)}’s list</button></div>`;
+  } else if (tab === "list" && mode === "shop") {
     const rowIng = i => swipe("week", i.ingredient_id, `<div class="srow${i.in_cart ? " done" : ""}">
         ${box(i.in_cart, `data-cart="${esc(i.ingredient_id)}"`)}
         ${icon(ingredientIcon(i.name, i.category), false, "ing")}
@@ -121,8 +134,8 @@ export async function listView(app, tab = "list", mode = "full") {
     <section class="list${tab === "list" && mode === "shop" ? " shop" : ""}">
       <div class="topline list-top"><span></span>${accountButton()}</div>
       <h1 class="t-page page-title">Shopping List</h1>
-      <nav class="dot-tabs">${TABS.map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}"${k === tab ? ' aria-current="page"' : ""}>${l}</a>`).join("")}</nav>
-      ${tab === "pantry" ? "" : `
+      <nav class="dot-tabs">${(theirs ? [TABS[0], ["shared", `${theirs.from}’s list`], TABS[1]] : TABS).map(([k, l]) => `<a class="t-label${k === tab ? " active" : ""}" href="#/list${k === "list" ? "" : "?tab=" + k}"${k === tab ? ' aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</nav>
+      ${tab === "shared" ? `<p class="t-label green list-live">Live until ${esc(untilText(theirs.expires_at))}</p>` : tab === "pantry" ? "" : `
         <div class="switch-row">
           <a class="switch" href="${mode === "shop" ? "#/list" : "#/list?mode=shop"}" role="switch" aria-checked="${mode === "shop"}" aria-label="Shopping mode">
           <span class="t-label${mode === "shop" ? " grey" : ""}">Full list</span><span class="track${mode === "shop" ? " on" : ""}" aria-hidden="true"><span class="knob"></span></span><span class="t-label${mode === "shop" ? "" : " grey"}">Start shopping</span>
@@ -138,12 +151,21 @@ export async function listView(app, tab = "list", mode = "full") {
     </section>`;
 
   wireAccount(app);
+  // their list: ticks go in their cart; it refreshes while it's open
+  if (tab === "shared") {
+    $$("[data-their]", app).forEach(b => b.onclick = async () => {
+      const on = b.getAttribute("aria-pressed") !== "true"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.innerHTML = on ? icon("check", true) : ""; b.closest(".srow").classList.toggle("done", on);
+      try { await data.shareCall("tick", { token: theirs.token, id: b.dataset.their, extra: !!b.dataset.x, in_cart: on }); }
+      catch (e) { console.error(e); toast(e.code === "ended" ? `${theirs.from}’s list has ended.` : "Couldn’t tick that. Try again."); if (e.code === "ended") location.hash = "#/list"; }
+    });
+    $("[data-leave]", app).onclick = async () => { try { await data.shareCall("leave", { token: theirs.token }); } catch (e) { console.error(e); } location.hash = "#/list"; };
+    clearTimeout(listPoll); listPoll = setTimeout(() => { if (location.hash === "#/list?tab=shared" && !document.querySelector(".status-menu")) rerender(); }, 20000);
+  }
+  if (tab === "list") watchMyShare(app, () => itemsToShare(toBuy, d.extras, qty), rangeText(start, end));
   // Share: what's still to buy (not in stock, not in the cart yet), by aisle, as a PDF
   const shareBtn = $("[data-share-list]", app);
-  if (shareBtn) wireListShare(shareBtn, () => [
-    ...toBuy.filter(i => !i.in_cart).map(i => ({ name: i.name, qty: qty(i), category: i.category })),
-    ...d.extras.filter(x => !x.in_cart).map(x => ({ name: x.name, qty: x.amount || "", category: x.category })),
-  ], rangeText(start, end), order);
+  if (shareBtn) wireListShare(shareBtn, () => itemsToShare(toBuy, d.extras, qty).filter(x => !x.in_cart), rangeText(start, end), order,
+    () => itemsToShare(toBuy, d.extras, qty));
   $$("[data-shift]", app).forEach(b => b.onclick = () => { shift += Number(b.dataset.shift); rerender(); });
   const run = async (fn, msg = "Couldn’t update — try again.") => { try { await fn(); } catch (e) { console.error(e); toast(msg); } rerender(); };
   const tick = () => window.dispatchEvent(new Event("kitchen:cart"));   // the tour waits for this
@@ -381,6 +403,36 @@ function veggieConfetti() {
 }
 
 // "Dec 16 — 27", or "Dec 30 — Jan 12" across months
+// what's left to buy, for the PDF and for a shared list
+const itemsToShare = (toBuy, extras, qty) => [
+  ...toBuy.map(i => ({ id: i.ingredient_id, name: i.name, qty: qty(i), category: i.category, in_cart: !!i.in_cart })),
+  ...extras.map(x => ({ id: x.id, extra: true, name: x.name, qty: x.amount || "", category: x.category, in_cart: !!x.in_cart })),
+];
+let listPoll = null;
+const untilText = at => { const d = new Date(at), tmrw = new Date(); tmrw.setDate(tmrw.getDate() + 1);
+  const t = d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).toLowerCase();
+  return d.toDateString() === new Date().toDateString() ? t + " today" : d.toDateString() === tmrw.toDateString() ? t + " tomorrow" : t + " " + d.toLocaleDateString([], { weekday: "short" }); };
+
+// Your list is shared: keep it current, show who's on it (their initials beside yours), cheers when someone joins.
+// Tap an initial: Stop sharing.
+async function watchMyShare(app, items, dates) {
+  const cur = await data.myListShare().catch(() => null); if (!cur) return;
+  data.pushListItems(cur.token, items(), dates).catch(e => console.error(e));
+  const people = await data.listMembers(cur.token).catch(() => []); if (!people.length) return;
+  const pair = app.querySelector(".account-pair"); if (!pair) return;
+  const clear = () => pair.querySelectorAll(".member-btn").forEach(b => b.hidden = true);
+  for (const p of people) {
+    const b = document.createElement("button"); b.type = "button"; b.className = "account-btn member-btn t-label";
+    b.textContent = (p.name || "·").trim().charAt(0).toUpperCase(); b.setAttribute("aria-label", `${p.name} is on your list`); b.setAttribute("aria-haspopup", "menu");
+    b.onclick = async () => { const v = await pickFrom(b, [["stop", "Stop sharing"]], null, `${people.map(x => x.name).join(", ")} on your list`);
+      if (v === "stop") { try { await data.stopListShare(cur.token); toast("Stopped sharing your list."); clear(); } catch (e) { console.error(e); toast("Couldn’t stop. Try again."); } } };
+    pair.insertBefore(b, pair.querySelector("[data-account]"));
+  }
+  const seenKey = "kitchen-joined-" + cur.token, seen = Number(localStorage.getItem(seenKey) || 0);
+  const fresh = people.filter(p => new Date(p.joined_at).getTime() > seen);
+  if (fresh.length) { localStorage.setItem(seenKey, String(Math.max(...people.map(p => new Date(p.joined_at).getTime())))); cheers(`Cheers! ${fresh[0].name} joined your list`); }
+}
+
 function rangeText(a, b) {
   const m = d => d.toLocaleDateString("en-US", { month: "short" });
   return `${m(a)} ${a.getDate()} — ${m(a) === m(b) ? "" : m(b) + " "}${b.getDate()}`;

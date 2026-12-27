@@ -69,3 +69,6 @@ function place() {
   if (own) { const r = own.getBoundingClientRect(); gone = !r.width || r.top < top || r.top > innerHeight; }
   float.hidden = !(float._on && gone);
 }
+
+// your name, for "Grace shared … with you"
+export async function myName() { const m = await who().catch(() => ({})); return (m.name || "").trim().split(/\s+/)[0] || "Someone"; }

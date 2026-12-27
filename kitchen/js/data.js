@@ -66,9 +66,9 @@ export async function confirmEmailChange(email, code) {
 }
 
 // Join from an invite (server function makes the account), then a code is emailed to finish.
-export async function join({ code, email, name, birth_year, gender }) {
+export async function join({ code, share, email, name, birth_year, gender }) {
   if (isDemo) return;
-  const { data, error } = await sb.functions.invoke("join", { body: { code, email, name, birth_year: birth_year || null, gender: gender || null } });
+  const { data, error } = await sb.functions.invoke("join", { body: { code: code || null, share: share || null, email, name, birth_year: birth_year || null, gender: gender || null } });
   const msg = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error);
   if (msg === "used" || msg === "expired" || msg === "full") { const e = new Error(msg); e.code = msg; throw e; }
   if (msg || error) throw new Error(msg || "Couldn’t join. Try again.");
@@ -985,3 +985,53 @@ const SEED = [
     ingredients: [ing(8, "oz", "Spaghetti"), { ...ing(1, "cup", "Pecorino", "finely grated"), label: "Pecorino or Parmesan", alts: ["Parmesan"] }, ing(2, "tsp", "Black pepper", "coarsely ground", "in_stock")],
     steps: ["Cook pasta in less water than usual; save a cup.", "Toast the pepper, add a splash of pasta water.", "Toss pasta with cheese and water off the heat until glossy."] },
 ];
+
+// ---------- Sharing (B-242): Share sends the PDF and a link that opens it in Kitchen ----------
+const LIST_HOURS = 24;
+const newToken = () => { const a = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(8)); return [...r].map(x => a[x % a.length]).join(""); };
+export const shareUrl = token => `${location.origin}${location.pathname}#/s/${token}`;
+// A link is ready before Share is tapped (phones only open the share sheet straight after a tap),
+// but nothing is saved until the share sheet actually sends: cancel, and no link exists.
+// A recipe keeps one link for good (no expiry, no stop); it ends only if the recipe is deleted.
+export async function recipeShare(recipeId) {
+  if (isDemo) return null;
+  const { data } = await sb.from("shares").select("token").eq("kind", "recipe").eq("recipe_id", recipeId).limit(1);
+  if (data?.[0]) return { token: data[0].token, save: async () => {} };
+  const token = newToken();
+  return { token, save: async () => { const { error } = await sb.from("shares").insert({ token, kind: "recipe", recipe_id: recipeId }); if (error && error.code !== "23505") throw error; } };
+}
+// your shopping list's live link (one at a time), or null
+export async function myListShare() {
+  if (isDemo) return null;
+  const { data } = await sb.from("shares").select("token,expires_at,created_at").eq("kind", "list").is("stopped_at", null).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1);
+  return data?.[0] || null;
+}
+// Share a list: the live link if there is one (still 24 h from when it was first sent), or a new one
+export async function listShare() {
+  if (isDemo) return null;
+  const cur = await myListShare();
+  const token = cur?.token || newToken();
+  return { token, save: async (items, dates) => {
+    if (cur) return pushListItems(token, items, dates);
+    const { error } = await sb.from("shares").insert({ token, kind: "list", items, dates, expires_at: new Date(Date.now() + LIST_HOURS * 3600e3).toISOString() }); if (error) throw error;
+  } };
+}
+// the sharer's app keeps the shared list current whenever her list shows
+export async function pushListItems(token, items, dates) {
+  const { error } = await sb.from("shares").update({ items, dates }).eq("token", token); if (error) throw error;
+}
+export async function stopListShare(token) {
+  const { error } = await sb.from("shares").update({ stopped_at: new Date().toISOString() }).eq("token", token); if (error) throw error;
+}
+export async function listMembers(token) {
+  const { data, error } = await sb.from("share_members").select("name,joined_at").eq("token", token).is("removed_at", null).order("joined_at"); if (error) throw error;
+  return data || [];
+}
+// everything that crosses accounts goes through the share function
+export async function shareCall(action, body = {}) {
+  if (isDemo) return action === "lists" ? [] : null;
+  const { data, error } = await sb.functions.invoke("share", { body: { action, ...body } });
+  const msg = data?.error || (error && (await error.context?.json?.().catch(() => null))?.error);
+  if (msg || error) { const e = new Error(msg || "Couldn’t reach Kitchen. Try again."); e.code = msg; throw e; }
+  return data;
+}

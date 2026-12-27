@@ -1,4 +1,5 @@
 import * as data from "../data.js";
+import { myName } from "../account.js";
 import { icon } from "../icons.js";
 import { esc, $, toast, amount, sourceName, isWebLink, notionNote, niceTitle, duration, sentence } from "../ui.js";
 
@@ -36,15 +37,17 @@ export async function shareView(id, app) {
   if (page.noPhoto) toast(NO_PHOTO);
   send.disabled = printBtn.disabled = false;
   const file = pageFile(r, page);
+  const link = await data.recipeShare(r.id).catch(() => null), name = await myName();
 
-  // Share sheet where there is one (phones, iPad, most desktops); otherwise save the image.
+  // Share sheet where there is one (phones, iPad, most desktops); otherwise save the image and copy the link.
   send.onclick = async () => {
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: r.title }); }
+      try { await navigator.share({ files: [file], title: r.title, ...shareText(r, link, name) }); link?.save().catch(console.error); }
       catch (e) { if (e.name !== "AbortError") toast("Couldn’t share. Try again."); }
     } else {
       const a = document.createElement("a"); a.href = url; a.download = file.name; a.click();
-      toast("Saved the image.");
+      if (link) { await navigator.clipboard?.writeText(data.shareUrl(link.token)).catch(() => {}); link.save().catch(console.error); toast("Saved the image. Link copied."); }
+      else toast("Saved the image.");
     }
   };
   // Print (or Save as PDF): one long page, the printer dialog can split it.
@@ -59,6 +62,8 @@ export async function shareView(id, app) {
 }
 
 const NO_PHOTO = "Shared without the photo. That site doesn’t allow it.";
+// the message that goes with the page: the link opens it in Kitchen
+const shareText = (r, link, name) => (link ? { text: `${name} shared ${niceTitle(r.title)} with you. Open it in Kitchen: ${data.shareUrl(link.token)}` } : {});
 // The page as a file named after the recipe.
 const pageFile = (r, page) => new File([page.blob], `${niceTitle(r.title).replace(/[\\/:*?"<>|]/g, "").trim() || "Recipe"}.png`, { type: "image/png" });
 
@@ -67,10 +72,12 @@ const pageFile = (r, page) => new File([page.blob], `${niceTitle(r.title).replac
 // Where there's no share sheet for files (most computers), Share opens the preview page with Print.
 export function directShare(r, button) {
   if (!navigator.canShare) { button.onclick = () => { location.hash = `#/recipe/${encodeURIComponent(r.id)}/share`; }; return; }
-  let file = null, noPhoto = false;
+  let file = null, noPhoto = false, link = null, name = "";
   const ready = new Promise(res => setTimeout(res, 400)).then(() => makePage(r)).then(p => { noPhoto = p.noPhoto; file = pageFile(r, p); });
   ready.catch(e => console.error(e));
-  const open = f => { if (noPhoto) toast(NO_PHOTO); return navigator.share({ files: [f], title: r.title })
+  data.recipeShare(r.id).then(l => { link = l; }).catch(e => console.error(e));
+  myName().then(n => { name = n; });
+  const open = f => { if (noPhoto) toast(NO_PHOTO); return navigator.share({ files: [f], title: r.title, ...shareText(r, link, name) }).then(() => link?.save().catch(console.error))
     .catch(e => { if (e.name === "NotAllowedError") toast("Ready. Tap Share again."); else if (e.name !== "AbortError") toast("Couldn’t share. Try again."); }); };
   button.onclick = async () => {
     if (file) { if (navigator.canShare({ files: [file] })) open(file); else location.hash = `#/recipe/${encodeURIComponent(r.id)}/share`; return; }
