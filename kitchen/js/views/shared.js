@@ -4,13 +4,33 @@
 //             A list asks once: "Add Mom's list" → it's a tab on your Shopping List for the rest of its 24 hours.
 // No account: join first (shows what's waiting), then straight to what was shared, then the tutorial.
 import * as data from "../data.js";
-import { icon } from "../icons.js";
+import { icon, whiskIcon } from "../icons.js";
 import { esc, $, toast, cheers, untilText, minutes, amount, photoStyle, sourceName, isWebLink, niceTitle, sentence } from "../ui.js";
 import { accountButton, wireAccount } from "../account.js";
 import { codeView } from "./login.js";
 
+// Opening a link can take a few seconds: the whisk stirs meanwhile (only if it's slow; once shown, it stays 2 seconds).
 export async function sharedView(token, app) {
+  document.getElementById("tabbar").hidden = true;   // until we know you're signed in
+  let shownAt = 0, el = null;
+  const t = setTimeout(() => {
+    el = document.createElement("div"); el.className = "busy";
+    el.innerHTML = `<div class="busy-panel">${whiskIcon()}<span class="t-label">Getting it ready…</span></div>`;
+    document.body.appendChild(el); shownAt = Date.now();
+  }, 300);
+  try { await open(token, app); }
+  finally {
+    clearTimeout(t);
+    if (shownAt) await new Promise(res => setTimeout(res, Math.max(0, 2000 - (Date.now() - shownAt))));
+    el?.remove();
+    afterWhisk?.(); afterWhisk = null;
+  }
+}
+let afterWhisk = null;   // a cheers waits until the whisk is gone
+async function open(token, app) {
   const signedIn = await data.hasSession();
+  // signed in: ask for the recipe at the same time as the quick look, so it opens sooner (a list link just says no)
+  const full = signedIn ? data.shareCall("recipe", { token }) : null; full?.catch(() => {});
   const peek = (await data.shareCall("peek", { token }).catch(() => null)) || { state: "gone" };
   const bar = document.getElementById("tabbar");
   bar.hidden = !signedIn;   // signed in: the usual tabs, on Recipes (or Shopping List for a list)
@@ -19,7 +39,7 @@ export async function sharedView(token, app) {
   await data.seedIfNew();   // a brand-new account gets its starter recipes first
   if (peek.state !== "ok") return gone(peek, app);
   if (peek.kind === "list") return listInvite(token, peek, app);
-  return recipe(token, app);
+  return recipe(token, app, full);
 }
 
 // ---------- no account: join first ----------
@@ -97,15 +117,15 @@ async function listInvite(token, peek, app) {
 }
 
 // ---------- a recipe: look, then add ----------
-async function recipe(token, app) {
+async function recipe(token, app, full) {
   let res;
-  try { res = await data.shareCall("recipe", { token }); }
+  try { res = await (full || data.shareCall("recipe", { token })); }
   catch (e) { return gone({ kind: "recipe", from: "" }, app); }
   const { recipe: r, from } = res; let mine = res.mine;
   // just joined from this link: it goes straight into your recipes, then the tour
   if (!mine && sessionStorage.getItem("kitchen-just-joined") === token) {
     sessionStorage.removeItem("kitchen-just-joined");
-    try { const a = await data.shareCall("add", { token }); location.hash = `#/recipe/${encodeURIComponent(a.id)}`; cheers(`${niceTitle(r.title)} is in your recipes`); return; }
+    try { const a = await data.shareCall("add", { token }); location.hash = `#/recipe/${encodeURIComponent(a.id)}`; afterWhisk = () => cheers(`${niceTitle(r.title)} is in your recipes`); return; }
     catch (e) { console.error(e); }
   }
   const link = isWebLink(r.source_url) ? r.source_url : null;
