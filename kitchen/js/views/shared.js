@@ -36,9 +36,9 @@ function joinFirst(token, peek, app) {
       <label class="input-line" data-name><input class="t-item" name="name" placeholder="Your name" autocomplete="given-name" required></label>
       <label class="input-line"><input class="t-item" type="email" name="email" placeholder="Email" autocomplete="email" inputmode="email" required></label>
       <p class="error t-label" aria-live="assertive"></p>
-      <button class="btn-primary t-label" type="submit">Join Kitchen</button>
+      <button class="btn-primary t-label" type="submit">Sign up</button>
+      <button class="btn-text grey t-label" type="button" data-mode>Already have an account? Sign in</button>
       <p class="t-instr grey">We’ll email you a 6-digit code. No password to remember.</p>
-      <button class="btn-text t-label" type="button" data-mode>I already have an account</button>
     </form>`;
   const form = $(".login", app), err = $(".error", app), btn = $('button[type="submit"]', form);
   const after = () => { sessionStorage.setItem("kitchen-just-joined", token); location.hash = `#/s/${token}`; render(); };
@@ -46,7 +46,7 @@ function joinFirst(token, peek, app) {
   const back = () => { location.hash = `#/s/${token}`; render(); };
   let signIn = false;
   const mode = $("[data-mode]", app), nameRow = $("[data-name]", app);
-  mode.onclick = () => { signIn = !signIn; nameRow.hidden = signIn; btn.textContent = signIn ? "Send code" : "Join Kitchen"; mode.textContent = signIn ? "I’m new to Kitchen" : "I already have an account"; err.textContent = ""; (signIn ? form.email : form.name).focus(); };
+  mode.onclick = () => { signIn = !signIn; nameRow.hidden = signIn; btn.textContent = signIn ? "Sign in" : "Sign up"; mode.textContent = signIn ? "New to Kitchen? Sign up" : "Already have an account? Sign in"; err.textContent = ""; (signIn ? form.email : form.name).focus(); };
   form.addEventListener("submit", async e => {
     e.preventDefault(); err.textContent = ""; btn.disabled = true;
     const email = form.email.value.trim();
