@@ -276,6 +276,8 @@ export async function editView(id, app, draft = null) {
     if (!(t.ingredients.length && t.steps.length) || text.split("\n").length < 4) return;
     e.preventDefault();
     if (!F.title.value.trim() && t.title) { F.title.value = t.title; grow(F.title); }
+    if (!F.servings.value.trim() && t.servings) F.servings.value = t.servings;
+    if (!F.total_minutes.value.trim() && t.time) F.total_minutes.value = t.time;
     F.ingredients.value = t.ingredients.map(parseIngredient).filter(Boolean).map(g => [amount(g.amount, g.unit), capFirst(g.name) + (g.prep ? `, ${g.prep}` : "")].filter(Boolean).join(" ")).join("\n");
     F.steps.value = t.steps.join("\n");
     $$("textarea.grow", form).forEach(grow);
