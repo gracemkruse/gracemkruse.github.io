@@ -3,7 +3,7 @@
 //   • Demo (sample recipes in localStorage) otherwise
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
 import { pantryFor } from "./ingredients.js";
-import { parseIngredient, UNITS } from "./parse.js";
+import { parseIngredient, UNITS, toIngredients, splitSteps } from "./parse.js";
 
 export const isDemo = !(SUPABASE_URL && SUPABASE_ANON_KEY);
 let sb = null;
@@ -513,9 +513,9 @@ export async function fillRecipe(id, draft, { replaceSteps = false } = {}) {
 }
 
 function toDraft(data, url) {
-  const ingredients = (data.ingredients || []).map(parseIngredient).filter(Boolean);
+  const ingredients = toIngredients(data.ingredients || []);   // headings in the list become sections (B-250)
   return { title: data.title || "", servings: data.servings || "", total_minutes: data.total_minutes || "", image_url: data.image_url || "",
-    tags: [], ingredients: ingredients.length ? ingredients : [{}, {}, {}], steps: data.steps || [], notes: data.notes || "",
+    tags: [], ingredients: ingredients.length ? ingredients : [{}, {}, {}], steps: splitSteps(data.steps || []), notes: data.notes || "",
     source_url: data.source_url || url || "", source_notes: data.source_notes || "" };
 }
 
