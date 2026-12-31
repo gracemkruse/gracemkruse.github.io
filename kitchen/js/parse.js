@@ -86,29 +86,43 @@ export function parseIngredient(line) {
   return { amount, unit, name: name[0].toUpperCase() + name.slice(1), prep: prep || null };
 }
 
-// A whole recipe pasted as text (B-38) → { title, ingredients: [lines], steps: [lines] }.
+// A whole recipe pasted as text (B-38) → { title, ingredients: [lines], steps: [lines], servings, time }.
 // Uses headings when there are any ("Ingredients", "Method", "Directions"…); otherwise lines that start with an
 // amount are ingredients and the rest is the method. A short first line that isn't an ingredient is the title.
 export function parseRecipeText(text) {
   const lines = String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   const head = l => l.replace(/[:#*_]/g, "").trim().toLowerCase();
   const ING = /^(ingredients?|you(’|')ll need|what you(’|')ll need|shopping list)$/;
-  const METHOD = /^(method|directions|instructions|steps|preparation|how to make( it)?)$/;
+  const METHOD = /^(method|directions|instructions|steps|preparation|procedure|how to make( it)?|let(’|')s (cook|get cooking|make it)|get cooking)$/;
+  // grocery-aisle headings some sites put inside the ingredient list ("Produce", "Pantry", "Dairy"): not ingredients
+  const AISLE = /^(produce|pantry|dairy|dairy (and|&) eggs|meat|meat (and|&) (fish|seafood)|fish|seafood|spices|spice rack|fridge|refrigerator|freezer|frozen|bakery|bread|booze|bar|liquor|special equipment|equipment)$/;
   const isIng = l => /^[-•*▢□]?\s*(\d|[½⅓⅔¼¾⅛]|a |an |pinch|handful|salt|pepper)/i.test(l) && l.length < 90;
-  let mode = null, headings = false, title = "";
+  // a line that starts the method even without a "Method" heading:
+  // a numbered step ("1. Do some prep:"), a step heading in capitals ending in ":" ("DO SOME PREP:"), or a long sentence
+  const isStep = l => /^(step\s*)?\d+[.)]\s+[^\d\s]/i.test(l) || (/:$/.test(l) && l === l.toUpperCase() && /[A-Z]{2}/.test(l) && /\s/.test(l)) || (!isIng(l) && l.length > 90);
+  let mode = null, headings = false, title = "", servings = null, time = "";
   const ingredients = [], steps = [];
-  for (const l of lines) {
-    const h = head(l);
+  for (let k = 0; k < lines.length; k++) {
+    const l = lines[k], h = head(l);
     if (ING.test(h)) { mode = "ing"; headings = true; continue; }
     if (METHOD.test(h)) { mode = "method"; headings = true; continue; }
+    if (mode !== "method" && AISLE.test(h)) continue;
+    // "Serves: 2", "Active + Total Time: 20 Mins" above the method: details, not steps
+    if (mode !== "method") {
+      const sv = l.match(/^(serves|servings|yield|makes)\s*:?\s*(\d+)/i); if (sv) { servings = Number(sv[2]); continue; }
+      const tm = l.match(/^[\w +&]*time\s*:\s*(.+)$/i); if (tm) { if (/total|^time/i.test(l) || !time) time = tm[1]; continue; }
+    }
+    // a step number on its own line ("1") before a step
+    if (/^\d+[.)]?$/.test(l) && lines[k + 1] && (isStep(lines[k + 1]) || (!isIng(lines[k + 1]) && lines[k + 1].length > 40))) { mode = "method"; continue; }
     if (!mode) {
       if (!title && !isIng(l) && l.length < 80) { title = l; continue; }
       mode = isIng(l) ? "ing" : "method";
     }
+    if (mode === "ing" && isStep(l)) mode = "method";
     // no headings: once a long line that isn't an ingredient shows up, the method has started
     if (mode === "ing" && !headings && !isIng(l) && l.length > 60) mode = "method";
     if (mode === "ing") ingredients.push(l);
     else steps.push(l.replace(/^(step\s*)?\d+[.)]\s*/i, ""));
   }
-  return { title, ingredients, steps };
+  return { title, ingredients, steps, servings, time };
 }

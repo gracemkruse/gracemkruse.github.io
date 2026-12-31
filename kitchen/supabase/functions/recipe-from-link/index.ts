@@ -52,7 +52,11 @@ export function extract(html, href) {
     const items = [...body.matchAll(/<(li|p)[^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => decode(m[2]))
       .filter((t) => t.length < 120 && /^(\d|[½⅓⅔¼¾⅛]|one |two |a |an )/i.test(t));
     const ings = items.length >= 3 ? [...new Set(items)].slice(0, 40) : [];
-    return { error: ings.length ? "This site doesn’t label its recipe, so ingredients were guessed from the page — check them, and add the method." : "No recipe found on that page — the title and photo are filled in so you can add the rest.",
+    // members-only pages (like a cooking club) show a preview to apps that aren't signed in
+    const locked = /\b(sign in|log in|members?[- ]only|subscribers?|try the club|join the club|this is part of)\b/i.test(decode(body));
+    return { error: ings.length ? "This site doesn’t label its recipe, so ingredients were guessed from the page — check them, and add the method."
+        : locked ? "Kitchen can’t see this recipe. It may be for members only. Copy it from the page and paste it into Ingredients."
+        : "No recipe found on that page — the title and photo are filled in so you can add the rest.",
       title: decode(og("title") || html.match(/<title>([^<]+)/i)?.[1] || "").replace(/\s+[-–|]\s+[^-–|]+$/, ""), image_url: og("image") || null, source_url: href, ingredients: ings, steps: [] };
   }
   return {
