@@ -99,30 +99,75 @@ export function parseRecipeText(text) {
   const isIng = l => /^[-•*▢□]?\s*(\d|[½⅓⅔¼¾⅛]|a |an |pinch|handful|salt|pepper)/i.test(l) && l.length < 90;
   // a line that starts the method even without a "Method" heading:
   // a numbered step ("1. Do some prep:"), a step heading in capitals ending in ":" ("DO SOME PREP:"), or a long sentence
-  const isStep = l => /^(step\s*)?\d+[.)]\s+[^\d\s]/i.test(l) || (/:$/.test(l) && l === l.toUpperCase() && /[A-Z]{2}/.test(l) && /\s/.test(l)) || (!isIng(l) && l.length > 90);
+  // (a capital heading followed by ingredients is an ingredient section instead: "FOR THE SAUCE:")
+  const isStep = (l, next) => /^(step\s*)?\d+[.)]\s+[^\d\s]/i.test(l) || (/:$/.test(l) && l === l.toUpperCase() && /[A-Z]{2}/.test(l) && /\s/.test(l) && !(next && isIng(next))) || (!isIng(l) && l.length > 90);
   let mode = null, headings = false, title = "", servings = null, time = "";
   const ingredients = [], steps = [];
   for (let k = 0; k < lines.length; k++) {
     const l = lines[k], h = head(l);
     if (ING.test(h)) { mode = "ing"; headings = true; continue; }
     if (METHOD.test(h)) { mode = "method"; headings = true; continue; }
-    if (mode !== "method" && AISLE.test(h)) continue;
+    if (mode !== "method" && AISLE.test(h)) { if (mode === "ing" || headings) ingredients.push(l); continue; }
     // "Serves: 2", "Active + Total Time: 20 Mins" above the method: details, not steps
     if (mode !== "method") {
       const sv = l.match(/^(serves|servings|yield|makes)\s*:?\s*(\d+)/i); if (sv) { servings = Number(sv[2]); continue; }
       const tm = l.match(/^[\w +&]*time\s*:\s*(.+)$/i); if (tm) { if (/total|^time/i.test(l) || !time) time = tm[1]; continue; }
     }
     // a step number on its own line ("1") before a step
-    if (/^\d+[.)]?$/.test(l) && lines[k + 1] && (isStep(lines[k + 1]) || (!isIng(lines[k + 1]) && lines[k + 1].length > 40))) { mode = "method"; continue; }
+    if (/^\d+[.)]?$/.test(l) && lines[k + 1] && (isStep(lines[k + 1], lines[k + 2]) || (!isIng(lines[k + 1]) && lines[k + 1].length > 40))) { mode = "method"; continue; }
     if (!mode) {
       if (!title && !isIng(l) && l.length < 80) { title = l; continue; }
       mode = isIng(l) ? "ing" : "method";
     }
-    if (mode === "ing" && isStep(l)) mode = "method";
+    if (mode === "ing" && isStep(l, lines[k + 1])) mode = "method";
     // no headings: once a long line that isn't an ingredient shows up, the method has started
     if (mode === "ing" && !headings && !isIng(l) && l.length > 60) mode = "method";
     if (mode === "ing") ingredients.push(l);
     else steps.push(l.replace(/^(step\s*)?\d+[.)]\s*/i, ""));
   }
   return { title, ingredients, steps, servings, time };
+}
+
+// ---- ingredient sections (B-250) ----
+// A heading inside an ingredient list: "For the sauce:", "Make the dressing", "PRODUCE", "Pantry". → "For the sauce", "Produce"
+const AISLES = /^(produce|pantry|dairy|dairy (and|&) eggs|meat|meat (and|&) (fish|seafood)|fish|seafood|spices|spice rack|fridge|refrigerator|freezer|frozen|bakery|bread|booze|bar|liquor|special equipment|equipment)$/i;
+export function ingredientHeading(line) {
+  const l = String(line || "").trim().replace(/^[-•*▢□]\s*/, "");
+  if (!l || l.length > 45 || /^[\d¼½¾⅓⅔⅛]/.test(l)) return null;
+  const bare = l.replace(/[:*_#]+$/, "").replace(/^[*_#\s]+/, "").trim();
+  const words = bare.split(/\s+/).length;
+  const tidy = () => (bare === bare.toUpperCase() ? bare[0] + bare.slice(1).toLowerCase() : bare[0].toUpperCase() + bare.slice(1));
+  if (/:$/.test(l)) return tidy();                                                   // "For the sauce:"
+  if (AISLES.test(bare)) return tidy();                                              // "Produce"
+  if (/^for (the |a |an |serving|garnish)/i.test(bare) && words <= 6) return tidy();  // "For the sauce"
+  if (/^(make|prepare|assemble) (the|a) /i.test(bare) && words <= 5) return tidy(); // "Make the dressing"
+  // a part of the dish on its own line ("Sauce", "TO SERVE"), not an ingredient that happens to be in capitals ("SALT")
+  if (/^(the )?(sauce|dressing|marinade|toppings?|garnish(es)?|filling|crust|dough|glaze|frosting|icing|batter|assembly|base|salad|to serve|to finish|for serving)$/i.test(bare)) return tidy();
+  return null;
+}
+// Ingredient lines → parsed ingredients, each carrying the section heading above it.
+export function toIngredients(lines) {
+  let section = null; const out = [];
+  for (const line of lines || []) {
+    const h = ingredientHeading(line); if (h) { section = h; continue; }
+    const g = parseIngredient(line); if (g) out.push({ ...g, section });
+  }
+  return out;
+}
+
+// ---- one step per sentence (B-251) ----
+// "Smash the garlic. Drain the chickpeas." → 2 steps. Keeps "1.5 cups", "350°F.", "tsp.", "e.g." and headings ("DO SOME PREP:") whole.
+const ABBR = /(^|[\s(])(approx|appx|tsp|tbsp|tbs|oz|lb|lbs|pt|qt|fl|pkg|min|mins|hr|hrs|sec|no|vs|etc|e\.g|i\.e|st|dr|mr|mrs|ms|mt|ft|in|[A-Z])\.$/i;
+export function splitSteps(steps) {
+  return (steps || []).flatMap(step => {
+    const t = String(step || "").trim(); if (!t || /:$/.test(t)) return t ? [t] : [];
+    const parts = []; let start = 0; const re = /[.!?]["”’)]*\s+(?=["“(]?[A-Z])/g; let m;
+    while ((m = re.exec(t))) {
+      const before = t.slice(start, m.index + 1);
+      if (ABBR.test(before)) continue;
+      parts.push(t.slice(start, m.index + m[0].length).trim()); start = m.index + m[0].length;
+    }
+    parts.push(t.slice(start).trim());
+    return parts.filter(Boolean);
+  });
 }

@@ -3,7 +3,7 @@ import { icon, whiskIcon } from "../icons.js";
 import { esc, $, $$, toast, photoStyle, niceTitle, isWebLink, amount, sheet } from "../ui.js";
 // In the form, only the first letter is raised so saving never changes how a name is stored.
 const capFirst = s => (s = String(s ?? "").trim()) && s[0].toUpperCase() + s.slice(1);
-import { parseIngredient, parseRecipeText } from "../parse.js";
+import { parseIngredient, parseRecipeText, toIngredients, splitSteps } from "../parse.js";
 
 // Add and edit a recipe. Only the name is required.
 // One page: the name, a photo (of the dish, or of a recipe to read in), a link (read right away when adding),
@@ -278,8 +278,8 @@ export async function editView(id, app, draft = null) {
     if (!F.title.value.trim() && t.title) { F.title.value = t.title; grow(F.title); }
     if (!F.servings.value.trim() && t.servings) F.servings.value = t.servings;
     if (!F.total_minutes.value.trim() && t.time) F.total_minutes.value = t.time;
-    F.ingredients.value = t.ingredients.map(parseIngredient).filter(Boolean).map(g => [amount(g.amount, g.unit), capFirst(g.name) + (g.prep ? `, ${g.prep}` : "")].filter(Boolean).join(" ")).join("\n");
-    F.steps.value = t.steps.join("\n");
+    F.ingredients.value = toIngredients(t.ingredients).map((g, i, all) => (g.section && g.section !== all[i - 1]?.section ? `${g.section}:\n` : "") + lineText(g)).join("\n");
+    F.steps.value = splitSteps(t.steps).join("\n");
     $$("textarea.grow", form).forEach(grow);
     keep(); toast("Split into ingredients and method. Check it over, then save.");
   });
