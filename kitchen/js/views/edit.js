@@ -3,7 +3,7 @@ import { icon, whiskIcon } from "../icons.js";
 import { esc, $, $$, toast, photoStyle, niceTitle, isWebLink, amount, sheet } from "../ui.js";
 // In the form, only the first letter is raised so saving never changes how a name is stored.
 const capFirst = s => (s = String(s ?? "").trim()) && s[0].toUpperCase() + s.slice(1);
-import { parseIngredient, parseRecipeText, toIngredients, splitSteps } from "../parse.js";
+import { parseIngredient, parseRecipeText, toIngredients, splitSteps, ingredientHeading } from "../parse.js";
 
 // Add and edit a recipe. Only the name is required.
 // One page: the name, a photo (of the dish, or of a recipe to read in), a link (read right away when adding),
@@ -273,7 +273,7 @@ export async function editView(id, app, draft = null) {
   for (const area of [F.ingredients, F.steps]) area.addEventListener("paste", e => {
     const text = e.clipboardData?.getData("text") || "";
     const t = parseRecipeText(text);
-    if (!(t.ingredients.length && t.steps.length) || text.split("\n").length < 4) return;
+    if (!(t.ingredients.length && t.steps.length) || text.split("\n").length < 4) return pasteInto(area, text, e);
     e.preventDefault();
     if (!F.title.value.trim() && t.title) { F.title.value = t.title; grow(F.title); }
     if (!F.servings.value.trim() && t.servings) F.servings.value = t.servings;
@@ -283,6 +283,19 @@ export async function editView(id, app, draft = null) {
     $$("textarea.grow", form).forEach(grow);
     keep(); toast("Split into ingredients and method. Check it over, then save.");
   });
+  // just ingredients, or just the method, pasted into its own box (B-250, B-251):
+  // ingredients: aisle and part headings ("Dairy", "For the sauce") become sections; method: one step per sentence, no "1." numbers
+  function pasteInto(area, text, e) {
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2 && !(area === F.steps && splitSteps(lines).length > 1)) return;
+    const out = area === F.ingredients
+      ? lines.map(l => { const h = ingredientHeading(l); return h ? `${h}:` : l.replace(/^[-•*▢□]\s*/, ""); })
+      : splitSteps(lines.map(l => l.replace(/^(step\s*)?\d+[.)]\s*/i, "")).filter(l => !/^\d+[.)]?$/.test(l)));
+    const joined = out.join("\n"); if (joined === text.trim()) return;
+    e.preventDefault();
+    area.setRangeText(joined, area.selectionStart, area.selectionEnd, "end");
+    grow(area); keep();
+  }
   // the boxes grow with what's typed
   $$("textarea.grow", form).forEach(t => { grow(t); t.addEventListener("input", () => grow(t)); });
 
@@ -291,7 +304,8 @@ export async function editView(id, app, draft = null) {
     id, title: F.title.value, servings: F.servings.value, total_minutes: toMinutes(F.total_minutes.value), image_url: photo, tags: [...selected],
     ingredients: (() => { let section = null;
       return F.ingredients.value.split("\n").map(l => {
-        if (isHeading(l)) { section = l.trim().replace(/:\s*$/, ""); return null; }
+        const h = isHeading(l) ? l.trim().replace(/:\s*$/, "") : ingredientHeading(l);   // "Dairy" counts too, with or without ":"
+        if (h) { section = h; return null; }
         const same = unchanged.get(l.trim()); if (same) return { ...same, section };
         const g = parseIngredient(l); return g && { ...g, section, item: linked.get(String(g.name).trim().toLowerCase()) }; }).filter(Boolean); })(),
     steps: F.steps.value.split("\n"), notes: F.notes.value, source_url: F.source_url.value.trim(), source_notes: F.source_notes ? F.source_notes.value : (r.source_notes || ""),
