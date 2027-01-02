@@ -78,8 +78,10 @@ async function tellGrace(admin: any, who: { name: string; email: string; how: st
     const { data: conf } = await admin.from("private_settings").select("name,value").in("name", ["SHEET_WEBHOOK_URL", "SHEET_WEBHOOK_TOKEN"]);
     const pick = (k: string) => Deno.env.get(k) || conf?.find((c: any) => c.name === k)?.value;
     const url = pick("SHEET_WEBHOOK_URL"), token = pick("SHEET_WEBHOOK_TOKEN"); if (!url || !token) return;
-    await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, redirect: "follow",
+    const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, redirect: "follow",
       body: JSON.stringify({ token, joined: { ...who, date: new Date().toISOString().slice(0, 10) } }) });
+    const out = await r.text();   // the updated script answers {"ok":true,"emailed":true}
+    if (!/"emailed":true/.test(out)) console.error("tell grace: no email", r.status, out.slice(0, 300));
   } catch (e) { console.error("tell grace", e); }
 }
 

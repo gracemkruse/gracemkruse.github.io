@@ -11,7 +11,7 @@ function doPost(e) {
     const j = body.joined;
     MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `${j.name} joined Kitchen`,
       `${j.name} (${j.email}) joined Kitchen on ${j.date} through ${j.how}.`);
-    return out({ ok: true });
+    return out({ ok: true, emailed: true });
   }
   const sheet = SpreadsheetApp.getActive().getSheetByName("Feedback");
   for (const r of body.rows || [])
