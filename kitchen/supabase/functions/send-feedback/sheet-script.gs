@@ -18,4 +18,6 @@ function doPost(e) {
     sheet.appendRow([r.created_at, r.name, r.type, r.page, r.device, r.message, "New", ""]);
   return out({ ok: true });
 }
+// Run this once from the editor (pick allowEmail in the menu, then Run) so Google asks to let the script send email.
+function allowEmail() { MailApp.sendEmail(Session.getEffectiveUser().getEmail(), "Kitchen can email you", "Join emails are set up."); }
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
