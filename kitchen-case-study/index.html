@@ -139,8 +139,6 @@
       border-left: 1px solid var(--blue);
     }
 
-    /* Design Style: color + text on top, the four tiles full width below */
-    .content-section.wrap { flex-wrap: wrap; }
     .sg-wide { width: 100%; }
 
     .section-text h2 {
@@ -361,17 +359,6 @@
       background: var(--k-basil);
     }
 
-    .steps { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; }
-    .steps div { text-align: center; font: 400 8px/1 var(--k-mono); color: var(--k-grey); }
-    .steps div i { display: block; background: var(--k-olive); margin: 0 auto 6px; }
-    .sg-note { font: 400 8px/1.6 var(--k-mono); color: var(--k-grey); margin-top: 14px; }
-
-    .grids { display: flex; gap: 16px; align-items: flex-end; margin-top: 16px; }
-    .grid-demo { display: flex; gap: 4px; padding: 0 0 0 10px; height: 100px; border: 1px solid var(--k-line); border-radius: 4px; background: #F1F0EB; overflow: hidden; }
-    .grid-demo i { flex: 1; background: #E6E9D3; }
-    .grid-demo.phone { width: 92px; }
-    .grid-demo.desk { flex: 1; }
-    .grid-cap { font: 400 8px/1 var(--k-mono); color: var(--k-grey); margin-top: 8px; }
 
     /* ---------- Closing ---------- */
     .closing {
@@ -408,6 +395,76 @@
       padding-bottom: 4px;
     }
 
+    /* Design Style as one column: description, color, type + components, icons, motion */
+    .content-section.stack { flex-direction: column; }
+    .content-section.stack .section-text { width: 100%; border-left: none; border-bottom: 1px solid var(--blue); padding: 40px 20px; }
+    .content-section.stack .section-text p { max-width: 600px; }
+    .sg-wide > .cell-row, .sg-wide > .cell + .cell, .sg-wide > .cell-row + .cell { border-top: 1px solid var(--blue); }
+    .sg-wide > .cell:first-child { border-top: none; }
+
+    /* Icons: the app's own 1px line set */
+    .icon-set { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; margin: 14px 0 22px; }
+    .icon-set:last-child { margin-bottom: 0; }
+    .icon-set figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .icon-set .icon { width: 32px; height: 32px; }
+    .icon-set figcaption { font: 400 9px/1.2 var(--k-mono); color: var(--k-grey); text-align: center; }
+    .icon, .big, .flute, .spark { fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+    .icon path, .big path, .big circle, .flute path, .flute circle, .spark path { vector-effect: non-scaling-stroke; }
+    .icon-set figure, .motion { color: var(--k-ink); }
+
+    /* Motion: a still picture; it plays while you hover (or tap on a phone) */
+    .motions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .motion { margin: 0; cursor: pointer; outline: none; }
+    .motion .stage { position: relative; height: 150px; border: 1px solid var(--k-line); display: grid; place-items: center; overflow: hidden; transition: border-color .2s; }
+    .motion:hover .stage, .motion:focus-visible .stage, .motion.play .stage { border-color: var(--k-ink); }
+    .motion figcaption { margin-top: 12px; }
+    .motion figcaption b { display: block; font: 400 12px/18px var(--k-plex); color: var(--k-ink); }
+    .motion figcaption span { display: block; font: 400 9px/14px var(--k-mono); color: var(--k-grey); margin-top: 4px; }
+    .big { width: 64px; height: 64px; }
+    .big path[fill="currentColor"] { fill: currentColor; stroke: none; }
+    .sg-note { font: 400 9px/1.6 var(--k-mono); color: var(--k-grey); margin: 16px 0 0; }
+
+    .m-whisk .whisk { transform-box: view-box; transform-origin: 15.7px 1.6px; }
+    .m-whisk:is(:hover, :focus-visible, .play) .whisk { animation: k-whisk .9s ease-in-out infinite alternate; }
+    @keyframes k-whisk { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+
+    .m-steam:is(:hover, :focus-visible, .play) .steam path { animation: k-steam 1.8s ease-in-out infinite; opacity: 0; }
+    .m-steam:is(:hover, :focus-visible, .play) .steam path:nth-child(2) { animation-delay: .6s; }
+    .m-steam:is(:hover, :focus-visible, .play) .steam path:nth-child(3) { animation-delay: 1.2s; }
+    @keyframes k-steam { 0% { opacity: 0; transform: translateY(1.5px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-2px); } }
+
+    .m-confetti .stage { place-items: end center; }
+    .confetti-box { position: absolute; left: 0; right: 0; top: 14px; height: 100px; }
+    .piece { position: absolute; left: calc(50% - 9px); bottom: -18px; width: 18px; height: 18px; display: grid; place-items: center;
+      transform: translate(var(--x0), calc(var(--up) * .7)) rotate(var(--r)); }
+    .piece .icon { width: 18px; height: 18px; }
+    .piece.diced { width: 8px; height: 8px; left: calc(50% - 4px); bottom: -8px; border: 1px solid currentColor; }
+    .stocked { position: relative; font: 400 9px/1 var(--k-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--k-ink); margin-bottom: 18px; }
+    .m-confetti:is(:hover, :focus-visible, .play) .piece { animation: k-pop 2s var(--d) infinite both; }
+    @keyframes k-pop {
+      0% { opacity: 1; transform: translate(0, 0) rotate(0deg); animation-timing-function: cubic-bezier(.1,.8,.3,1); }
+      30% { opacity: 1; transform: translate(var(--x0), var(--up)) rotate(calc(var(--r) * .4)); animation-timing-function: cubic-bezier(.4,0,.7,.6); }
+      65% { opacity: 1; transform: translate(var(--x1), calc(var(--up) * .55)) rotate(calc(var(--r) * .75)); animation-timing-function: linear; }
+      100% { opacity: 0; transform: translate(var(--x0), 10px) rotate(var(--r)); } }
+
+    .cheers-box { position: relative; width: 160px; height: 110px; }
+    .flute { position: absolute; bottom: 8px; width: 28px; height: 66px; transform-origin: 50% 100%; }
+    .flute.l { left: 44px; transform: translateX(2px) rotate(4deg); }
+    .flute.r { right: 44px; transform: translateX(-2px) rotate(-4deg); }
+    .spark { position: absolute; left: 60px; top: 4px; width: 40px; height: 20px; stroke: var(--k-olive); stroke-width: 1.5; }
+    .flute path, .flute circle { stroke-width: 1.5; }
+    .m-cheers:is(:hover, :focus-visible, .play) .flute.l { animation: k-flute-l 2s ease infinite; }
+    .m-cheers:is(:hover, :focus-visible, .play) .flute.r { animation: k-flute-r 2s ease infinite; }
+    .m-cheers:is(:hover, :focus-visible, .play) .spark { animation: k-spark 2s ease infinite; }
+    @keyframes k-flute-l { 0% { transform: translateX(-60px) rotate(0); opacity: 0; } 15% { transform: translateX(0) rotate(0); opacity: 1; } 35%, 55% { transform: translateX(6px) rotate(9deg); } 80%, 100% { transform: translateX(2px) rotate(4deg); } }
+    @keyframes k-flute-r { 0% { transform: translateX(60px) rotate(0); opacity: 0; } 15% { transform: translateX(0) rotate(0); opacity: 1; } 35%, 55% { transform: translateX(-6px) rotate(-9deg); } 80%, 100% { transform: translateX(-2px) rotate(-4deg); } }
+    @keyframes k-spark { 0%, 34% { opacity: 0; transform: scale(.6); } 42% { opacity: 1; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.1); } }
+
+    @media (prefers-reduced-motion: reduce) { .motion * { animation: none !important; } }
+    @media (hover: none) { .hint { display: none; } }
+    @media (max-width: 1024px) { .icon-set { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 18px; } .motions { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 24px; } }
+    @media (max-width: 768px) { .content-section.stack .section-text { padding: 32px 20px; } }
+
     @media (max-width: 1024px) and (min-width: 769px) {
       .hero, .closing { width: 85%; }
       .hero { gap: 28px; padding: 56px 28px 64px; }
@@ -430,8 +487,6 @@
       .content-section { flex-direction: column-reverse; }
       .section-images, .section-text { width: 100%; }
       .section-text { padding: 32px 20px 8px; border-left: none; }
-      .content-section.wrap { flex-direction: column; }
-      .content-section.wrap .section-text { order: -1; }
       .section-text p { font-size: 13px; }
       .section-text h2 { font-size: 16px; }
       .screens, .screens.two { grid-template-columns: repeat(2, 1fr); gap: 16px; }
@@ -471,7 +526,7 @@
         </div>
       </div>
       <div class="title-right">
-        <p>I realized cooking was a lot of fun when I had the right tools. The first time I used a sharp knife, I was astounded by how fast and simple it was to cook. A few months ago I noticed I had stopped cooking at home because the process of finding my favorite recipes in a note-taking app and building a grocery list around them was taking way too long. I built Kitchen to make home cooking, meal planning and grocery shopping as easy and fun as a sharp knife made chopping. Give it a try <a href="/kitchen">here</a>.</p>
+        <p>I realized cooking was a lot of fun when I had the right tools. The first time I used a sharp knife, I was astounded by how fast and simple it was to make my favorite meal. A few months ago I noticed I had stopped cooking at home because the process of finding my favorite recipes in a note-taking app and building a grocery list around them was taking way too long. I built Kitchen to make home cooking, meal planning and grocery shopping as easy and fun as a sharp knife made chopping. Give it a try <a href="/kitchen/#/join/welcome">here</a>.</p>
       </div>
     </div>
   </div>
@@ -481,14 +536,18 @@
     <div class="device"><div class="notch"></div><div class="screen"><div class="status"><span>9:41</span><i></i></div><img class="zoom" src="img/gallery.jpg" alt="Kitchen's recipe gallery with photos of focaccia, pasta shells, pancakes and tortellini"></div></div>
     <div class="device"><div class="notch"></div><div class="screen"><div class="status"><span>9:41</span><i></i></div><img class="zoom" src="img/recipe.jpg" alt="Recipe page for Lemony Lentil and Floppy Noodle Soup"></div></div>
     <div class="device"><div class="notch"></div><div class="screen"><div class="status"><span>9:41</span><i></i></div><img class="zoom" src="img/week.jpg" alt="Meal plan for the week, with one meal ticked as made"></div></div>
-    <div class="device"><div class="notch"></div><div class="screen"><div class="status"><span>9:41</span><i></i></div><img class="zoom" src="img/shop.jpg" alt="Shopping list in shopping mode, grouped by aisle"></div></div>
+    <div class="device"><div class="notch"></div><div class="screen"><div class="status"><span>9:41</span><i></i></div><img class="zoom" src="img/hero-shop.jpg" alt="Shopping list in shopping mode, grouped by aisle"></div></div>
   </div>
 
   <div class="two-column-layout">
 
-    <!-- The Design Style -->
-    <section class="content-section wrap">
-      <div class="section-images">
+    <!-- The Design Style: one column, description on top -->
+    <section class="content-section stack">
+      <div class="section-text">
+        <h2>The Design Style</h2>
+        <p>I wanted Kitchen to feel elegant and friendly. It should feel  organized and clean (like a good kitchen is) but also have  unique design elements to keep some excitement without being distracting.</p>
+      </div>
+      <div class="sg-wide">
         <div class="cell">
           <p class="cell-label">Color</p>
           <div class="sg">
@@ -508,13 +567,6 @@ Accents</span></div>
             </div>
           </div>
         </div>
-
-      </div>
-      <div class="section-text">
-        <h2>The Design Style</h2>
-        <p>I wanted Kitchen to feel elegant and friendly. It has a strong grid layout to keep it organized but has unique design elements to keep some excitement without being distracting.</p>
-      </div>
-      <div class="sg-wide">
         <div class="cell-row">
           <div class="cell">
             <p class="cell-label">Type</p>
@@ -529,7 +581,7 @@ Accents</span></div>
 12 / 20</span></div>
               <div class="type-row"><span class="t-item">Item + Ingredients</span><span class="meta">IBM Plex Mono
 12 / 16</span></div>
-              <div class="type-row"><span class="t-label">Label</span><span class="meta">IBM Plex Mono
+              <div class="type-row"><span class="t-label">Label</span><span class="meta">IBM Plex Mono All Caps
 12 / 16</span></div>
             </div>
           </div>
@@ -555,34 +607,34 @@ Accents</span></div>
             </div>
           </div>
         </div>
-
-        <div class="cell-row">
-          <div class="cell">
-            <p class="cell-label">Spacing</p>
-            <div class="sg">
-              <p class="sg-sub">Everything snaps to 4</p>
-              <div class="steps">
-                <div><i style="width:4px;height:4px"></i>4</div>
-                <div><i style="width:8px;height:8px"></i>8</div>
-                <div><i style="width:12px;height:12px"></i>12</div>
-                <div><i style="width:16px;height:16px"></i>16</div>
-                <div><i style="width:24px;height:24px"></i>24</div>
-                <div><i style="width:32px;height:32px"></i>32</div>
-                <div><i style="width:48px;height:48px"></i>48</div>
-                <div><i style="width:64px;height:64px"></i>64</div>
-              </div>
-              <p class="sg-note">Rows: 44 list · 60 week · 72 tab bar</p>
-            </div>
+        <div class="cell wide">
+          <p class="cell-label">Icons</p>
+          <div class="sg">
+            <p class="sg-sub">Categories and tags</p>
+            <div class="icon-set"><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.44 3C14.61 6.33 15.44 10.5 10.44 18C5.44 10.5 6.27 6.33 10.44 3Z"/><path d="M10 6V17.66" stroke-dasharray="2 2"/><path d="M9.83 18.66C10.29 18.66 10.66 18.29 10.66 17.83C10.66 17.37 10.29 17 9.83 17C9.37 17 9 17.37 9 17.83C9 18.29 9.37 18.66 9.83 18.66Z" fill="currentColor" stroke="none"/></svg><figcaption>produce</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11.66C3 9.89 3.70 8.20 4.95 6.95C6.20 5.70 7.89 5 9.66 5C11.43 5 13.13 5.70 14.38 6.95C15.63 8.20 16.33 9.89 16.33 11.66H3Z"/><path d="M3 15H16.33" stroke-dasharray="2 2"/><path d="M9.83 9.66C10.29 9.66 10.66 9.29 10.66 8.83C10.66 8.37 10.29 7.99 9.83 7.99C9.37 7.99 9 8.37 9 8.83C9 9.29 9.37 9.66 9.83 9.66Z" fill="currentColor" stroke="none"/></svg><figcaption>protein</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3L15 10.5C15 11.82 14.47 13.09 13.53 14.03C12.59 14.97 11.32 15.5 10 15.5C8.67 15.5 7.40 14.97 6.46 14.03C5.52 13.09 5 11.82 5 10.5L10 3Z"/><path d="M7 13H13.66" stroke-dasharray="2 2"/></svg><figcaption>dairy</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.66 16.33C13.34 16.33 16.33 13.34 16.33 9.66C16.33 5.98 13.34 3 9.66 3C5.98 3 3 5.98 3 9.66C3 13.34 5.98 16.33 9.66 16.33Z"/><path d="M10.33 6V14.33M7 8.08L13.66 12.25M13.66 8.08L7 12.25"/></svg><figcaption>herbs</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11H16.33C16.33 12.76 15.63 14.46 14.38 15.71C13.13 16.96 11.43 17.66 9.66 17.66C7.89 17.66 6.20 16.96 4.95 15.71C3.70 14.46 3 12.76 3 11Z"/><path d="M10 8V3M6.66 8L5 4.66M13.33 8L15 4.66"/></svg><figcaption>soup</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 11H16.33C16.33 12.76 15.63 14.46 14.38 15.71C13.13 16.96 11.43 17.66 9.66 17.66C7.89 17.66 6.20 16.96 4.95 15.71C3.70 14.46 3 12.76 3 11Z"/><path d="M6 8.48C6.83 6.81 7.66 10.14 8.5 8.48C9.33 6.81 10.16 10.14 11 8.48C11.83 6.81 12.66 10.14 13.5 8.48" stroke-dasharray="2 2"/></svg><figcaption>pasta</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18V8"/><path d="M8 4.66a1.66 1.66 0 1 0 3.33 0a1.66 1.66 0 1 0 -3.33 0Z" fill="currentColor" stroke="none"/><path d="M7 8L10.33 10.5L13.66 8M7 11.33L10.33 13.83L13.66 11.33"/></svg><figcaption>baking</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10.83 3L5 11.33H10L9.16 18L15 9.66H10L10.83 3Z"/></svg><figcaption>quick</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M9.66 16.33C13.34 16.33 16.33 13.34 16.33 9.66C16.33 5.98 13.34 3 9.66 3C5.98 3 3 5.98 3 9.66C3 13.34 5.98 16.33 9.66 16.33Z"/><path d="M10 6V10.16L12.5 11.83"/><path d="M9.83 10.66C10.29 10.66 10.66 10.29 10.66 9.83C10.66 9.37 10.29 9 9.83 9C9.37 9 9 9.37 9 9.83C9 10.29 9.37 10.66 9.83 10.66Z" fill="currentColor" stroke="none"/></svg><figcaption>time</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.75 7a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0 -5.5 0Z"/><path d="M2.5 16C2.5 13.5 4.7 11.8 7.5 11.8C10.3 11.8 12.5 13.5 12.5 16"/><path d="M12.5 4.5C13.9 4.8 14.8 5.9 14.8 7.2C14.8 8.5 13.9 9.6 12.5 9.9"/><path d="M14.5 12.1C16.3 12.6 17.5 14 17.5 16"/></svg><figcaption>serves</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 9a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z"/><path d="M16.75 16.75L13 13"/></svg><figcaption>search</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5V16.5H16V10.5"/><path d="M10 3V12.5"/><path d="M6.5 6.5L10 3L13.5 6.5"/></svg><figcaption>share</figcaption></figure></div>
+            <p class="sg-sub">Ingredients</p>
+            <div class="icon-set"><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M13.26 6.73C12.19 5.66 10.59 5.66 9.53 6.73L3.12 16.33C2.80 16.87 3.12 17.19 3.66 16.87L13.26 10.47C14.33 9.40 14.33 7.80 13.26 6.73Z"/><path d="M13.79 6.20L16.46 3.53M14.33 7.80L17 7.26M12.19 5.66L12.73 3"/><path d="M7.71 10.47L9.85 12.17M5.58 13.67L6.75 14.63" stroke-dasharray="2 2"/></svg><figcaption>carrot</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.02 11.02a5.97 5.97 0 1 0 11.94 0a5.97 5.97 0 1 0 -11.94 0Z"/><path d="M13.24 4.70L10.68 6.41L8.12 4.70M10.68 6.41V3"/><path d="M13.07 12.90C13.54 12.90 13.92 12.51 13.92 12.04C13.92 11.57 13.54 11.19 13.07 11.19C12.60 11.19 12.21 11.57 12.21 12.04C12.21 12.51 12.60 12.90 13.07 12.90Z" fill="currentColor" stroke="none"/></svg><figcaption>tomato</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3C13.08 3 15.41 8.41 15.41 11.58C15.41 14.57 12.98 17 10 17C7.01 17 4.58 14.57 4.58 11.58C4.58 8.41 6.92 3 10 3Z"/><path d="M7.57 11.68a2.42 2.42 0 1 0 4.85 0a2.42 2.42 0 1 0 -4.85 0Z"/><path d="M9.22 11.68a0.77 0.77 0 1 0 1.55 0a0.77 0.77 0 1 0 -1.55 0Z" fill="currentColor" stroke="none"/></svg><figcaption>egg</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.66 9.99C16.66 13.68 13.68 16.66 10 16.66C6.31 16.66 3.33 13.68 3.33 9.99C3.33 6.31 6.31 3.33 10 3.33C13.68 3.33 16.66 6.31 16.66 9.99Z"/><path d="M14.16 9.99C14.16 12.30 12.30 14.16 10 14.16C7.69 14.16 5.83 12.30 5.83 9.99C5.83 7.69 7.69 5.83 10 5.83C12.30 5.83 14.16 7.69 14.16 9.99Z"/><path d="M10 5.83V14.16M6.41 7.91L13.58 12.08M13.58 7.91L6.41 12.08"/></svg><figcaption>lemon</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4C10 6.11 14.23 8.23 14.23 11.76C14.23 12.88 13.78 13.96 12.99 14.75C12.20 15.55 11.12 16 10 16C8.87 16 7.8 15.55 7.00 14.75C6.21 13.96 5.76 12.88 5.76 11.76C5.76 8.23 10 6.11 10 4Z"/><path d="M10 8.23V15.29" stroke-dasharray="2 2"/></svg><figcaption>garlic</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.02 11.02a5.97 5.97 0 1 0 11.94 0a5.97 5.97 0 1 0 -11.94 0Z"/><path d="M7.09 11.53a3.41 3.41 0 1 0 6.82 0a3.41 3.41 0 1 0 -6.82 0Z"/><path d="M10 11.87C10.47 11.87 10.85 11.49 10.85 11.02C10.85 10.55 10.47 10.17 10 10.17C9.52 10.17 9.14 10.55 9.14 11.02C9.14 11.49 9.52 11.87 10 11.87Z" fill="currentColor" stroke="none"/><path d="M10.17 5.56V3"/></svg><figcaption>onion</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10C3 6 6 3.5 10 3.5C14 3.5 17 6 17 10H3Z"/><path d="M7.5 10V15C7.5 15.8 8.2 16.5 9 16.5H11C11.8 16.5 12.5 15.8 12.5 15V10"/><path d="M11.16 6.8a0.83 0.83 0 1 0 1.66 0a0.83 0.83 0 1 0 -1.66 0Z" fill="currentColor" stroke="none"/></svg><figcaption>mushroom</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.65 10.27C3.44 10.27 2.34 8.62 2.89 6.96C3.44 5.31 5.10 4.75 6.20 5.31C6.76 3.10 8.96 2 10.07 2C11.72 2 13.38 3.10 13.93 5.31C15.03 4.75 17.24 5.31 17.24 7.51C17.24 9.17 16.13 10.27 14.48 10.27Z"/><path d="M7.86 10.27L8.41 18H11.72L12.27 10.27"/><path d="M10.07 10.27V16.89" stroke-dasharray="2 2"/></svg><figcaption>broccoli</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.88 7.11C3.82 7.11 3.82 10.2 4.34 13.28C4.85 16.16 6.91 17.4 8.45 16.88C9.28 16.57 10.72 16.57 11.54 16.88C13.08 17.4 15.14 16.16 15.65 13.28C16.17 10.2 16.17 7.11 14.11 7.11C12.57 7.11 11.54 7.62 10 7.62C8.45 7.62 7.42 7.11 5.88 7.11Z"/><path d="M10 7.62V5.05C10 3.92 10.92 3 12.05 3"/><path d="M10 10.2V15.34" stroke-dasharray="2 2"/></svg><figcaption>bell pepper</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.73 7.24C4.99 12.05 9.11 15.73 15.24 16C15.77 16 15.86 15.47 15.42 15.29C11.04 13.81 8.50 11.00 8.06 7.24Z"/><path d="M4.29 7.24H8.50"/><path d="M6.4 7.24V5.48C6.4 4.61 7.01 4 7.88 4"/></svg><figcaption>chile</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C12.75 2 13.86 5.31 13.86 9.72C13.86 13.03 12.20 15.79 10 15.79C7.79 15.79 6.13 13.03 6.13 9.72C6.13 5.31 7.24 2 10 2Z"/><path d="M6.13 9.72C3.93 11.93 3.93 15.79 5.58 18C7.24 17.44 8.89 16.67 10 15.79M13.86 9.72C16.06 11.93 16.06 15.79 14.41 18C12.75 17.44 11.10 16.67 10 15.79"/><path d="M8.34 4.75V13.03M11.65 4.75V13.03" stroke-dasharray="2 2"/></svg><figcaption>corn</figcaption></figure><figure><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.89 18C7.05 13.78 7.05 10.63 7.89 7.47H12.10C12.94 10.63 12.94 13.78 12.10 18Z"/><path d="M10 8.52V16.94" stroke-dasharray="2 2"/><path d="M6.31 5.36a1.57 1.57 0 1 0 3.15 0a1.57 1.57 0 1 0 -3.15 0Z"/><path d="M10.52 5.36a1.57 1.57 0 1 0 3.15 0a1.57 1.57 0 1 0 -3.15 0Z"/><path d="M8.42 3.57a1.57 1.57 0 1 0 3.15 0a1.57 1.57 0 1 0 -3.15 0Z"/></svg><figcaption>celery</figcaption></figure></div>
           </div>
-          <div class="cell">
-            <p class="cell-label">Grid</p>
-            <div class="sg">
-              <p class="sg-sub">One gallery grid</p>
-              <div class="grids">
-                <div><div class="grid-demo phone"><i></i><i></i></div><p class="grid-cap">Phone · 2 col</p></div>
-                <div style="flex:1"><div class="grid-demo desk"><i></i><i></i><i></i><i></i></div><p class="grid-cap">Desktop · 4 col</p></div>
-              </div>
+        </div>
+        <div class="cell wide">
+          <p class="cell-label">Motion</p>
+          <div class="sg">
+            <div class="motions">
+              <figure class="motion m-whisk" tabindex="0" aria-label="Stirring whisk: Recipe + Kitchen loading">
+                <div class="stage"><svg class="big" viewBox="0 0 20 20" aria-hidden="true"><g class="whisk"><path d="M15.05 1.20L16.40 2.05L14.20 5.58L12.84 4.73L15.05 1.20Z"/><path d="M12.57 4.56L14.47 5.75"/><path d="M12.89 4.95C8.39 5.81 5.28 11.70 8.26 13.57C11.25 15.43 15.18 10.05 13.98 5.63"/><path d="M13.16 5.12C9.98 6.90 6.77 12.63 8.26 13.57C9.76 14.50 13.50 9.10 13.71 5.46"/><path d="M13.44 5.29L8.26 13.57"/></g><path d="M3 11H16.33C16.33 12.76 15.63 14.46 14.38 15.71C13.13 16.96 11.43 17.66 9.66 17.66C7.89 17.66 6.20 16.96 4.95 15.71C3.70 14.46 3 12.76 3 11Z"/><path d="M5.5 8.6a0.7 0.7 0 1 0 1.4 0a0.7 0.7 0 1 0 -1.4 0Z" fill="currentColor" stroke="none"/></svg></div>
+                <figcaption><b>Recipe + Kitchen loading</b></figcaption>
+              </figure><figure class="motion m-steam" tabindex="0" aria-label="Rising steam: Opening a shared recipe">
+                <div class="stage"><svg class="big" viewBox="0 0 20 20" aria-hidden="true"><g class="steam"><path d="M7 6.5C6.2 5.6 7.8 4.7 7 3.8"/><path d="M10 6.5C9.2 5.4 10.8 4.3 10 3"/><path d="M13 6.5C12.2 5.6 13.8 4.7 13 3.8"/></g><path d="M3 13C3 10.2 6.1 8.5 10 8.5C13.9 8.5 17 10.2 17 13"/><path d="M2 13H18L16.6 16.5H3.4Z"/><path d="M7.2 10.6L7.6 11.6"/><path d="M10 10.2V11.3"/><path d="M12.8 10.6L12.4 11.6"/></svg></div>
+                <figcaption><b>Opening a shared recipe</b></figcaption>
+              </figure><figure class="motion m-confetti" tabindex="0" aria-label="All stocked up: Done shopping">
+                <div class="stage"><div class="confetti-box" aria-hidden="true"><span class="piece" style="color:var(--k-olive);--x0:-70px;--x1:-80px;--up:-40px;--r:-180deg;--d:0.00s"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M13.26 6.73C12.19 5.66 10.59 5.66 9.53 6.73L3.12 16.33C2.80 16.87 3.12 17.19 3.66 16.87L13.26 10.47C14.33 9.40 14.33 7.80 13.26 6.73Z"/><path d="M13.79 6.20L16.46 3.53M14.33 7.80L17 7.26M12.19 5.66L12.73 3"/><path d="M7.71 10.47L9.85 12.17M5.58 13.67L6.75 14.63" stroke-dasharray="2 2"/></svg></span><span class="piece diced" style="color:var(--k-olive);--x0:-16px;--x1:1px;--up:-77px;--r:233deg;--d:0.09s"></span><span class="piece" style="color:var(--k-ink);--x0:38px;--x1:14px;--up:-64px;--r:-286deg;--d:0.18s"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.02 11.02a5.97 5.97 0 1 0 11.94 0a5.97 5.97 0 1 0 -11.94 0Z"/><path d="M7.09 11.53a3.41 3.41 0 1 0 6.82 0a3.41 3.41 0 1 0 -6.82 0Z"/><path d="M10 11.87C10.47 11.87 10.85 11.49 10.85 11.02C10.85 10.55 10.47 10.17 10 10.17C9.52 10.17 9.14 10.55 9.14 11.02C9.14 11.49 9.52 11.87 10 11.87Z" fill="currentColor" stroke="none"/><path d="M10.17 5.56V3"/></svg></span><span class="piece" style="color:var(--k-clay);--x0:-59px;--x1:-44px;--up:-51px;--r:339deg;--d:0.06s"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4C10 6.11 14.23 8.23 14.23 11.76C14.23 12.88 13.78 13.96 12.99 14.75C12.20 15.55 11.12 16 10 16C8.87 16 7.8 15.55 7.00 14.75C6.21 13.96 5.76 12.88 5.76 11.76C5.76 8.23 10 6.11 10 4Z"/><path d="M10 8.23V15.29" stroke-dasharray="2 2"/></svg></span><span class="piece diced" style="color:var(--k-olive);--x0:-5px;--x1:-27px;--up:-88px;--r:-392deg;--d:0.15s"></span><span class="piece" style="color:var(--k-olive);--x0:48px;--x1:61px;--up:-75px;--r:205deg;--d:0.03s"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.65 10.27C3.44 10.27 2.34 8.62 2.89 6.96C3.44 5.31 5.10 4.75 6.20 5.31C6.76 3.10 8.96 2 10.07 2C11.72 2 13.38 3.10 13.93 5.31C15.03 4.75 17.24 5.31 17.24 7.51C17.24 9.17 16.13 10.27 14.48 10.27Z"/><path d="M7.86 10.27L8.41 18H11.72L12.27 10.27"/><path d="M10.07 10.27V16.89" stroke-dasharray="2 2"/></svg></span><span class="piece" style="color:var(--k-ink);--x0:-48px;--x1:-68px;--up:-62px;--r:-258deg;--d:0.12s"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10C3 6 6 3.5 10 3.5C14 3.5 17 6 17 10H3Z"/><path d="M7.5 10V15C7.5 15.8 8.2 16.5 9 16.5H11C11.8 16.5 12.5 15.8 12.5 15V10"/><path d="M11.16 6.8a0.83 0.83 0 1 0 1.66 0a0.83 0.83 0 1 0 -1.66 0Z" fill="currentColor" stroke="none"/></svg></span><span class="piece diced" style="color:var(--k-clay);--x0:5px;--x1:16px;--up:-49px;--r:311deg;--d:0.00s"></span><span class="piece" style="color:var(--k-olive);--x0:59px;--x1:41px;--up:-86px;--r:-364deg;--d:0.09s"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.89 18C7.05 13.78 7.05 10.63 7.89 7.47H12.10C12.94 10.63 12.94 13.78 12.10 18Z"/><path d="M10 8.52V16.94" stroke-dasharray="2 2"/><path d="M6.31 5.36a1.57 1.57 0 1 0 3.15 0a1.57 1.57 0 1 0 -3.15 0Z"/><path d="M10.52 5.36a1.57 1.57 0 1 0 3.15 0a1.57 1.57 0 1 0 -3.15 0Z"/><path d="M8.42 3.57a1.57 1.57 0 1 0 3.15 0a1.57 1.57 0 1 0 -3.15 0Z"/></svg></span><span class="piece" style="color:var(--k-olive);--x0:-38px;--x1:-13px;--up:-73px;--r:417deg;--d:0.18s"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.73 7.24C4.99 12.05 9.11 15.73 15.24 16C15.77 16 15.86 15.47 15.42 15.29C11.04 13.81 8.50 11.00 8.06 7.24Z"/><path d="M4.29 7.24H8.50"/><path d="M6.4 7.24V5.48C6.4 4.61 7.01 4 7.88 4"/></svg></span><span class="piece diced" style="color:var(--k-ink);--x0:16px;--x1:0px;--up:-60px;--r:-230deg;--d:0.06s"></span><span class="piece" style="color:var(--k-clay);--x0:70px;--x1:93px;--up:-47px;--r:283deg;--d:0.15s"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.02 11.02a5.97 5.97 0 1 0 11.94 0a5.97 5.97 0 1 0 -11.94 0Z"/><path d="M13.24 4.70L10.68 6.41L8.12 4.70M10.68 6.41V3"/><path d="M13.07 12.90C13.54 12.90 13.92 12.51 13.92 12.04C13.92 11.57 13.54 11.19 13.07 11.19C12.60 11.19 12.21 11.57 12.21 12.04C12.21 12.51 12.60 12.90 13.07 12.90Z" fill="currentColor" stroke="none"/></svg></span><span class="piece" style="color:var(--k-olive);--x0:-27px;--x1:-41px;--up:-84px;--r:-336deg;--d:0.03s"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M13.26 6.73C12.19 5.66 10.59 5.66 9.53 6.73L3.12 16.33C2.80 16.87 3.12 17.19 3.66 16.87L13.26 10.47C14.33 9.40 14.33 7.80 13.26 6.73Z"/><path d="M13.79 6.20L16.46 3.53M14.33 7.80L17 7.26M12.19 5.66L12.73 3"/><path d="M7.71 10.47L9.85 12.17M5.58 13.67L6.75 14.63" stroke-dasharray="2 2"/></svg></span><span class="piece diced" style="color:var(--k-olive);--x0:27px;--x1:48px;--up:-71px;--r:389deg;--d:0.12s"></span></div><span class="stocked">All stocked up</span></div>
+                <figcaption><b>Done shopping</b></figcaption>
+              </figure><figure class="motion m-cheers" tabindex="0" aria-label="Cheers: Saving a shared recipe">
+                <div class="stage"><div class="cheers-box" aria-hidden="true"><svg class="flute l" viewBox="0 0 28 66"><path d="M5 10 L23 10"/><path d="M4 1 L24 1 L22 26 C21 33 17 36 14 36 C11 36 7 33 6 26 Z M14 36 L14 64 M6 64 L22 64"/><circle cx="12" cy="22" r="1.2"/><circle cx="17" cy="16" r="1.2"/></svg><svg class="spark" viewBox="0 0 40 20"><path d="M20 18 L20 2 M10 18 L3 8 M30 18 L37 8"/></svg><svg class="flute r" viewBox="0 0 28 66"><path d="M5 10 L23 10"/><path d="M4 1 L24 1 L22 26 C21 33 17 36 14 36 C11 36 7 33 6 26 Z M14 36 L14 64 M6 64 L22 64"/><circle cx="12" cy="22" r="1.2"/><circle cx="17" cy="16" r="1.2"/></svg></div></div>
+                <figcaption><b>Saving a shared recipe</b></figcaption>
+              </figure>
             </div>
+            <p class="sg-note hint">Hover over an animation to play it.</p>
           </div>
         </div>
       </div>
@@ -602,7 +654,7 @@ Accents</span></div>
       </div>
       <div class="section-text">
         <h2>Recipes</h2>
-        <p>The gallery is the front door. Photos lead, tags run down the side, and search hides behind a magnifier until you need it. You can switch between one, two or three recipes per row.</p>
+        <p>The gallery is the landing page for the app. It should be easy to see your recipes but allow for exploration with filtering and searching. I intentionally created a view without text to quickly scroll through everything available to be inspired.</p>
       </div>
     </section>
 
@@ -619,7 +671,7 @@ Accents</span></div>
       </div>
       <div class="section-text">
         <h2>Adding a Recipe</h2>
-        <p>Recipes can come from a link, a photo of a recipe, or typing to create your own. Kitchen reads the recipe with AI and fills in the ingredients and method.</p>
+        <p>Recipes can come from a link, a photo, or just typing to create your own. Kitchen reads the recipe with AI and fills in the ingredients and method.</p>
       </div>
     </section>
 
@@ -644,17 +696,15 @@ Accents</span></div>
       <div class="section-images">
         <div class="cell">
           <p class="cell-label">Shopping list, shopping mode, pantry</p>
-          <div class="screens">
-            <img class="shot zoom" src="img/list.jpg" alt="Shopping list grouped by aisle">
+          <div class="screens two">
+            <img class="shot zoom" src="img/list.jpg" alt="Full shopping list showing what is in stock, low and out">
             <img class="shot zoom" src="img/shop.jpg" alt="Shopping mode with checkboxes and a Done shopping button">
-            <img class="shot zoom" src="img/pantry.jpg" alt="Pantry with each ingredient's stock level">
           </div>
         </div>
       </div>
       <div class="section-text">
         <h2>Shopping and Pantry</h2>
-        <p>The shopping list gathers what is low or out, grouped by aisle. Flip the switch to Start shopping, tick items off in the store, then tap Done shopping.</p>
-        <p><span class="lead">The pantry remembers</span>Done shopping marks everything you bought as in stock, so the pantry stays accurate without extra work.</p>
+        <p>The shopping list gathers all the ingredients from the recipes in the meal plan. Anything that is marked as low, out of stock, or unknown is added to the shopping list.</p>
       </div>
     </section>
 
@@ -672,7 +722,7 @@ Accents</span></div>
     </svg>
     <h2>Happy cooking!</h2>
     <p>Thanks for reading. I hope Kitchen makes cooking a little easier and a lot more fun! Go make something delicious tonight!</p>
-    <a href="/kitchen">Try Kitchen →</a>
+    <a href="/kitchen/#/join/welcome">Try Kitchen →</a>
   </div>
 
   <footer>
@@ -685,6 +735,8 @@ Accents</span></div>
   </div>
 
   <script>
+    // Motion tiles: on a phone there is no hover, so a tap plays (and a second tap stops) the animation
+    document.querySelectorAll('.motion').forEach(m => m.addEventListener('click', () => m.classList.toggle('play')));
     function updateTitleBlockHeight() {
       const titleBlock = document.querySelector('.title-block');
       if (titleBlock && window.innerWidth > 768) {
