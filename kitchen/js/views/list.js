@@ -386,11 +386,13 @@ function veggieConfetti() {
   document.querySelector(".celebrate")?.remove();
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const colors = ["var(--chartreuse)", "var(--chartreuse)", "var(--ink)", "var(--clay)"];
-  // B-152: one piece per lane, so nothing overlaps; each is tossed up from the bottom and falls back
-  const LANES = 8;
-  const pieces = Array.from({ length: LANES }, (_, k) => {
-    const diced = k % 3 === 1, rot = (k % 2 ? 1 : -1) * (90 + (k * 47) % 180);
-    const style = `left:${k * 24 + 3}px;color:${colors[k % colors.length]};--r:${rot}deg;--d:${((k * 5) % LANES) * 0.14}s;--h:${-(40 + ((k * 23) % 36))}px;--y:${-(14 + ((k * 31) % 56))}px`;
+  // a burst from the middle, like the award confetti on the portfolio: each piece flies out and up,
+  // spins and fades (0.8s, ease-out, 0.05s apart); the burst repeats until the panel closes
+  const N = 10;
+  const pieces = Array.from({ length: N }, (_, k) => {
+    const diced = k % 3 === 1, a = (-165 + ((k * 3) % N) * (150 / (N - 1))) * Math.PI / 180, dist = 36 + ((k * 17) % 22);
+    const x = Math.round(Math.cos(a) * dist * 1.5), y = Math.round(Math.sin(a) * dist), rot = (k % 2 ? 1 : -1) * (90 + (k * 47) % 180);
+    const style = `color:${colors[k % colors.length]};--x:${x}px;--y:${y}px;--r:${rot}deg;--d:${k * 0.05}s`;
     return `<span class="confetti-piece${diced ? " diced" : ""}" style="${style}">${diced ? "" : icon(CONFETTI[k % CONFETTI.length])}</span>`;
   }).join("");
   const el = document.createElement("div");
