@@ -91,10 +91,13 @@ export async function listView(app, tab = "list", mode = "full") {
         ${qtyBtn(i)}<span class="spacer"></span>${statusBtn(i, false)}
         ${rowMenu(i.ingredient_id, i.name, "week")}
       </div>`);
+    // ticked things move down to "In the cart"; tap again to put one back
     const all = [...toBuy.map(i => ({ ...i, row: rowIng })), ...d.extras.map(x => ({ ...x, row: rowExtra }))];
+    const open = all.filter(x => !x.in_cart), cart = all.filter(x => x.in_cart);
     body = `
       ${addForm}
-      ${all.length ? groups(all, x => x.row(x)) : `<p class="t-item grey list-empty">Nothing to buy. Plan meals in Meal Plan, or add an item above.</p>`}
+      ${open.length ? groups(open, x => x.row(x)) : `<p class="t-item grey list-empty">${cart.length ? "Everything’s in the cart." : "Nothing to buy. Plan meals in Meal Plan, or add an item above."}</p>`}
+      ${cart.length ? `<div class="cart-head t-label">In the cart · ${cart.length}</div><div class="cart">${cart.map(x => x.row(x)).join("")}</div>` : ""}
       <div class="done-bar">
         <button class="btn-primary t-label" data-finish>${icon("check", true)} Done shopping</button>
       </div>`;
@@ -386,13 +389,14 @@ function veggieConfetti() {
   document.querySelector(".celebrate")?.remove();
   const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   const colors = ["var(--chartreuse)", "var(--chartreuse)", "var(--ink)", "var(--clay)"];
-  // a burst from the middle, like the award confetti on the portfolio: each piece flies out and up,
-  // spins and fades (0.8s, ease-out, 0.05s apart); the burst repeats until the panel closes
-  const N = 10;
+  // one burst from the bottom, like iMessage confetti: pieces shoot up fast, slow at the top,
+  // drift down with a little sway and spin, and fade as they fall
+  const N = 14;
   const pieces = Array.from({ length: N }, (_, k) => {
-    const diced = k % 3 === 1, a = (-165 + ((k * 3) % N) * (150 / (N - 1))) * Math.PI / 180, dist = 36 + ((k * 17) % 22);
-    const x = Math.round(Math.cos(a) * dist * 1.5), y = Math.round(Math.sin(a) * dist), rot = (k % 2 ? 1 : -1) * (90 + (k * 47) % 180);
-    const style = `color:${colors[k % colors.length]};--x:${x}px;--y:${y}px;--r:${rot}deg;--d:${k * 0.05}s`;
+    const diced = k % 3 === 1, lane = (k * 5) % N;                          // mixed order so both sides go up together
+    const x0 = Math.round(-70 + lane * (140 / (N - 1))), x1 = x0 + ((k % 2 ? 1 : -1) * (10 + (k * 7) % 16));
+    const up = -(40 + ((k * 37) % 50)), rot = (k % 2 ? 1 : -1) * (180 + (k * 53) % 240);
+    const style = `color:${colors[k % colors.length]};--x0:${x0}px;--x1:${x1}px;--up:${up}px;--r:${rot}deg;--d:${((k * 3) % 7) * 0.03}s`;
     return `<span class="confetti-piece${diced ? " diced" : ""}" style="${style}">${diced ? "" : icon(CONFETTI[k % CONFETTI.length])}</span>`;
   }).join("");
   const el = document.createElement("div");
