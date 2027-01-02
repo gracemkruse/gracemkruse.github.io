@@ -154,20 +154,3 @@ export function toIngredients(lines) {
   }
   return out;
 }
-
-// ---- one step per sentence (B-251) ----
-// "Smash the garlic. Drain the chickpeas." → 2 steps. Keeps "1.5 cups", "350°F.", "tsp.", "e.g." and headings ("DO SOME PREP:") whole.
-const ABBR = /(^|[\s(])(approx|appx|tsp|tbsp|tbs|oz|lb|lbs|pt|qt|fl|pkg|min|mins|hr|hrs|sec|no|vs|etc|e\.g|i\.e|st|dr|mr|mrs|ms|mt|ft|in|[A-Z])\.$/i;
-export function splitSteps(steps) {
-  return (steps || []).flatMap(step => {
-    const t = String(step || "").trim(); if (!t || /:$/.test(t)) return t ? [t] : [];
-    const parts = []; let start = 0; const re = /[.!?]["”’)]*\s+(?=["“(]?[A-Z])/g; let m;
-    while ((m = re.exec(t))) {
-      const before = t.slice(start, m.index + 1);
-      if (ABBR.test(before)) continue;
-      parts.push(t.slice(start, m.index + m[0].length).trim()); start = m.index + m[0].length;
-    }
-    parts.push(t.slice(start).trim());
-    return parts.filter(Boolean);
-  });
-}
