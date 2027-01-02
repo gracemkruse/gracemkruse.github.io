@@ -33,7 +33,7 @@ export async function settingsView(app) {
       const right = closed || full ? `<span class="t-label grey">${full ? "Full" : "Closed"}</span>`
         : `<button class="btn-text t-label" type="button" data-share="${esc(i.code)}">Share link</button><button class="btn-text grey t-label" type="button" data-stop="${esc(i.code)}">Stop</button>`;
       return `<div class="set-row set-group"><span class="t-item">${esc(i.name || "Group link")}</span><span class="spacer"></span>${right}</div>
-        <p class="t-label grey set-joined">${i.uses} of ${i.max_uses} joined</p>
+        <p class="t-label grey set-joined">${i.max_uses >= 1000 ? `${i.uses} joined` : `${i.uses} of ${i.max_uses} joined`}</p>
         ${joined.map(j => person(j.name, true)).join("")}`;
     }
     const used = !!i.used_by, expired = !used && closed;
