@@ -80,8 +80,8 @@ async function tellGrace(admin: any, who: { name: string; email: string; how: st
     const url = pick("SHEET_WEBHOOK_URL"), token = pick("SHEET_WEBHOOK_TOKEN"); if (!url || !token) return;
     const r = await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, redirect: "follow",
       body: JSON.stringify({ token, joined: { ...who, date: new Date().toISOString().slice(0, 10) } }) });
-    const out = await r.text();   // the updated script answers {"ok":true,"emailed":true}
-    if (!/"emailed":true/.test(out)) console.error("tell grace: no email", r.status, out.slice(0, 300));
+    const out = await r.text();   // the script answers {"ok":true}; anything else is logged
+    if (!/"ok":true/.test(out)) console.error("tell grace: no email", r.status, out.slice(0, 300));
   } catch (e) { console.error("tell grace", e); }
 }
 
