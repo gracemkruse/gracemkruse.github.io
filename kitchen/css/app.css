@@ -534,18 +534,19 @@ button.qty { text-decoration: none; }   /* no underlines on ingredients */
 .celebrate { z-index: 200; cursor: pointer; animation: celebrate-in .2s ease-out; }
 .celebrate.leaving { opacity: 0; transition: opacity .25s; }
 .confetti-box { position: relative; width: 192px; height: 96px; overflow: hidden; }
-.confetti-piece { position: absolute; left: calc(50% - 9px); top: calc(70% - 9px); width: 18px; height: 18px; display: grid; place-items: center; pointer-events: none;
-  opacity: 0; animation: burst 1.2s ease-out var(--d) infinite; }
+.confetti-piece { position: absolute; left: calc(50% - 9px); bottom: -18px; width: 18px; height: 18px; display: grid; place-items: center; pointer-events: none;
+  opacity: 0; animation: pop 2s var(--d) both; }
 .confetti-piece .icon { width: 18px; height: 18px; }
-.confetti-piece.diced { width: 8px; height: 8px; left: calc(50% - 4px); top: calc(70% - 4px); border: 1px solid currentColor; }
-/* the portfolio's award confetti: out from the middle, spin, fade, ease-out over 0.8s (then a short rest before the next burst) */
-@keyframes burst {
-  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
-  66% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; }
-  100% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
-.celebrate.calm .confetti-piece { animation: none; opacity: 1; transform: translate(calc(var(--x) / 2), calc(var(--y) / 2)) rotate(var(--r)); }
+.confetti-piece.diced { width: 8px; height: 8px; left: calc(50% - 4px); bottom: -8px; border: 1px solid currentColor; }
+/* one burst from the bottom (like iMessage): fast up, a hang at the top, then a slow swaying fall that fades */
+@keyframes pop {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg); animation-timing-function: cubic-bezier(.1,.8,.3,1); }
+  30% { opacity: 1; transform: translate(var(--x0), var(--up)) rotate(calc(var(--r) * .4)); animation-timing-function: cubic-bezier(.4,0,.7,.6); }
+  65% { opacity: 1; transform: translate(var(--x1), calc(var(--up) * .55)) rotate(calc(var(--r) * .75)); animation-timing-function: linear; }
+  100% { opacity: 0; transform: translate(var(--x0), 10px) rotate(var(--r)); } }
+.celebrate.calm .confetti-piece { animation: none; opacity: 1; transform: translate(var(--x0), calc(var(--up) * .7)) rotate(var(--r)); }
 @keyframes celebrate-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .celebrate { animation: none; } .confetti-piece { animation: none; opacity: 1; transform: translate(calc(var(--x) / 2), calc(var(--y) / 2)) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .celebrate { animation: none; } .confetti-piece { animation: none; opacity: 1; transform: translate(var(--x0), calc(var(--up) * .7)) rotate(var(--r)); } }
 
 /* ---------- Ingredient page (tap an ingredient on the list or in the pantry) ---------- */
 .ing-title { display: flex; align-items: center; gap: var(--s16); margin: var(--s16) 0 var(--s16); }
