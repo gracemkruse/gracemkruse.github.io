@@ -9,6 +9,7 @@
 // Request:  POST { code | share, email, name, birth_year?, gender? }
 // Response: { ok: true, library? } (then the app emails a sign-in code), or { error } with 400/404/409/410
 // Group links (max_uses > 1, up to 10) work for several people until full, expired or stopped; never with a library.
+// The open link (#/join/welcome, max_uses 100000) is a group link anyone can use. Every join emails Grace (tellGrace).
 
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
@@ -71,6 +72,17 @@ async function copyLibrary(db: any, URL_: string, from: string, to: string, meal
   return { recipes: rows.length, ingredients: ings.length, photos, meals: mealCount };
 }
 
+// Someone new joined: the backlog sheet's Apps Script emails its owner (Grace). Never blocks or breaks joining.
+async function tellGrace(admin: any, who: { name: string; email: string; how: string }) {
+  try {
+    const { data: conf } = await admin.from("private_settings").select("name,value").in("name", ["SHEET_WEBHOOK_URL", "SHEET_WEBHOOK_TOKEN"]);
+    const pick = (k: string) => Deno.env.get(k) || conf?.find((c: any) => c.name === k)?.value;
+    const url = pick("SHEET_WEBHOOK_URL"), token = pick("SHEET_WEBHOOK_TOKEN"); if (!url || !token) return;
+    await fetch(url, { method: "POST", headers: { "Content-Type": "text/plain" }, redirect: "follow",
+      body: JSON.stringify({ token, joined: { ...who, date: new Date().toISOString().slice(0, 10) } }) });
+  } catch (e) { console.error("tell grace", e); }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
@@ -98,6 +110,7 @@ Deno.serve(async (req) => {
       if (e1) { if (/already|registered|exists/i.test(e1.message)) return send({ error: "That email already has an account. Sign in instead." }, 409); throw e1; }
       const { error: e2 } = await admin.from("profiles").insert({ id: made.user.id, display_name: name, birth_year: year, gender, seeded_at: null });
       if (e2) throw e2;
+      await tellGrace(admin, { name, email, how: sh.kind === "recipe" ? "a shared recipe" : "a shared shopping list" });
       return send({ ok: true });
     }
     const { data: inv } = await admin.from("invites").select("code,created_by,used_by,expires_at,with_library,with_meals,max_uses,uses").eq("code", code).maybeSingle();
@@ -131,6 +144,7 @@ Deno.serve(async (req) => {
     if (e2) throw e2;
     let library = null;
     if (inv.with_library && !group) library = await copyLibrary(admin, URL_, inv.created_by, id, !!inv.with_meals);
+    await tellGrace(admin, { name, email, how: inv.max_uses >= 1000 ? "the open join link" : group ? `the group link “${inv.name || "Group link"}”` : "an invite" });
     return send({ ok: true, library });
   } catch (e) {
     console.error(e);

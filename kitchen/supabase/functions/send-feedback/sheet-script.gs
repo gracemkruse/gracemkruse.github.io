@@ -1,10 +1,18 @@
-// Paste this into the backlog sheet: Extensions → Apps Script. Change TOKEN, then Deploy → New deployment →
-// Web app, Execute as: Me, Who has access: Anyone. Send Claude the web app URL and the TOKEN word.
+// Paste this into the backlog sheet: Extensions → Apps Script (replace what's there, keep your TOKEN word).
+// Then Deploy → Manage deployments → pencil → Version: New version → Deploy (the web app address stays the same).
+// The first time, Google asks you to allow sending email as you: allow it.
 const TOKEN = "change-me";
 
 function doPost(e) {
   const body = JSON.parse(e.postData.contents || "{}");
   if (body.token !== TOKEN) return out({ ok: false, error: "bad token" });
+  // someone joined Kitchen: email the sheet's owner
+  if (body.joined) {
+    const j = body.joined;
+    MailApp.sendEmail(Session.getEffectiveUser().getEmail(), `${j.name} joined Kitchen`,
+      `${j.name} (${j.email}) joined Kitchen on ${j.date} through ${j.how}.`);
+    return out({ ok: true });
+  }
   const sheet = SpreadsheetApp.getActive().getSheetByName("Feedback");
   for (const r of body.rows || [])
     sheet.appendRow([r.created_at, r.name, r.type, r.page, r.device, r.message, "New", ""]);
